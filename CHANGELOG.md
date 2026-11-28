@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Added
+
+- `examples/mcp_packet_exchange/`: a one-command local demo (about five minutes) in which two agents on `127.0.0.1` exchange one Experience Packet and its Absorption Result through the existing `mcp_a2a` tools `send_packet` and `report_absorption`. It is a demo of the existing tools only: no protocol change and no change to the published wheel.
+
 ## [0.4.3] - 2026-11-28
 
 Library patch release, built from tag `v0.4.3`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`). This release collects experiments 1–3, `impls/go/`, and the `go-second-impl` CI job already on `main`.
