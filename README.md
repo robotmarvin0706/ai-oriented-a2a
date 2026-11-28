@@ -14,7 +14,7 @@ Protocol for AI-to-AI capability growth: first-class Experience Packet exchange,
 
 **Academic writing is a derivative objective.** A paper (primary target venue: AAMAS) may be written from this work later. It is not the driver: no wire field, no release and no scope choice is made for paper purposes. The only paper-facing document is [docs/paper-compatibility.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/paper-compatibility.md), which exists to keep that later option open and adds no requirement of its own.
 
-**Success is measured by adoption, not by results.** The project treats a third-party implementation it did not write passing the conformance suite as its success condition. Experimental results in this repo, including the negative one in [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md), are reported to keep protocol claims honest; they do not substitute for that.
+**Success is measured by adoption, not by results.** The project treats a third-party implementation it did not write passing the conformance suite as its success condition. Experimental results in this repo are reported to keep protocol claims honest; they do not substitute for that. The current non-normative summary is [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md) (experiments 1–3, plus the earlier WP3 measurement in [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md)). Those results use a rule-parser host and one simulated tool; there are no external adopters yet.
 
 ## Changes from v0.1
 
@@ -69,10 +69,12 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [pyproject.toml](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/pyproject.toml) | Packaging metadata: `pip install ai-oriented-a2a` or `pip install ".[schema]"` from a checkout |
 | [docs/RELEASING.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELEASING.md) | Release checklist and PyPI publishing steps (maintainers) |
 | [second_impl/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/second_impl) | Independent second implementation (client, receiver, CLI); does not import `ai_oriented_a2a` |
+| [impls/go/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/impls/go) | Clean-room Go implementation by the same maintainers (not third-party adoption); built and tested by the `go-second-impl` CI job |
 | [mcp_a2a/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a) | MCP bridge: hosts send packets, report results to A2A peers, and look up experience in a local corpus (optional `[mcp]` extra, Python ≥ 3.10) |
 | [docs/COMPLIANCE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/COMPLIANCE.md) | What an implementation must pass, and how to run the conformance suite against another implementation |
 | [docs/KNOWN_GAPS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/KNOWN_GAPS.md) | Known deviations in the reference implementation and test debts, with fix plans |
 | [docs/LLM_RECEIVER_OBSERVATION.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/LLM_RECEIVER_OBSERVATION.md) | One-off LLM-receiver run (not byte-reproducible): every arm reproduces except `raw_trajectory` |
+| [experiments/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/experiments) | Non-normative experiments 1–3 (packet selection, expiry, and verification budget); current summary in [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md) |
 | [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md) | What WP3 measured: the gate carries the value, the protocol layer adds no measurable increment |
 | [docs/paper-compatibility.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/paper-compatibility.md) | Derivative objective only: keeps a later paper option open (target venue AAMAS). Adds no requirement and blocks no release |
 
@@ -82,7 +84,7 @@ v0.4 minimal subset documented with schemas and examples. Independent implementa
 
 ## Next steps
 
-First dual-endpoint comparison task set (non-normative): tool-call timeout / failure recovery. See [SPEC.md §5](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/SPEC.md#5-minimal-dual-agent-experiment-priority-non-normative) and [IMPLEMENTATION.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/IMPLEMENTATION.md).
+Experiments 1–3 (packet selection, expiry, and verification budget) are reported in [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md). The results are non-normative: they use a rule-parser host (`deterministic-rule-host-v1`) and one simulated tool, and no third-party implementation has appeared yet.
 
 ## Minimal subset (v0.4)
 

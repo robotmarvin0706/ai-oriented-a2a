@@ -209,7 +209,6 @@ itself are identical; only the verification route differs. Arms A (`no_sharing`)
 ## Next
 
 Per §15 of the pre-registration: the second implementation is done for the cross-language part (see
-above); the expiry experiment is reported above as experiment 2, and the budget experiment as experiment
-3, both run as merged with no amendment (`experiments/expiry/EXPIRY_RESULTS.md`,
-`experiments/budget/BUDGET_RESULTS.md`). Wiring `impls/go/` into CI (a Go toolchain job) would be a
-separate PR.
+above) and is wired into CI by the `go-second-impl` job; the expiry experiment is reported above as
+experiment 2, and the budget experiment as experiment 3, both run as merged with no amendment
+(`experiments/expiry/EXPIRY_RESULTS.md`, `experiments/budget/BUDGET_RESULTS.md`).
