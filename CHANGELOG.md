@@ -13,6 +13,9 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 Library patch release, built from tag `v0.4.3`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`). This release collects experiments 1–3, `impls/go/`, and the `go-second-impl` CI job already on `main`.
 
+Published to PyPI on 2026-11-28, built from tag `v0.4.3`: https://pypi.org/project/ai-oriented-a2a/0.4.3/
+Also published to TestPyPI the same day: https://test.pypi.org/project/ai-oriented-a2a/0.4.3/
+
 ### Added
 
 - `experiments/budget/`: runner, analysis and generated results of experiment 3 (non-normative). It implements `docs/PREREG_BUDGET.md` as merged in `5446e42` (prereg commit `ed6e88a`), with no amendment and no change to any rule, N, δ or planning value: arms A `no_sharing`, C `always_full_gate`, D1 `repro_blind_skip`, D2 `repro_guarded_fast_path`, V1 `content_stub`, V2 `random_skip`; 4 seeds × 40 runs × 100 tasks on `naive_host` (160 runs); paired bootstrap stratified by seed, no pilot number used for anything. The generated report `experiments/budget/BUDGET_RESULTS.md` (plus `summaries/runs.jsonl` and `summaries/summary.json`) gives the registered verdict `supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap` (R1a), with `rel_token_reduction(D2 vs C)` = **+0.171, 95% CI [+0.140, +0.201]** (half-width 0.031, below the 0.039 flag) next to `Δ plateau_SR` = +0.016 [+0.002, +0.033] and harmful-absorption difference +0.006 [−0.025, +0.044] (persistent harm in 2 runs for D2 against 1 for C, `tasks_on_harmful_policy` 0.8 against 0.6), V1 and V2 both pass, D1 (`repro_blind_skip`) = −0.358 [−0.474, −0.247] tokens with harmful-absorption difference +0.425 [+0.344, +0.506]. Deterministic across `--jobs` (byte-identical report and summaries); the CLI writes nothing to the repository by default.
