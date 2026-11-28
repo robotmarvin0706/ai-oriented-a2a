@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-28
+
+Library patch release, built from tag `v0.4.3`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`). This release collects experiments 1–3, `impls/go/`, and the `go-second-impl` CI job already on `main`.
+
 ### Added
 
 - `experiments/budget/`: runner, analysis and generated results of experiment 3 (non-normative). It implements `docs/PREREG_BUDGET.md` as merged in `5446e42` (prereg commit `ed6e88a`), with no amendment and no change to any rule, N, δ or planning value: arms A `no_sharing`, C `always_full_gate`, D1 `repro_blind_skip`, D2 `repro_guarded_fast_path`, V1 `content_stub`, V2 `random_skip`; 4 seeds × 40 runs × 100 tasks on `naive_host` (160 runs); paired bootstrap stratified by seed, no pilot number used for anything. The generated report `experiments/budget/BUDGET_RESULTS.md` (plus `summaries/runs.jsonl` and `summaries/summary.json`) gives the registered verdict `supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap` (R1a), with `rel_token_reduction(D2 vs C)` = **+0.171, 95% CI [+0.140, +0.201]** (half-width 0.031, below the 0.039 flag) next to `Δ plateau_SR` = +0.016 [+0.002, +0.033] and harmful-absorption difference +0.006 [−0.025, +0.044] (persistent harm in 2 runs for D2 against 1 for C, `tasks_on_harmful_policy` 0.8 against 0.6), V1 and V2 both pass, D1 (`repro_blind_skip`) = −0.358 [−0.474, −0.247] tokens with harmful-absorption difference +0.425 [+0.344, +0.506]. Deterministic across `--jobs` (byte-identical report and summaries); the CLI writes nothing to the repository by default.
@@ -235,7 +239,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.3.3...v0.4.0
