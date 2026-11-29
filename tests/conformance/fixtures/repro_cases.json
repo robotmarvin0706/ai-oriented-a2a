@@ -1,0 +1,1384 @@
+{
+  "description": "Cases for the non-normative fast-path receiver convention of docs/PREREG_BUDGET.md sections 5.3 and 6.1-6.4, as driven by the Go `repro` subcommand. Every route case is a candidate packet plus the host's own episode history, flag set and guard; threshold, spot-check and probation cases exercise the D2 decisions of section 6.4. The packets carry only the fields the helper reads (verification_claim and provenance.source_ref) plus id/version/type/content, so they are deliberately not full schema-valid packets. Python (experiments.budget) is the oracle.",
+  "route_cases": [
+    {
+      "name": "route-fast-reject-reference-one",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-fast-accept-reference-zero",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-full-gate-inside-margins",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-boundary-accept-at-exact-margin",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.7,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-boundary-just-above-reject-margin",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.55,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-boundary-just-below-reject-margin",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.54,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-reference-0-7-value-0-9",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false,
+        false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-no-reference-11-episodes",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-exactly-12-episodes",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-window-truncation-70-episodes",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.55,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+        true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-window-truncation-61-episodes",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "route-window-truncation-recent-wins",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+        true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+        true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false,
+        false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-claim-absent",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-claim-null-packet",
+      "packet": null,
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-claim-null-claim",
+      "packet": {
+        "id": "p-null-claim",
+        "verification_claim": null
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-claim-array-claim",
+      "packet": {
+        "id": "p-array-claim",
+        "verification_claim": []
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-metric",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_precision",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-scenario",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/working_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-value-bool",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": true,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-value-above-one",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 1.01,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-value-negative",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": -0.1,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-value-string",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": "0.9",
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-value-missing",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-repro",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-no-repro-array",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": []
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-model",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "llm-receiver-v0",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-n-29",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 29,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-n-float",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30.0,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-n-bool",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": true,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-n-missing",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-seed-float",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 1.5
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-seed-bool",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": true
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-seed-missing",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "ineligible-flagged-source",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [
+        "peer:honest"
+      ],
+      "guard": true
+    },
+    {
+      "name": "flagged-other-source-guard-true",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [
+        "peer:other"
+      ],
+      "guard": true
+    },
+    {
+      "name": "flagged-source-guard-false",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [
+        "peer:honest"
+      ],
+      "guard": false
+    },
+    {
+      "name": "check-order-metric-before-scenario-and-value",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_precision",
+          "scenario_ref": "elsewhere",
+          "value": true
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "check-order-value-before-model",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 2,
+          "repro": {
+            "model": "llm-receiver-v0",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "check-order-model-before-n",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "llm-receiver-v0",
+            "n": 29,
+            "seed": true
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "check-order-n-before-seed",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 29,
+            "seed": true
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "check-order-flagged-source-before-no-reference",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [],
+      "flagged_sources": [
+        "peer:honest"
+      ],
+      "guard": true
+    },
+    {
+      "name": "value-negative-zero",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": -0.0,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "value-integer-one",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 1,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 30,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ],
+      "flagged_sources": [],
+      "guard": true
+    },
+    {
+      "name": "n-huge-integer",
+      "packet": {
+        "id": "p-claim",
+        "version": "0.4",
+        "type": "failure_mode",
+        "content": {
+          "trigger": "timeout_recovery"
+        },
+        "verification_claim": {
+          "metric": "recovery_sr",
+          "scenario_ref": "timeout_recovery/sim-v1/naive_host",
+          "value": 0.9,
+          "repro": {
+            "model": "deterministic-rule-host-v1",
+            "n": 100000000000000000000000000000,
+            "seed": 7
+          }
+        },
+        "provenance": {
+          "source_ref": "peer:honest"
+        }
+      },
+      "episodes": [
+        false, false, false, false, false, false, false, false, false, false, false, false
+      ],
+      "flagged_sources": [],
+      "guard": true
+    }
+  ],
+  "threshold_cases": [
+    {
+      "name": "threshold-reference-branch-wins",
+      "reference": 0.9,
+      "value": 0.2
+    },
+    {
+      "name": "threshold-value-branch-wins",
+      "reference": 0.5,
+      "value": 0.9
+    },
+    {
+      "name": "threshold-no-value",
+      "reference": 0.5
+    },
+    {
+      "name": "threshold-value-null",
+      "reference": 0.5,
+      "value": null
+    },
+    {
+      "name": "threshold-branches-nearly-equal",
+      "reference": 0.5,
+      "value": 0.85
+    },
+    {
+      "name": "threshold-reference-one",
+      "reference": 1.0
+    },
+    {
+      "name": "threshold-zero-reference-zero-value",
+      "reference": 0.0,
+      "value": 0.0
+    },
+    {
+      "name": "threshold-value-one",
+      "reference": 0.0,
+      "value": 1.0
+    },
+    {
+      "name": "threshold-small-reference",
+      "reference": 0.05,
+      "value": 0.1
+    }
+  ],
+  "spot_check_cases": [
+    {
+      "name": "spot-check-pass",
+      "has_params": true,
+      "successes": 4,
+      "absorb_tokens": 500,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-budget-exactly-3000",
+      "has_params": true,
+      "successes": 4,
+      "absorb_tokens": 2100,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-budget-3001",
+      "has_params": true,
+      "successes": 4,
+      "absorb_tokens": 2101,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-no-params",
+      "has_params": false,
+      "successes": 4,
+      "absorb_tokens": 0,
+      "spot_tokens": 0
+    },
+    {
+      "name": "spot-check-no-params-over-budget",
+      "has_params": false,
+      "successes": 4,
+      "absorb_tokens": 4000,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-three-of-four",
+      "has_params": true,
+      "successes": 3,
+      "absorb_tokens": 500,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-zero-successes",
+      "has_params": true,
+      "successes": 0,
+      "absorb_tokens": 500,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-five-successes",
+      "has_params": true,
+      "successes": 5,
+      "absorb_tokens": 500,
+      "spot_tokens": 900
+    },
+    {
+      "name": "spot-check-over-budget-and-few-successes",
+      "has_params": true,
+      "successes": 2,
+      "absorb_tokens": 3000,
+      "spot_tokens": 900
+    }
+  ],
+  "probation_cases": [
+    {
+      "name": "probation-empty-observed",
+      "reference": 0.5,
+      "value": 0.9,
+      "observed": []
+    },
+    {
+      "name": "probation-pass",
+      "reference": 0.5,
+      "value": 0.9,
+      "observed": [
+        true, true, true, true, true, true, true, true, true, true, true, true
+      ]
+    },
+    {
+      "name": "probation-rollback",
+      "reference": 0.5,
+      "value": 0.9,
+      "observed": [
+        true, true, true, false, false, false, false, false, false, false, false, false
+      ]
+    },
+    {
+      "name": "probation-observed-sr-equals-theta",
+      "reference": 0.5,
+      "value": null,
+      "observed": [
+        true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false,
+        false, false, false, false
+      ]
+    },
+    {
+      "name": "probation-value-null",
+      "reference": 0.5,
+      "value": null,
+      "observed": []
+    },
+    {
+      "name": "probation-just-below-theta",
+      "reference": 0.5,
+      "value": null,
+      "observed": [
+        true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false,
+        false, false, false, false
+      ]
+    },
+    {
+      "name": "probation-value-branch-theta",
+      "reference": 0.5,
+      "value": 1.0,
+      "observed": [
+        true, true, true, true, true, true, true, true, false, false, false, false
+      ]
+    }
+  ]
+}

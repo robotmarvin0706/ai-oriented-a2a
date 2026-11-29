@@ -1,0 +1,191 @@
+{
+  "description": "Cases for the non-normative tool-version/0 expiry convention of docs/PREREG_EXPIRY.md section 6.1, as driven by the Go `expiry` subcommand. Each case pairs an `expiry` value (any JSON value, or the key absent) with the version the receiver currently observes for the tool; `objects` checks the object the receiver builds for one version string. The predicate is evaluable only for an object whose convention is exactly tool-version/0, whose tool is exactly web_search and whose tool_version_neq is a string, empty string included.",
+  "cases": [
+    {
+      "name": "evaluable-same-version",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v1"
+    },
+    {
+      "name": "evaluable-different-version",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "evaluable-empty-neq-observed-empty",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": ""
+      },
+      "observed_version": ""
+    },
+    {
+      "name": "evaluable-empty-neq-observed-v1",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": ""
+      },
+      "observed_version": "v1"
+    },
+    {
+      "name": "evaluable-extra-unknown-keys",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": "v1",
+        "issued_at": "2026-01-01T00:00:00Z",
+        "note": "extra keys are ignored",
+        "ttl_seconds": 3600
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-missing-convention",
+      "expiry": {
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-null-convention",
+      "expiry": {
+        "convention": null,
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-wrong-convention",
+      "expiry": {
+        "convention": "tool-version/1",
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-non-string-convention",
+      "expiry": {
+        "convention": 0,
+        "tool": "web_search",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-wrong-tool",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "sql_exec",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-missing-tool",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool_version_neq": "v1"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-missing-tool-version-neq",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search"
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-numeric-tool-version-neq",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": 1
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-null-tool-version-neq",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": null
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-bool-tool-version-neq",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": true
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-object-tool-version-neq",
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "web_search",
+        "tool_version_neq": {
+          "version": "v1"
+        }
+      },
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-null-expiry",
+      "expiry": null,
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-absent-expiry",
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-array-expiry",
+      "expiry": [
+        "tool-version/0"
+      ],
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-string-expiry",
+      "expiry": "tool-version/0",
+      "observed_version": "v2"
+    },
+    {
+      "name": "not-evaluable-number-expiry",
+      "expiry": 0,
+      "observed_version": "v2"
+    }
+  ],
+  "objects": [
+    {
+      "name": "v1",
+      "tool_version_neq": "v1"
+    },
+    {
+      "name": "v2",
+      "tool_version_neq": "v2"
+    },
+    {
+      "name": "empty",
+      "tool_version_neq": ""
+    }
+  ]
+}
