@@ -6,6 +6,12 @@
 > may move by a few points. Treat it as an observation that bounds a claim, not as a
 > result that can be reproduced byte for byte.
 
+> **See also:** experiment 4 ([`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md)) is a pre-registered
+> LLM-host replication of experiment 3 with committed model-call traces; its results are in
+> [`experiments/llm_host/LLM_HOST_RESULTS.md`](../experiments/llm_host/LLM_HOST_RESULTS.md) and
+> [`docs/PROTOCOL_LAYER_VALUE.md`](PROTOCOL_LAYER_VALUE.md#experiment-4-llm-host-replication-of-the-repro-fast-path).
+> It does not change the observation below.
+
 ## What was run
 
 - Date: 2026-11-25.

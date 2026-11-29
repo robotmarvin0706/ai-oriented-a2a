@@ -1,0 +1,41 @@
+{
+ "completed_by_tool": {
+  "rate_limited_api_429": 2,
+  "web_search_timeout": 2
+ },
+ "completed_runs": 4,
+ "date": "2026-11-29",
+ "distinct_calls": 160,
+ "incomplete_triples": [],
+ "ledger": {
+  "calls_ok": 278,
+  "caps": {
+   "reserve_tokens": 1000,
+   "spend_cny": 20.0,
+   "tokens": 1500000
+  },
+  "completion_tokens": 7441,
+  "http_attempts": 278,
+  "price": {
+   "basis": "published list price, non-thinking mode, input <= 128K tokens",
+   "input_cny_per_million": 0.8,
+   "output_cny_per_million": 2.0
+  },
+  "prompt_tokens": 72009,
+  "spend_cny": 0.072489,
+  "stopped": null,
+  "tokens_total": 79450,
+  "usage_missing": 0,
+  "warned": false
+ },
+ "missing_runs": 0,
+ "missing_triples": [],
+ "not_run_triples": [],
+ "phase": "pilot",
+ "resumed": false,
+ "skipped_complete_triples": 0,
+ "stop_detail": null,
+ "stop_reason": null,
+ "total_triples": 4,
+ "trace_records": 160
+}
