@@ -11,7 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
-- `examples/mcp_packet_exchange/`: a one-command local demo (about five minutes) in which two agents on `127.0.0.1` exchange one Experience Packet and its Absorption Result through the existing `mcp_a2a` tools `send_packet` and `report_absorption`. It is a demo of the existing tools only: no protocol change and no change to the published wheel.
+- `impls/go/`: non-normative `expiry` and `repro` subcommands, a clean-room Go port of the experiment 2 `tool-version/0` expiry convention (`docs/PREREG_EXPIRY.md` §6.1) and the experiment 3 `verification_claim.repro` fast-path rules (eligibility, reference SR, routes, D2 spot-check, escalation and probation; `docs/PREREG_BUDGET.md` §6.1-§6.4), written from the PREREG documents only. Not wired into `serve`, not part of `SPEC.md` or the wire protocol; same maintainers, so this is cross-language reproducibility, not third-party adoption.
+- `tests/conformance/test_rules_parity.py` with `tests/conformance/fixtures/expiry_cases.json` and `repro_cases.json`: parity tests of the new Go subcommands against `experiments.expiry.sim` and `experiments.budget.sim` / `stream`, including route cases built from real `build_stream` packets; picked up by the existing `go-second-impl` conformance gate, skipped when `go` is absent and `A2A_GO_BIN` is unset.
 
 ## [0.4.3] - 2026-11-28
 
