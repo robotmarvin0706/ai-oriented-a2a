@@ -14,7 +14,7 @@ Done. `0.3.2` was published to TestPyPI and PyPI on 2026-11-14, built from tag `
 The steps that were followed:
 
 1. Merge the PR that sets `__version__ = "0.3.2"`.
-2. Create tag `v0.3.2` (and the GitHub release) on that merge commit.
+2. Create tag `v0.3.2` (and the GitHub release) on that merge commit. Use an annotated tag (`git tag -a`).
 3. Build from the tag (`git checkout v0.3.2`) and publish with one of the methods below, TestPyPI first.
 
 ## Version numbers can never be reused
@@ -124,15 +124,15 @@ Use a fresh virtual environment. `--extra-index-url` lets pip fetch `jsonschema`
 
 ```bash
 python -m venv /tmp/a2a-check && . /tmp/a2a-check/bin/activate
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.3
-python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.3
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.4
+python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.4
 
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.3"
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.4"
 python -c "import jsonschema, ai_oriented_a2a; print('schema extra ok')"
 deactivate
 ```
 
-After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.3`.
+After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.4`.
 
 ## After publishing
 
