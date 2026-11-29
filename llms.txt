@@ -6,7 +6,7 @@
 
 Wire version `0.4`; library `ai-oriented-a2a` on PyPI. The protocol is a JSON message set
 (Agent Profile, Experience Packet, negotiation, Absorption Result) with an HTTP binding.
-The current non-normative summary is `docs/PROTOCOL_LAYER_VALUE.md` (experiments 1–3).
+The current non-normative summary is `docs/PROTOCOL_LAYER_VALUE.md` (experiments 1–4; experiment 4 is a one-model LLM-host replication of experiment 3).
 The earlier WP3 measurement is in `docs/WP3_FINDINGS.md`.
 
 ## Install
@@ -41,7 +41,8 @@ def on_message(msg):
 - [examples/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/examples): messages and a dual-endpoint demo.
 - [docs/COMPLIANCE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/COMPLIANCE.md): what an implementation must pass, and how to run the conformance suite against yours.
 - [docs/TRANSPORT.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/TRANSPORT.md): HTTP binding, status codes, reserved reason prefixes.
-- [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md): current non-normative summary of experiments 1–3.
+- [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md): current non-normative summary of experiments 1–4.
+- [experiments/llm_host/LLM_HOST_RESULTS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/experiments/llm_host/LLM_HOST_RESULTS.md): generated report of experiment 4, with traces in `datasets/llm_host/` (CC0).
 - [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md): earlier WP3 measurement (historical).
 - [CONTRIBUTING.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/CONTRIBUTING.md): report **actual** interop defects (parse or exchange failures against SPEC, schema and examples), not open-ended design suggestions.
 
