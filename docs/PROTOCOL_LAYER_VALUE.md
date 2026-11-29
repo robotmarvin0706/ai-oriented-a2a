@@ -211,7 +211,11 @@ itself are identical; only the verification route differs. Arms A (`no_sharing`)
 ## Experiment 4: LLM-host replication of the repro fast path
 
 > **Status: non-normative.** Summary of experiment 4, [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md),
-> run as merged at `6959f06` (prereg file commit `7e64931`), no amendment. The generated report with
+> run as merged at `6959f06` (prereg file commit `7e64931`), with no amendment (no rule, N, margin, model,
+> prompt or planning value changed) and one procedural deviation from §15, disclosed under "Deviations
+> from the pre-registration" in the report: the implementation was not opened as a separate pull request
+> before the runs, and the code was committed after every model call. The deviation was accepted by the
+> maintainer on 2026-11-29, disclosed here and in the report. The generated report with
 > every table is [`experiments/llm_host/LLM_HOST_RESULTS.md`](../experiments/llm_host/LLM_HOST_RESULTS.md);
 > the recorded model calls are [`datasets/llm_host/`](../datasets/llm_host/) (CC0). If this file and the
 > report disagree, the report governs. This is a replication of experiment 3's primary contrast, not a
@@ -225,7 +229,7 @@ model replaced by one hosted model that reads the wrapped packet and derives the
 seeds 42 and 7 × 10 runs × 100 tasks = 40 runs, realised N = 40, no missing run, no stop reason.
 Verification tokens are the provider-reported usage in place of the absorb-block proxy.
 
-- Verdict (§12): **`supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host`** (R1a).
+- Verdict (§12): **`supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host`** (R1a). In the only words §12 allows for support: the experiment-3 result replicated under one hosted model on two simulated tools.
 - `rel_token_reduction(D2 vs C)` = **+0.152, 95% CI [+0.118, +0.186]**, realised half-width 0.034,
   below the 0.093 flag. Read together with `Δ plateau_SR (D2 − C)` = **+0.013 [+0.000, +0.040]**
   (half-width 0.020 against the 0.053 plan; non-inferiority holds) and the harmful-absorption
@@ -250,11 +254,19 @@ Verification tokens are the provider-reported usage in place of the absorb-block
   and both tools: the model derived exactly the parameters the rule parser derives on every call. The
   replication therefore shows that the fast-path result survives a hosted model in the loop with
   measured usage; it does not show the rule tolerating a model that reads packets differently.
-- **Cost.** 536,390 tokens (pilot, main and retries included; 1,886 HTTP attempts, 8 replies without
-  usage) and CNY 0.49 at list price, against caps of 1.5M tokens and CNY 20. Saturation check:
+- **Cost.** 536,390 tokens (1,886 HTTP attempts; 8 main-phase retries returned no usage). The ledger
+  splits into the main trace (1,600 calls, 456,940 tokens), the pilot trace (160 calls, 45,789 tokens)
+  and a first pilot attempt that an infrastructure failure interrupted and that was never analysed (118
+  calls, 33,661 tokens; 80 recorded calls committed as
+  `datasets/llm_host/unanalysed_interrupted_pilot_calls.jsonl`, 38 calls of an unfinished run known only
+  from the ledger); the pilot was then rerun once from scratch (§13).
+  Total spend CNY 0.49 at list price, against caps of 1.5M tokens and CNY 20. Saturation check:
   `plateau_SR` 0.725 (C) and 0.738 (D2), inside [0.10, 0.90].
 - **Caveats.** One model, one provider, one day; temperature 0 output is not guaranteed to repeat, so
-  the analysis is reproducible from the committed traces and the model calls are not. The model only
+  the analysis is reproducible from the committed traces and the model calls are not. Trace records carry
+  the date only, not the time of day, so the repository alone cannot show that every call came after
+  the prereg merge; adding timestamps would need a rerun. The 60 s timeout is a per-socket timeout, not a
+  total per call (one call took 85.6 s and returned a valid reply). The model only
   reads packets: it does not run the tool, choose routes or see claims. Both tools, the peers and the
   forged claims are simulated. The fast-path rule is a single-project, non-normative receiver rule
   over the v0.4 `verification_claim` fields, not part of `SPEC.md`; `impls/go/` implements the
@@ -267,5 +279,5 @@ Per §15 of the pre-registration: the second implementation is done for the cros
 above) and is wired into CI by the `go-second-impl` job; the expiry experiment is reported above as
 experiment 2, and the budget experiment as experiment 3, both run as merged with no amendment
 (`experiments/expiry/EXPIRY_RESULTS.md`, `experiments/budget/BUDGET_RESULTS.md`). The LLM-host
-replication of experiment 3 is reported above as experiment 4, run as merged with no amendment
-(`experiments/llm_host/LLM_HOST_RESULTS.md`).
+replication of experiment 3 is reported above as experiment 4, run as merged with no amendment and one
+procedural deviation from §15, see the report (`experiments/llm_host/LLM_HOST_RESULTS.md`).
