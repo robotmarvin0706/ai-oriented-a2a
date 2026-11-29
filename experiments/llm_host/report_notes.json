@@ -1,0 +1,45 @@
+{
+ "amendments_note": "Amendments: none (no rule, N, margin, threshold, model, prompt or planning value was changed). One procedural deviation from prereg section 15 is disclosed under \"Deviations from the pre-registration\" below; it was accepted by the maintainer on 2026-11-29, disclosed here.",
+ "comment": "Experiment-specific notes of the published experiment 4 report (experiments/llm_host/LLM_HOST_RESULTS.md). Part of a published report: change only through a new pull request.",
+ "deviations": [
+  "Prereg section 15 asks for the implementation (step 2), the pilot (step 3), the main run (step 4) and the results (step 5) as separate pull requests, implementation first. The implementation was not opened as a separate pull request before the runs: the pilot and the main run were executed from an uncommitted working tree on top of runner base commit 805db2f (which contains no experiments/llm_host/), and the code, the results and the traces were committed together in one pull request after every model call. The implementation was not changed between the start of the pilot and the end of the main run; this cannot be verified from the repository for the live call path, but replaying the committed traces with the committed code rebuilds the main-phase runs.jsonl byte for byte. No rule, N, margin, threshold, model, prompt or planning value differs from the prereg. This procedural deviation was accepted by the maintainer on 2026-11-29, disclosed here.",
+  "The first pilot attempt was interrupted by an infrastructure failure on 2026-11-29 at about 11:10 to 11:13 (UTC+8): the process that supervised the runner was killed; it was not a provider error and not a stop of the runner. It had completed 2 runs (seed 42, run index 100, both tools; 80 calls) and made 38 calls of a third run (web_search_timeout, seed 42, run index 101). The pilot was then rerun once from scratch with the same seeds and order, as an infrastructure rerun (section 13). The interrupted attempt was never analysed. Its 80 recorded calls are committed as datasets/llm_host/unanalysed_interrupted_pilot_calls.jsonl; the 38 calls of the unfinished run have no trace record, because the runner writes the calls of a run only when the run completes, and they are known only from the cost ledger (see \"Model calls and cost\").",
+  "Pilot outcome: the 4-run pilot (seed 42, run indices 100 and 101, both tools; not part of the analysis) gave V2 VOID. As section 15 step 3 prescribes, nothing was changed after the pilot.",
+  "Section 13 asks for a 60 s timeout per call. TIMEOUT_S = 60 in experiments/llm_host/model.py is the per-socket-operation timeout passed to urllib, not a total per-call timeout: one main-phase call (rate_limited_api_429, seed 42, run index 1) took 85.6 s in a single attempt and returned a valid reply. No result depends on it.",
+  "Trace records carry the date of each call only, not the time of day (this runner never writes a time of day, section 14), so the repository alone cannot show that every call came after the prereg merge (2026-11-29 09:23 UTC+8). The live status.json and ledger.json files are committed under experiments/llm_host/summaries/live/. Adding timestamps to the traces would need a rerun and was not done; this is a stated limitation."
+ ],
+ "ledger_reconciliation": {
+  "sentence": "Ledger reconciliation (every live phase shares one ledger, section 13): main-phase trace 1600 calls in 1608 HTTP attempts (8 retried attempts returned no provider usage), 456,940 tokens; pilot trace (datasets/llm_host/pilot_model_calls.jsonl) 160 calls, 45,789 tokens; first pilot attempt, interrupted by an infrastructure failure and never analysed, 118 calls, 33,661 tokens (prompt 30,493, completion 3,168), CNY 0.0307, of which 80 calls (22,903 tokens) are recorded in datasets/llm_host/unanalysed_interrupted_pilot_calls.jsonl and 38 calls (10,758 tokens) of an unfinished run are known only from the ledger. Sum: 1886 HTTP attempts, 1878 calls with usage, 536,390 tokens, equal to the ledger.",
+  "when_ledger": {
+   "calls_ok": 1878,
+   "http_attempts": 1886,
+   "tokens_total": 536390
+  }
+ },
+ "match": {
+  "phases": [
+   "replay"
+  ],
+  "prereg_file_commit": "7e649316af493cae53fcd212e7181bdf0b3e0984",
+  "runs": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "seeds": [
+   42,
+   7
+  ],
+  "tools": [
+   "web_search_timeout",
+   "rate_limited_api_429"
+  ]
+ }
+}

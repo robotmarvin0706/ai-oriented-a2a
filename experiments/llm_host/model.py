@@ -7,9 +7,11 @@ call per request and run, keyed by the sha256 of the request bytes, reused by
 every later use of the same request in the same run), §6 (a reply that is not a
 JSON object, an empty object, or a non-fatal error yields empty parameters),
 §7 (accounting uses the provider-reported usage) and §13 (hard cost cap,
-stop-and-report rule, the errors that stop the runner and the retry ladder of
-2, 4 and 8 seconds), plus §14 (the key is read from the environment only and is
-never logged, written or put into an exception message).
+stop-and-report rule, the errors that stop the runner, the retry ladder of
+2, 4 and 8 seconds and the 60 s total per-call deadline), plus §14 (the key is
+read from the environment only and is never logged, written or put into an
+exception message, and a call record carries its call time as an ISO 8601 time
+with offset, never an account or region identifier).
 
 The request bytes are the concatenation of the fixed system prompt and the
 wrapped untrusted block; the request bodies are built with ``sort_keys`` and
@@ -29,6 +31,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -55,8 +58,16 @@ ENV_KEY = "A2A_LH_LLM_KEY"
 
 TEMPERATURE = 0
 MAX_TOKENS = 256
+#: Total per-call deadline in seconds (connect, send and full body read), prereg section 13.
 TIMEOUT_S = 60
 RETRY_WAITS_S = (2, 4, 8)
+
+#: Bytes per read of the body loop: a server that dribbles its body is cut off at the
+#: deadline, at most one chunk after it (item 2 of the tooling change, section 13).
+READ_CHUNK = 65536
+
+#: The zone of ``called_at``: UTC+8, the zone of the runner's dates (``run.TZ``).
+CALL_TZ = timezone(timedelta(hours=8))
 
 #: Hard caps of §13: total tokens and spend in CNY; ``RESERVE_TOKENS`` is the
 #: per-call margin the check before a call keeps free.
@@ -127,6 +138,35 @@ def endpoint_url(base: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# The call time ``called_at`` (§14: an ISO 8601 time, no account or region data)
+# ---------------------------------------------------------------------------
+
+#: A clock returns the moment a reply arrived, or ``None`` when no time is recorded.
+Clock = Callable[[], Optional[datetime]]
+
+
+def default_clock() -> Optional[datetime]:
+    """The wall clock of a live call: now in UTC+8, the zone of the runner's dates."""
+    return datetime.now(CALL_TZ)
+
+
+def replay_clock() -> Optional[datetime]:
+    """The clock of a replay: it never invents a call time, so ``called_at`` is omitted."""
+    return None
+
+
+def called_at_text(clock: Optional[Clock]) -> Optional[str]:
+    """The ``called_at`` value of a reply returned now, or ``None`` for no clock (§14).
+
+    The text is an ISO 8601 local time with an explicit offset, e.g.
+    ``2026-11-29T11:10:03+08:00``; dates elsewhere in the traces stay ``YYYY-MM-DD``.
+    """
+    moment = (clock if clock is not None else default_clock)()
+    if moment is None:
+        return None
+    return moment.isoformat(timespec="seconds")
+
+# ---------------------------------------------------------------------------
 # Errors (§13). No message may contain the key or the URL.
 # ---------------------------------------------------------------------------
 
@@ -184,25 +224,95 @@ def _parse_body(raw: bytes) -> Optional[Dict[str, Any]]:
     return payload if isinstance(payload, dict) else None
 
 
+def _socket_of(response: Any) -> Any:
+    """The socket a response reads from, or ``None`` when the implementation hides it."""
+    fp = getattr(response, "fp", None)
+    if fp is None:
+        return None
+    for path in ("raw._sock", "_sock", "raw"):
+        target: Any = fp
+        for name in path.split("."):
+            target = getattr(target, name, None)
+            if target is None:
+                break
+        if target is not None and hasattr(target, "settimeout"):
+            return target
+    if hasattr(fp, "settimeout"):
+        return fp
+    return None
+
+
+def _bound_read(response: Any, seconds: float) -> None:
+    """Best effort: bound the next blocking read of ``response`` by ``seconds`` (§13)."""
+    sock = _socket_of(response)
+    if sock is None:  # pragma: no cover - a response without a reachable socket
+        return
+    try:
+        sock.settimeout(seconds)
+    except OSError:  # pragma: no cover - the socket is already closed
+        return
+
+
 class HttpTransport:
-    """OpenAI-compatible chat completions over ``urllib.request`` (§4.3, §14).
+    """OpenAI-compatible chat completions over ``urllib.request`` (§4.3, §13, §14).
 
     The URL, the model id and the key are read from the environment only. The
     model id must be exactly ``MODEL_ID``; headers are never logged, and no
     error text or exception message this class produces contains the key or
     the URL.
+
+    ``timeout_s`` is a total per-call deadline, not a per-socket-operation
+    timeout: one attempt (connect, send, the response headers and the whole
+    body, an ``HTTPError`` body included) must finish within it, else the call
+    raises ``TransportError`` and the retry ladder of ``LLMClient.call`` applies
+    (§13). The body is read in chunks under the deadline, so a server that
+    dribbles its body is cut off at the deadline instead of running on.
     """
 
-    def __init__(self, env: Optional[Dict[str, str]] = None) -> None:
+    def __init__(self, env: Optional[Dict[str, str]] = None,
+                 timeout_s: Optional[float] = None) -> None:
         source = dict(os.environ if env is None else env)
         self.url = str(source.get(ENV_URL, "") or "")
         self.model = str(source.get(ENV_MODEL, "") or "")
         self.key = str(source.get(ENV_KEY, "") or "")
-        self.timeout_s = TIMEOUT_S
+        self.timeout_s = TIMEOUT_S if timeout_s is None else float(timeout_s)
 
     def available(self) -> bool:
         """True when a URL, the model id and a non-empty key are all present."""
         return bool(self.url.strip() and self.model.strip() and self.key.strip())
+
+    # -- the per-call deadline (§13) ---------------------------------------
+
+    def _timeout_error(self) -> TransportError:
+        """The retried error of one attempt that passed the deadline (no key, no URL)."""
+        return TransportError(
+            _scrub("network error or timeout on the model call", self.key, self.url)
+        )
+
+    def _time_left(self, deadline: float) -> float:
+        """The seconds left of the deadline; ``TransportError`` when none are left."""
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise self._timeout_error()
+        return left
+
+    def _read_body(self, response: Any, deadline: float) -> bytes:
+        """The whole body, read in chunks and never past the per-call deadline (§13)."""
+        reader = getattr(response, "read1", None)
+        if reader is None:  # pragma: no cover - an ``HTTPError`` old enough to lack read1
+            reader = response.read
+        chunks: List[bytes] = []
+        while True:
+            _bound_read(response, self._time_left(deadline))
+            try:
+                chunk = reader(READ_CHUNK)
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
+                raise self._timeout_error() from None
+            if not chunk:
+                return b"".join(chunks)
+            chunks.append(chunk)
+
+    # -- one attempt -------------------------------------------------------
 
     def __call__(self, body: bytes) -> TransportReply:
         if self.model.strip() != MODEL_ID:
@@ -224,22 +334,18 @@ class HttpTransport:
             },
             method="POST",
         )
+        deadline = time.monotonic() + self.timeout_s
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
-                raw = response.read()
+            left = self._time_left(deadline)
+            with urllib.request.urlopen(request, timeout=left) as response:
+                raw = self._read_body(response, deadline)
                 status = int(getattr(response, "status", 200) or 200)
         except urllib.error.HTTPError as exc:
-            raw = b""
-            try:
-                raw = exc.read()
-            except Exception:  # pragma: no cover - unreadable error body
-                raw = b""
+            raw = self._read_body(exc, deadline)
             text = _scrub(_decode(raw)[:300], self.key, self.url)
             return TransportReply(status=int(exc.code), payload=None, error_text=text)
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-            raise TransportError(
-                _scrub("network error or timeout on the model call", self.key, self.url)
-            ) from None
+            raise self._timeout_error() from None
         payload = _parse_body(raw)
         if payload is None:
             raise TransportError("the model endpoint returned a body that is not a JSON object")
@@ -468,18 +574,40 @@ def _replay_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _with_called_at(record: Dict[str, Any], called_at: Optional[str]) -> Dict[str, Any]:
+    """The record with ``called_at`` when a call time was recorded, unchanged otherwise."""
+    if called_at is not None:
+        record["called_at"] = called_at
+    return record
+
+
 class LLMClient:
-    """Makes the recorded calls of one run: retries, stop rules, one record each."""
+    """Makes the recorded calls of one run: retries, stop rules, one record each.
+
+    ``clock`` supplies the ``called_at`` of a record: it is read once the reply
+    has returned, so the record carries the call time of the attempt that
+    produced it (§14). The default is the UTC+8 wall clock; a replay injects a
+    clock that returns ``None``, because it must not invent call times, and then
+    the ``called_at`` key is omitted.
+
+    ``on_record`` is an optional sink for every finished call record: the runner
+    sets it to append the record to its call journal as soon as the call returns,
+    so a killed process loses no call record (§13).
+    """
 
     def __init__(
         self,
         transport: Transport,
         ledger: Optional[CostLedger] = None,
         sleep: Callable[[float], None] = time.sleep,
+        clock: Optional[Clock] = None,
+        on_record: Optional[Callable[[Dict[str, Any]], None]] = None,
     ) -> None:
         self.transport = transport
         self.ledger = ledger if ledger is not None else NullLedger()
         self.sleep = sleep
+        self.clock = clock if clock is not None else default_clock
+        self.on_record = on_record
 
     def call(self, body: bytes) -> Dict[str, Any]:
         """Call the model and return the call record (without arm fields)."""
@@ -497,6 +625,8 @@ class LLMClient:
             except TransportError:
                 failure = "network error or timeout"
             latency_ms = int(round((time.monotonic() - started) * 1000))
+            # The moment the reply returned, in UTC+8 and with an offset (§14).
+            called_at = called_at_text(self.clock)
             payload = reply.payload if (reply is not None and isinstance(reply.payload, dict)) else None
             usage = payload.get("usage") if payload is not None else None
             self.ledger.record_attempt(usage)
@@ -508,7 +638,7 @@ class LLMClient:
                 if payload is None:
                     failure = "the response body is not a JSON object"
                 else:
-                    record = self._ok_record(sha, payload, latency_ms, attempts)
+                    record = self._ok_record(sha, payload, latency_ms, attempts, called_at)
                     self.ledger.record_call_ok()
                     return record
             elif status in (401, 403, 404):
@@ -525,7 +655,9 @@ class LLMClient:
                     "the runner stops without analysis (prereg §13)"
                 )
             elif 400 <= status < 500 and status != 429:
-                return self._error_record(sha, status, payload, usage, latency_ms, attempts)
+                return self._error_record(
+                    sha, status, payload, usage, latency_ms, attempts, called_at
+                )
             else:
                 failure = "HTTP " + str(status)
             if index < len(RETRY_WAITS_S):
@@ -537,7 +669,8 @@ class LLMClient:
         raise RunAborted("the model call still fails after " + str(attempts) + " attempts")
 
     def _ok_record(
-        self, sha: str, payload: Dict[str, Any], latency_ms: int, attempts: int
+        self, sha: str, payload: Dict[str, Any], latency_ms: int, attempts: int,
+        called_at: Optional[str] = None,
     ) -> Dict[str, Any]:
         """The record of a 200 whose ``model`` field is the pinned id (§4.3, §4.4)."""
         model = payload.get("model")
@@ -551,7 +684,7 @@ class LLMClient:
             )
         tokens = usage_tokens(payload.get("usage"))
         prompt_tokens, completion_tokens = tokens if tokens is not None else (0, 0)
-        return {
+        record = {
             "request_sha256": sha,
             "status": 200,
             "kind": "ok",
@@ -567,6 +700,7 @@ class LLMClient:
             "attempts": attempts,
             "payload": _replay_payload(payload),
         }
+        return _with_called_at(record, called_at)
 
     def _error_record(
         self,
@@ -576,12 +710,13 @@ class LLMClient:
         usage: Any,
         latency_ms: int,
         attempts: int,
+        called_at: Optional[str] = None,
     ) -> Dict[str, Any]:
         """The record of a non-fatal 4xx: empty parameters, no retry (§6, §13)."""
         tokens = usage_tokens(usage)
         prompt_tokens, completion_tokens = tokens if tokens is not None else (0, 0)
         model = payload.get("model") if isinstance(payload, dict) else None
-        return {
+        record = {
             "request_sha256": sha,
             "status": status,
             "kind": "derive_error",
@@ -597,6 +732,7 @@ class LLMClient:
             "attempts": attempts,
             "payload": None,
         }
+        return _with_called_at(record, called_at)
 
 
 # ---------------------------------------------------------------------------
@@ -676,6 +812,10 @@ class RecordedModel:
         record["match"] = params == rule_params
         self.cache[sha] = record
         self.records.append(record)
+        sink = getattr(self.client, "on_record", None)
+        if sink is not None:
+            # A shallow snapshot: later reuse of this record updates the cache only (§13).
+            sink(dict(record))
         self.last = record
         return dict(params), []
 
@@ -689,7 +829,9 @@ class RecordedModel:
 
 
 __all__ = [
+    "CALL_TZ",
     "CAPS",
+    "Clock",
     "CostCapReached",
     "CostLedger",
     "ENV_KEY",
@@ -705,6 +847,7 @@ __all__ = [
     "PRICE_INPUT_CNY_PER_M",
     "PRICE_OUTPUT_CNY_PER_M",
     "PROVIDER",
+    "READ_CHUNK",
     "RESERVE_TOKENS",
     "RETRY_WAITS_S",
     "RecordedModel",
@@ -720,8 +863,11 @@ __all__ = [
     "TransportError",
     "TransportReply",
     "WARN_SHARE",
+    "called_at_text",
+    "default_clock",
     "endpoint_url",
     "parse_reply",
+    "replay_clock",
     "request_body",
     "request_sha256",
     "usage_tokens",
