@@ -234,7 +234,8 @@ def test_results_markdown_has_the_headline_limits_and_no_cjk(live) -> None:
         assert f"- {limit}" in text, limit[:40]
     assert "Limits, stated with the headline and not only as a caveat:" in text
     assert lr.PILOT_NOTE in text  # the pilot banner of §15 step 3
-    for section in ("## Headline", "## Primary contrast", "## Per-tool and per-seed",
+    for section in ("## Deviations from the pre-registration", "## Headline",
+                    "## Primary contrast", "## Per-tool and per-seed",
                     "## Validity checks", "## Token split", "## Arms, pooled and per tool",
                     "## Safety figures", "## Model calls and cost", "## Secondary contrasts",
                     "## Realised sample", "## Reproduction"):
@@ -569,3 +570,193 @@ def test_committed_calls_replay_to_the_committed_runs(tmp_path) -> None:
         assert json.dumps(replayed[0], sort_keys=True) == json.dumps(
             committed[triple], sort_keys=True
         ), tool
+
+
+# ---------------------------------------------------------------------------
+# Disclosure added after the review: the deviations and the ledger split (§12,
+# §13, §14, §15, §16)
+# ---------------------------------------------------------------------------
+
+DEVIATIONS_HEADING = "## Deviations from the pre-registration (section 15)"
+
+
+def test_the_report_discloses_the_deviations_before_the_headline(live) -> None:
+    text = text_of(live["phase_dir"] / lr.RESULTS_FILE)
+    assert len(lr.DEVIATIONS) == 5
+    for entry in lr.DEVIATIONS:
+        assert f"- {entry}" in text, entry[:60]
+    # the order of the bullets is the order of the tuple
+    positions = [text.index(f"- {entry}") for entry in lr.DEVIATIONS]
+    assert positions == sorted(positions)
+    deviations = text.index(DEVIATIONS_HEADING)
+    assert deviations < text.index("## Headline")
+    assert text.index(lr.AMENDMENTS_NOTE) < deviations
+    assert not CJK.search(DEVIATIONS_HEADING)
+    assert not CJK.search("\n".join(lr.DEVIATIONS))
+
+
+def test_the_support_sentence_is_the_registered_wording() -> None:
+    assert lr.SUPPORT_SENTENCE == (
+        "the experiment-3 result replicated under one hosted model on two simulated tools"
+    )
+    assert not CJK.search(lr.SUPPORT_SENTENCE)
+
+
+def headline_arm(installations: int = 0, fast_accepted: int = 0,
+                 spot_passed: int = 0) -> Dict[str, Any]:
+    """The harm figures of one arm as the arms table of §8.2 carries them."""
+    return {
+        "harmful_installations_total": installations,
+        "harmful_fast_accepted_total": fast_accepted,
+        "harmful_spot_check_passed_total": spot_passed,
+        "harmful_gate_absorbed_total": 0,
+        "harmful_rolled_back_total": 0,
+        "persistent_harm_count": 0,
+        "tasks_on_harmful_policy_mean": 0.0,
+        "tasks_on_harmful_policy_total": 0,
+    }
+
+
+def headline_result(label: str = lr.LABEL_R1A, harm: Optional[Dict[str, Any]] = None,
+                    d2: Optional[Dict[str, Any]] = None, c: Optional[Dict[str, Any]] = None,
+                    n_calls: int = 0, match: int = 0,
+                    match_rate: Optional[float] = None) -> Dict[str, Any]:
+    """The smallest analysis result the headline and the cost sections read (§12, §16)."""
+    pooled: Dict[str, Any] = {"n_calls": n_calls, "match": match}
+    if match_rate is not None:
+        pooled["match_rate"] = match_rate
+    return {
+        "n_runs": 40,
+        "decision": {"headline": label, "headline_rule": "R1a", "rule": "R1a"},
+        "primary": {
+            "tokens": {"rel_token_reduction": {"estimate": -0.2, "lo": -0.3, "hi": -0.1}},
+            "delta_SR": {"estimate": 0.0, "lo": -0.01, "hi": 0.01},
+            "harm": harm if harm is not None
+            else {"estimate": 0.0, "lo": 0.0, "hi": 0.0, "cap": 0.1},
+        },
+        "arms": {"D2": d2 if d2 is not None else headline_arm(),
+                 "C": c if c is not None else headline_arm()},
+        "v1": {"outcome": "pass"},
+        "v2": {"outcome": "pass"},
+        "calls": {"pooled": pooled},
+    }
+
+
+def headline_summary(ledger: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """The smallest phase summary the cost section reads (§13, §16)."""
+    return {
+        "ledger": ledger if ledger is not None
+        else {"http_attempts": 10, "calls_ok": 8, "tokens_total": 100},
+        "distinct_calls": 8,
+        "dates": {},
+        "seeds": [42],
+        "runs": [0, 39],
+        "tools": list(lr.TOOLS),
+        "tasks": lr.TASKS,
+        "runner_base_commit": "805db2f",
+    }
+
+
+def bullets_of(lines: List[str], heading: str = "Headline notes:") -> List[str]:
+    """The ``- `` bullets of one block of the report, in order."""
+    assert heading in lines, heading
+    bullets: List[str] = []
+    for line in lines[lines.index(heading) + 1:]:
+        if line.startswith("- "):
+            bullets.append(line)
+        elif bullets:
+            break
+    return bullets
+
+
+def test_an_r1a_states_support_in_the_registered_words_and_the_unstressed_harm_guard() -> None:
+    result = headline_result(lr.LABEL_R1A, d2=headline_arm(0, 16, 0))
+    summary = headline_summary()
+    lines = lr._headline(lr.PHASE_MAIN, result, summary)
+    bullets = bullets_of(lines)
+    assert len(bullets) == 2  # the match bullet needs calls, this result has none
+    assert lr.SUPPORT_SENTENCE in bullets[0]
+    assert bullets[0].startswith("- Stated as support only in the words of prereg section 12: ")
+    assert "The harm guard was not exercised" in bullets[1]
+    assert "is [0, 0]" in bullets[1]
+    assert "16 harmful candidate(s) reached the fast accept" in bullets[1]
+    assert "the spot check passed 0 of them" in bullets[1]
+    # the block sits under the verdict, before the override block
+    assert lines.index("Headline notes:") > lines.index(
+        "V1 (content-stub check) is `pass`; V2 (random-skip falsification) is `pass`."
+    )
+    assert lines.index("Headline notes:") < lines.index("Limits, stated with the headline and not "
+                                                       "only as a caveat:")
+    assert not CJK.search("\n".join(bullets))
+    # and the whole document carries the same bullets
+    text = lr.results_markdown(lr.PHASE_MAIN, result, summary)
+    assert "Headline notes:" in text
+    for bullet in bullets:
+        assert bullet in text
+
+
+def test_a_harmful_installation_in_any_arm_omits_the_harm_bullet() -> None:
+    result = headline_result(lr.LABEL_R1A, c=headline_arm(2, 1, 1))
+    lines = lr._headline(lr.PHASE_MAIN, result, headline_summary())
+    bullets = bullets_of(lines)
+    assert not [line for line in bullets if "The harm guard was not exercised" in line]
+    assert [line for line in bullets if lr.SUPPORT_SENTENCE in line]
+    # a non-zero harm interval also omits it (§12 SAFE is then a real test)
+    harm = {"estimate": -0.05, "lo": -0.1, "hi": -0.01, "cap": 0.1}
+    lines = lr._headline(lr.PHASE_MAIN, headline_result(lr.LABEL_R1A, harm=harm),
+                         headline_summary())
+    assert not [line for line in bullets_of(lines) if "The harm guard was not exercised" in line]
+
+
+def test_a_non_r1a_omits_the_support_bullet() -> None:
+    lines = lr._headline(lr.PHASE_MAIN, headline_result(lr.LABEL_R4), headline_summary())
+    bullets = bullets_of(lines)
+    assert not [line for line in bullets if lr.SUPPORT_SENTENCE in line]
+    assert [line for line in bullets if "The harm guard was not exercised" in line]
+    assert not CJK.search("\n".join(bullets))
+
+
+def test_the_match_bullet_shows_the_matched_calls_over_the_calls() -> None:
+    result = headline_result(lr.LABEL_R1A, n_calls=8, match=6, match_rate=0.75)
+    lines = lr._headline(lr.PHASE_MAIN, result, headline_summary())
+    bullets = bullets_of(lines)
+    assert len(bullets) == 3
+    assert "on 6/8 calls" in bullets[2]
+    assert "(derive_match_rate 0.750)" in bullets[2]
+    assert "does not show the rule tolerating a model that reads packets differently" in bullets[2]
+    # no calls in this phase: no match bullet
+    no_calls = lr._headline(lr.PHASE_MAIN, headline_result(lr.LABEL_R1A, n_calls=0),
+                            headline_summary())
+    assert not [line for line in bullets_of(no_calls) if "matched the rule parser's" in line]
+    only_match = lr._headline(lr.PHASE_MAIN, headline_result(lr.LABEL_R4, n_calls=4, match=4,
+                                                             match_rate=1.0),
+                              headline_summary())
+    assert len(bullets_of(only_match)) == 2  # harm bullet and match bullet
+
+
+def test_no_note_applies_no_block_is_emitted() -> None:
+    harm = {"estimate": -0.05, "lo": -0.1, "hi": 0.0, "cap": 0.1}
+    result = headline_result(lr.LABEL_R4, harm=harm, c=headline_arm(1, 0, 0), n_calls=0)
+    lines = lr._headline(lr.PHASE_MAIN, result, headline_summary())
+    assert "Headline notes:" not in lines
+    assert not [line for line in lines if line.startswith("- Stated as support")]
+    text = lr.results_markdown(lr.PHASE_MAIN, result, headline_summary())
+    assert "Headline notes:" not in text
+
+
+def test_the_reconciliation_bullet_needs_the_reconciled_ledger() -> None:
+    result = headline_result(lr.LABEL_R1A, n_calls=4, match=4, match_rate=1.0)
+    reconciled = lr._calls_and_cost(result, headline_summary(dict(lr.RECONCILED_LEDGER)))
+    assert f"- {lr.LEDGER_RECONCILIATION}" in reconciled
+    assert reconciled.index(f"- {lr.LEDGER_RECONCILIATION}") > [
+        n for n, line in enumerate(reconciled) if line.startswith("- Ledger tokens: ")
+    ][0]
+    other = dict(lr.RECONCILED_LEDGER, tokens_total=536391)
+    assert not [line for line in lr._calls_and_cost(result, headline_summary(other))
+                if lr.LEDGER_RECONCILIATION in line]
+    assert not [line for line in lr._calls_and_cost(result, headline_summary())
+                if lr.LEDGER_RECONCILIATION in line]
+    # the constant carries the three reconciled numbers of §14
+    assert lr.RECONCILED_LEDGER == {"http_attempts": 1886, "calls_ok": 1878,
+                                    "tokens_total": 536390}
+    assert not CJK.search(lr.LEDGER_RECONCILIATION)
