@@ -10,14 +10,16 @@ them back to the four keys of the fixed system prompt and replies with a fixed
 
 The variants cover the §13 stop rules: a call that still fails after the retries
 (``AbortingTransport``, ``FailWindowTransport``), a configuration error that stops
-the runner (``UnauthorizedTransport``) and an ordinary 4xx that is not retried
-(``OneErrorTransport``).
+the runner (``UnauthorizedTransport``), an ordinary 4xx that is not retried
+(``OneErrorTransport``) and a killed process (``KilledTransport``, which raises
+``KeyboardInterrupt`` or ``SystemExit`` in the middle of a run).
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,6 +36,18 @@ from experiments.timeout_recovery.host import (  # noqa: E402
 
 #: The four keys the fixed system prompt names (prereg section 4.3).
 LLM_KEYS = ("backoff", "base_backoff_ms", "max_attempts", "drop_stale_partials")
+
+#: The call time (``called_at``) every fake client reports: one fixed moment in UTC+8.
+#: The default clock of ``lm.LLMClient`` reads the wall clock, which would make two
+#: otherwise identical runs differ whenever a second boundary is crossed (§14).
+CALLED_AT = "2026-11-29T11:10:03+08:00"
+#: The fixed moment behind ``CALLED_AT``: UTC+8, the zone of the runner's dates.
+FIXED_MOMENT = datetime(2026, 11, 29, 11, 10, 3, tzinfo=timezone(timedelta(hours=8)))
+
+
+def fixed_clock() -> Optional[datetime]:
+    """An injected call clock that always reports the same moment (§14)."""
+    return FIXED_MOMENT
 
 
 def noop_sleep(_seconds: float) -> None:
@@ -167,16 +181,48 @@ class FailWindowTransport(RuleTransport):
         return super().answer(body)
 
 
-def client_of(transport: Any, ledger: Optional[Any] = None) -> lm.LLMClient:
-    """A client with the given ledger (no cap by default) and no sleeping (§4.4, §13)."""
+class KilledTransport(RuleTransport):
+    """The rule parser's answers, then a killed process on the next call (§13).
+
+    ``kills_at`` calls answer normally; the call after them raises ``error``
+    (``KeyboardInterrupt`` by default, ``SystemExit`` for the variant), which the
+    runner does not catch, so the process dies with the calls of the running run
+    left in the call journal.
+    """
+
+    def __init__(self, kills_at: int = 3, error: Any = None) -> None:
+        super().__init__()
+        self.kills_at = kills_at
+        self.error = KeyboardInterrupt if error is None else error
+        self.count = 0
+
+    def answer(self, body: bytes) -> lm.TransportReply:
+        index = self.count
+        self.count += 1
+        if index >= self.kills_at:
+            raise self.error("killed process")
+        return super().answer(body)
+
+
+def client_of(transport: Any, ledger: Optional[Any] = None,
+              clock: Optional[lm.Clock] = fixed_clock) -> lm.LLMClient:
+    """A client with the given ledger (no cap by default), clock and no sleeping (§4.4, §13).
+
+    ``clock`` is the fixed call clock of the fakes by default, so the ``called_at`` of
+    a record is a constant and two runs of the same triples compare equal. An explicit
+    ``clock=None`` keeps the default wall clock of ``lm.LLMClient``.
+    """
     return lm.LLMClient(transport, ledger if ledger is not None else lm.NullLedger(),
-                        sleep=noop_sleep)
+                        sleep=noop_sleep, clock=clock)
 
 
 __all__ = [
     "AbortingTransport",
+    "CALLED_AT",
     "EmptyTransport",
     "FailWindowTransport",
+    "FIXED_MOMENT",
+    "KilledTransport",
     "LLM_KEYS",
     "OneErrorTransport",
     "REPO",
@@ -184,6 +230,7 @@ __all__ = [
     "UnauthorizedTransport",
     "block_and_params",
     "client_of",
+    "fixed_clock",
     "noop_sleep",
     "ok_reply",
     "reply_object",

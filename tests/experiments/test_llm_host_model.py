@@ -14,9 +14,12 @@ from __future__ import annotations
 
 import http.server
 import json
+import re
 import sys
 import threading
+import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -38,6 +41,22 @@ FAKE_ENV = {
     "A2A_TR_LLM_MODEL": MODEL_ID,
     "A2A_TR_LLM_KEY": FAKE_KEY,
 }
+
+#: A fixed call clock (UTC+8) and the ``called_at`` text an injected clock yields (§14).
+FIXED_MOMENT = datetime(2026, 11, 29, 11, 10, 3, tzinfo=timezone(timedelta(hours=8)))
+CALLED_AT = "2026-11-29T11:10:03+08:00"
+#: An ISO 8601 call time with an offset: the only shape ``called_at`` may have.
+CALLED_AT_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
+
+
+def fixed_clock() -> Optional[datetime]:
+    """An injected clock that always reports the same moment (§14)."""
+    return FIXED_MOMENT
+
+
+def no_clock() -> Optional[datetime]:
+    """An injected clock that records no call time, as a replay does (§14)."""
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -323,10 +342,11 @@ class Sleeps:
         self.waits.append(seconds)
 
 
-def client_of(answers: List[Any], ledger: Optional[lm.CostLedger] = None) -> Tuple[lm.LLMClient, FakeTransport, Sleeps]:
+def client_of(answers: List[Any], ledger: Optional[lm.CostLedger] = None,
+              clock: Optional[lm.Clock] = None) -> Tuple[lm.LLMClient, FakeTransport, Sleeps]:
     transport = FakeTransport(answers)
     sleeps = Sleeps()
-    return lm.LLMClient(transport, ledger, sleep=sleeps), transport, sleeps
+    return lm.LLMClient(transport, ledger, sleep=sleeps, clock=clock), transport, sleeps
 
 
 def test_retry_ladder_then_success() -> None:
@@ -492,6 +512,55 @@ def test_cost_cap_is_checked_before_every_attempt() -> None:
         client.call(lm.request_body("block A"))
     assert transport.bodies == []
     assert ledger.stopped == "cost_cap_reached"
+
+
+# ---------------------------------------------------------------------------
+# The call time ``called_at`` of a record (§14)
+# ---------------------------------------------------------------------------
+
+
+def test_a_record_carries_the_injected_call_time() -> None:
+    client, _transport, _sleeps = client_of([reply(200, text='{"backoff": true}')],
+                                            clock=fixed_clock)
+    record = client.call(lm.request_body("block A"))
+    assert record["called_at"] == CALLED_AT
+    assert CALLED_AT_PATTERN.match(record["called_at"])
+    assert record["status"] == 200
+
+
+def test_a_derive_error_record_carries_the_injected_call_time() -> None:
+    client, _transport, _sleeps = client_of([reply(422, error_text="refused")],
+                                            clock=fixed_clock)
+    record = client.call(lm.request_body("block A"))
+    assert record["kind"] == "derive_error"
+    assert record["called_at"] == CALLED_AT
+
+
+def test_a_clock_returning_none_writes_no_called_at_key() -> None:
+    client, _transport, _sleeps = client_of([reply(200)], clock=no_clock)
+    record = client.call(lm.request_body("block A"))
+    assert "called_at" not in record
+    client, _transport, _sleeps = client_of([reply(422)], clock=no_clock)
+    assert "called_at" not in client.call(lm.request_body("block A"))
+
+
+def test_the_default_clock_writes_an_utc_plus_eight_iso_time() -> None:
+    client, _transport, _sleeps = client_of([reply(200)])
+    record = client.call(lm.request_body("block A"))
+    assert CALLED_AT_PATTERN.match(record["called_at"])
+    moment = datetime.fromisoformat(record["called_at"])
+    assert moment.utcoffset() == timedelta(hours=8)
+
+
+def test_the_call_time_carries_no_key_no_url_and_no_account_data() -> None:
+    client, _transport, _sleeps = client_of([reply(200)], clock=fixed_clock)
+    record = client.call(lm.request_body("block A"))
+    text = json.dumps(record, sort_keys=True)
+    assert FAKE_KEY not in text
+    assert "example.invalid" not in text
+    assert record["called_at"] == CALLED_AT  # a time with an offset, nothing else
+    assert lm.called_at_text(fixed_clock) == CALLED_AT
+    assert lm.called_at_text(no_clock) is None
 
 
 # ---------------------------------------------------------------------------
@@ -996,6 +1065,138 @@ def test_http_transport_with_unset_environment_makes_no_call(monkeypatch) -> Non
 
 
 # ---------------------------------------------------------------------------
+# The total per-call deadline of one attempt (§13)
+# ---------------------------------------------------------------------------
+
+#: A well-formed reply, long enough that dribbling it one byte at a time takes seconds.
+SLOW_BODY = json.dumps(
+    {"model": MODEL_ID, "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}],
+     "usage": {"prompt_tokens": 7, "completion_tokens": 3}},
+    sort_keys=True,
+).encode()
+
+
+class _SlowHandler(http.server.BaseHTTPRequestHandler):
+    """Answer 200 with the headers, then dribble the body or fall silent (§13)."""
+
+    protocol_version = "HTTP/1.0"
+    byte_delay_s = 0.05
+    mode = "dribble"
+
+    def do_POST(self) -> None:  # noqa: N802 - http.server API
+        length = int(self.headers.get("Content-Length") or 0)
+        self.rfile.read(length)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(SLOW_BODY)))
+        self.end_headers()
+        if type(self).mode == "stall":  # the headers arrive, the body never starts
+            time.sleep(3.0)
+            return
+        for index in range(len(SLOW_BODY)):
+            try:
+                self.wfile.write(SLOW_BODY[index:index + 1])
+                self.wfile.flush()
+            except OSError:  # the client stopped at the deadline and closed its side
+                return
+            time.sleep(type(self).byte_delay_s)
+
+    def log_message(self, *args: Any) -> None:  # keep the test output quiet
+        return None
+
+
+@pytest.fixture
+def slow_server():
+    """Start one local server per call of the factory; stop them all afterwards."""
+    started: List[Tuple[http.server.ThreadingHTTPServer, threading.Thread]] = []
+
+    def start(mode: str = "dribble") -> http.server.ThreadingHTTPServer:
+        handler = type("_Handler_" + mode, (_SlowHandler,), {"mode": mode})
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        started.append((server, thread))
+        return server
+
+    yield start
+
+    for server, thread in started:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_the_deadline_cuts_off_a_server_that_dribbles_its_body(slow_server) -> None:
+    # The body needs > 2 s at one byte every 0.05 s; the deadline of 0.5 s wins.
+    server = slow_server("dribble")
+    url = base_url_of(server)
+    transport = lm.HttpTransport(env_for(url), timeout_s=0.5)
+    started = time.monotonic()
+    with pytest.raises(lm.TransportError) as info:
+        transport(lm.request_body("block A"))
+    elapsed = time.monotonic() - started
+    assert 0.4 <= elapsed < 1.5
+    message = str(info.value)
+    assert message == "network error or timeout on the model call"
+    assert FAKE_KEY not in message
+    assert url not in message
+    assert "127.0.0.1" not in message
+
+
+def test_the_deadline_cuts_off_a_server_that_stalls_after_the_headers(slow_server) -> None:
+    server = slow_server("stall")
+    url = base_url_of(server)
+    transport = lm.HttpTransport(env_for(url), timeout_s=0.5)
+    started = time.monotonic()
+    with pytest.raises(lm.TransportError) as info:
+        transport(lm.request_body("block A"))
+    assert 0.4 <= time.monotonic() - started < 1.5
+    assert FAKE_KEY not in str(info.value)
+    assert url not in str(info.value)
+
+
+def test_a_fast_reply_inside_the_deadline_behaves_as_before(local_server) -> None:
+    payload = json.dumps({"model": MODEL_ID, "choices": [], "usage": {"prompt_tokens": 5,
+                                                                     "completion_tokens": 1}})
+    server = local_server([(200, payload)])
+    transport = lm.HttpTransport(env_for(base_url_of(server)), timeout_s=0.5)
+    answer = transport(lm.request_body("block A"))
+    assert answer.status == 200
+    assert answer.payload == json.loads(payload)
+    assert answer.error_text == ""
+
+
+def test_a_fast_error_body_inside_the_deadline_behaves_as_before(local_server) -> None:
+    server = local_server([(429, json.dumps({"error": {"message": "slow down"}}))])
+    transport = lm.HttpTransport(env_for(base_url_of(server)), timeout_s=0.5)
+    answer = transport(lm.request_body("block A"))
+    assert answer.status == 429
+    assert answer.payload is None
+    assert "slow down" in answer.error_text
+
+
+def test_the_deadline_is_an_optional_constructor_argument(monkeypatch) -> None:
+    for name in (lm.ENV_URL, lm.ENV_MODEL, lm.ENV_KEY):
+        monkeypatch.delenv(name, raising=False)
+    assert lm.HttpTransport().timeout_s == lm.TIMEOUT_S == 60
+    assert lm.HttpTransport(timeout_s=0.25).timeout_s == 0.25
+    assert lm.HttpTransport(timeout_s=2).timeout_s == 2.0
+
+
+def test_the_client_retries_a_timed_out_attempt(slow_server) -> None:
+    # One timed-out attempt is a TransportError: the ladder of §13 retries it.
+    server = slow_server("stall")
+    transport = lm.HttpTransport(env_for(base_url_of(server)), timeout_s=0.25)
+    ledger = lm.CostLedger(None)
+    sleeps = Sleeps()
+    client = lm.LLMClient(transport, ledger, sleep=sleeps, clock=no_clock)
+    with pytest.raises(lm.RunAborted):
+        client.call(lm.request_body("block A"))
+    assert sleeps.waits == list(lm.RETRY_WAITS_S)
+    assert ledger.http_attempts == 1 + len(lm.RETRY_WAITS_S)
+
+
+# ---------------------------------------------------------------------------
 # The replay transport (§4.4)
 # ---------------------------------------------------------------------------
 
@@ -1009,7 +1210,21 @@ def test_replay_transport_returns_the_recorded_reply() -> None:
     assert answer.status == 200
     assert answer.payload == original["payload"]
     assert answer.error_text == ""
-    replayed = lm.LLMClient(replay, lm.NullLedger(), sleep=Sleeps()).call(body)
+    replayed = lm.LLMClient(replay, lm.NullLedger(), sleep=Sleeps(), clock=fixed_clock).call(body)
+    assert replayed["request_sha256"] == original["request_sha256"]
+    assert replayed["reply_text"] == original["reply_text"]
+    assert replayed["called_at"] == CALLED_AT  # the replay keeps the recorded call time
+
+
+def test_replay_of_a_record_without_called_at_adds_none() -> None:
+    # The committed traces predate ``called_at``: the field is optional for readers.
+    body = lm.request_body("block A")
+    original = lm.LLMClient(FakeTransport([reply(200)]), lm.NullLedger(),
+                            sleep=Sleeps(), clock=lambda: None).call(body)
+    assert "called_at" not in original
+    replayed = lm.LLMClient(lm.ReplayTransport([original]), lm.NullLedger(), sleep=Sleeps(),
+                            clock=lambda: None).call(body)
+    assert "called_at" not in replayed
     assert replayed == original
 
 

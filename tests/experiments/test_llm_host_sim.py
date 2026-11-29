@@ -38,6 +38,7 @@ from experiments.timeout_recovery.host import (  # noqa: E402
     unwrap_block,
 )
 from llm_host_fakes import (  # noqa: E402
+    CALLED_AT,
     LLM_KEYS,
     AbortingTransport,
     EmptyTransport,
@@ -54,6 +55,15 @@ SEED = 42
 RUN = 0
 N_TASKS = 100
 MODEL_ARMS = ("C", "D2", "V2")
+#: The wall-clock fields of a trace record: the latency a call measured and the
+#: call time ``called_at``. Both are readings of a clock, not properties of the
+#: simulation, so a trace comparison leaves them out (§14).
+WALL_CLOCK_KEYS = ("called_at", "latency_ms")
+
+
+def without_wall_clock(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The trace rows without the wall-clock fields of ``WALL_CLOCK_KEYS`` (§14)."""
+    return [{k: v for k, v in row.items() if k not in WALL_CLOCK_KEYS} for row in rows]
 
 
 def run_of(
@@ -136,7 +146,7 @@ def test_run_record_shape_and_json(equal_runs) -> None:
                 ep["task_tokens"] + ep["verification_tokens_proxy"]
             )
             assert set(ep["derive_status"]) == set(sim.DERIVE_STATUSES)
-        json.dumps(record, sort_keys=True)  # JSON-serialisable, no wall clock
+        json.dumps(record, sort_keys=True)  # JSON-serialisable; the record has no clock
         json.dumps(trace, sort_keys=True)
 
 
@@ -148,6 +158,15 @@ def test_no_latency_or_wall_clock_in_the_record(equal_runs) -> None:
         assert "elapsed" not in text
         # every trace record carries the latency the call measured (§14)
         assert all("latency_ms" in row for row in trace)
+
+
+def test_the_fake_client_stamps_every_call_with_one_fixed_call_time(equal_runs) -> None:
+    # ``client_of`` injects the fixed clock of the fakes, so ``called_at`` is no
+    # reading of the wall clock and two runs of the same triples stay comparable (§14).
+    for tool in TOOLS:
+        _record, trace = equal_runs[tool]
+        assert trace
+        assert {row["called_at"] for row in trace} == {CALLED_AT}
 
 
 # ---------------------------------------------------------------------------
@@ -316,14 +335,10 @@ def test_two_simulations_give_identical_records() -> None:
     first, first_trace = run_of(TOOL_TIMEOUT, RuleTransport(extra=7))
     second, second_trace = run_of(TOOL_TIMEOUT, RuleTransport(extra=7))
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
-    strip = [
-        {k: v for k, v in row.items() if k != "latency_ms"}
-        for row in first_trace
-    ]
-    strip_second = [
-        {k: v for k, v in row.items() if k != "latency_ms"}
-        for row in second_trace
-    ]
+    # ``latency_ms`` and ``called_at`` are wall-clock readings of the client, so the
+    # trace is compared without them: two runs of the same triples are identical.
+    strip = without_wall_clock(first_trace)
+    strip_second = without_wall_clock(second_trace)
     assert json.dumps(strip, sort_keys=True) == json.dumps(strip_second, sort_keys=True)
 
 
