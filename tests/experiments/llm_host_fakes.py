@@ -10,8 +10,9 @@ them back to the four keys of the fixed system prompt and replies with a fixed
 
 The variants cover the §13 stop rules: a call that still fails after the retries
 (``AbortingTransport``, ``FailWindowTransport``), a configuration error that stops
-the runner (``UnauthorizedTransport``) and an ordinary 4xx that is not retried
-(``OneErrorTransport``).
+the runner (``UnauthorizedTransport``), an ordinary 4xx that is not retried
+(``OneErrorTransport``) and a killed process (``KilledTransport``, which raises
+``KeyboardInterrupt`` or ``SystemExit`` in the middle of a run).
 """
 
 from __future__ import annotations
@@ -167,6 +168,29 @@ class FailWindowTransport(RuleTransport):
         return super().answer(body)
 
 
+class KilledTransport(RuleTransport):
+    """The rule parser's answers, then a killed process on the next call (§13).
+
+    ``kills_at`` calls answer normally; the call after them raises ``error``
+    (``KeyboardInterrupt`` by default, ``SystemExit`` for the variant), which the
+    runner does not catch, so the process dies with the calls of the running run
+    left in the call journal.
+    """
+
+    def __init__(self, kills_at: int = 3, error: Any = None) -> None:
+        super().__init__()
+        self.kills_at = kills_at
+        self.error = KeyboardInterrupt if error is None else error
+        self.count = 0
+
+    def answer(self, body: bytes) -> lm.TransportReply:
+        index = self.count
+        self.count += 1
+        if index >= self.kills_at:
+            raise self.error("killed process")
+        return super().answer(body)
+
+
 def client_of(transport: Any, ledger: Optional[Any] = None) -> lm.LLMClient:
     """A client with the given ledger (no cap by default) and no sleeping (§4.4, §13)."""
     return lm.LLMClient(transport, ledger if ledger is not None else lm.NullLedger(),
@@ -177,6 +201,7 @@ __all__ = [
     "AbortingTransport",
     "EmptyTransport",
     "FailWindowTransport",
+    "KilledTransport",
     "LLM_KEYS",
     "OneErrorTransport",
     "REPO",
