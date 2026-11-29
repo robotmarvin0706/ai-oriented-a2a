@@ -10,6 +10,12 @@ subcommand (the §7 selection rules over a frozen packet pool) and its parity
 test against the Python reference. The CLI is a subcommand dispatch, so `rank`
 was added without touching the `serve` flags.
 
+A later addition ports two **non-normative receiver rules** from the
+pre-registered experiments 2 and 3 as standalone subcommands, `expiry` and
+`repro` (see [Non-normative receiver helpers](#non-normative-receiver-helpers)).
+They are not wired into `serve`: the receiver's absorption decisions are
+unchanged, and nothing is added to `SPEC.md`, `schema/` or the wire protocol.
+
 ## Clean-room boundary
 
 This code was written **only** from the normative documents in this
@@ -23,11 +29,18 @@ repository:
 - `docs/COMPLIANCE.md`
 - `docs/PREREG_SELECTION.md` §7 (selection rules, for the later `rank`
   subcommand)
+- `docs/PREREG_EXPIRY.md` §6.1 (the `tool-version/0` expiry convention, for
+  the `expiry` subcommand)
+- `docs/PREREG_BUDGET.md` §5.3, §6.1-§6.4 and §7.4 (the `verification_claim.repro`
+  fast path, for the `repro` subcommand)
 
 The tests under `tests/conformance/` and the datasets they load
 (`datasets/content_policy/`) were read to understand the expected behaviour.
 No code from `ai_oriented_a2a/`, `second_impl/`, `examples/` or `mcp_a2a/` was
-read, imported, shelled out to, or copied. The Go module has no `require`
+read, imported, shelled out to, or copied. For `expiry` and `repro`, the experiment
+code (`experiments/expiry/sim.py`, `experiments/budget/sim.py`,
+`experiments/budget/stream.py`) was not read or copied either; it is used only as
+the parity oracle in `tests/conformance/test_rules_parity.py`. The Go module has no `require`
 lines: everything is `net`, `crypto/hmac`, `encoding/json`, `regexp`, `flag`
 and friends.
 
@@ -111,6 +124,81 @@ exits non-zero with a message on stderr. The parity test
 `tests/conformance/test_selection_parity.py` checks the output against the
 Python reference (`experiments/selection/sim.py`) on
 `tests/conformance/fixtures/selection_pools.json`.
+
+## Non-normative receiver helpers
+
+`expiry` and `repro` evaluate receiver rules that this repository's
+pre-registered experiments use. **These rules are non-normative**: they are
+single-project receiver conventions, not part of `SPEC.md` or `schema/`, not
+part of the wire protocol, and no receiver is required to implement them. The
+Go port is a second implementation by the same maintainers, so it shows
+cross-language reproducibility of the rules, **not third-party adoption**.
+Both subcommands read a JSON cases file and print one line of JSON with sorted
+keys; results keep the input order. Bad input exits 2 (usage) or 1 (file or
+shape) with a message on stderr.
+
+### `expiry` (experiment 2, `docs/PREREG_EXPIRY.md` §6.1)
+
+```bash
+a2a-go expiry --cases <file.json>
+# input:  {"cases": [{"name": ..., "expiry": <any>, "observed_version": "v2"}],
+#          "objects": [{"name": ..., "tool_version_neq": "v1"}]}
+# output: {"cases": [{"name": ..., "evaluable": true, "expired": true}],
+#          "objects": [{"name": ..., "expiry": {...}}]}
+```
+
+- The predicate is **evaluable** iff `expiry` is an object with
+  `convention == "tool-version/0"`, `tool == "web_search"` and a string
+  `tool_version_neq`. Unknown extra keys are ignored.
+- An evaluable packet is **expired** iff the observed version of the tool is not
+  equal to `tool_version_neq`; a non-evaluable one never fires (`expired: null`).
+- `objects` returns the convention object for a given `tool_version_neq`.
+
+### `repro` (experiment 3, `docs/PREREG_BUDGET.md` §6.1-§6.4)
+
+```bash
+a2a-go repro --cases <file.json>
+# input sections (all optional): route_cases, threshold_cases,
+#   spot_check_cases, probation_cases
+```
+
+- `route_cases` (`{"name", "packet", "episodes": [bool], "flagged_sources":
+  [string], "guard": bool}`) -> `{"route", "code", "value", "reference"}`.
+  §6.1 eligibility checks run in order and the first failure is reported as
+  `repro_ineligible:<reason>` (`no_claim`, `metric`, `scenario`, `value`,
+  `no_repro`, `model`, `n`, `seed`, `flagged_source`; the source-flag check
+  only when `guard` is true, i.e. D2). `repro.n` and `repro.seed` must be JSON
+  integers (not bools, not `30.0`). The §6.2 reference is the mean of the last
+  `min(60, k)` episodes, undefined below 12 (`repro_no_reference`). §6.3 routes:
+  `value < reference + 0.05` -> `fast_reject`, `value >= reference + 0.20` ->
+  `fast_accept`, otherwise `full_gate`.
+- `threshold_cases` (`{"reference", "value"}`) -> the §6.4 probation threshold
+  `theta = max(reference + 0.05, value - 0.30)` (the `value` term only when a
+  value is given).
+- `spot_check_cases` (`{"has_params", "successes", "absorb_tokens",
+  "spot_tokens"}`) -> the D2 spot-check decision: install iff parameters were
+  derived, all 4 episodes succeeded and absorb block + spot-check tokens
+  `<= 3000`; otherwise flag the source and escalate to the full gate with reason
+  `no_recovery_parameters`, `spot_check_budget_exceeded` or `spot_check_failed`.
+- `probation_cases` (`{"reference", "value", "observed": [bool]}`) -> the
+  probation verdict: roll back (reason `probation_claim_not_reproduced`, flag
+  the source) iff the observed SR is below `theta`.
+
+The helpers are pure decision functions: they do not run episodes, count
+tokens or keep run state. `repro.seed` is parsed but never used.
+
+### Parity test
+
+`tests/conformance/test_rules_parity.py` compares both subcommands with the
+Python oracle (`experiments.expiry.sim`, `experiments.budget.sim` /
+`stream`) on `tests/conformance/fixtures/expiry_cases.json`,
+`tests/conformance/fixtures/repro_cases.json`, and route cases built at test
+time from real `build_stream` packets. The Python experiment inlines the D2
+spot-check and probation decisions, so the test mirrors those expressions using
+the experiment's own constants. Like the selection parity test, it builds the
+binary itself or uses `A2A_GO_BIN`, and is skipped when neither `go` nor
+`A2A_GO_BIN` is available. In CI it runs inside the existing `go-second-impl`
+job's external conformance gate (`pytest tests/conformance/`).
 
 ## Running the conformance suite
 
