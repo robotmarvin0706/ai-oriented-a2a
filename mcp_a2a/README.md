@@ -91,4 +91,6 @@ python second_impl/minimal_client.py serve --port 8002        # or examples/netw
 A2A_PEER_URL=http://127.0.0.1:8002 A2A_SIGN_KEY=dev-key mcp dev mcp_a2a/server.py  # MCP Inspector, needs "mcp[cli]"
 ```
 
+One command, about five minutes: `pip install ".[schema,mcp]"` and then, from the repository root, `python examples/mcp_packet_exchange/demo.py` — two local agents exchange one Experience Packet and its Absorption Result through `send_packet` and `report_absorption`. See `examples/mcp_packet_exchange/README.md` (signing, loopback only, ephemeral demo key).
+
 Tests: `tests/mcp_bridge/test_bridge.py` (in-memory MCP client, local receivers only) and `tests/mcp_bridge/test_lookup.py` (corpus ranking, the §2.1 block list, the token budget, and the signing guard; no MCP SDK needed). CI runs the bridge tests in the separate, non-required `mcp-bridge` job; the lookup tests run everywhere.
