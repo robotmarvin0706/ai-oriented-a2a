@@ -18,7 +18,7 @@ The v0.4 extension URI is:
 https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04
 ```
 
-A later-stage Agent Card that supports this mapping would declare the extension under `capabilities.extensions[]` as an `AgentExtension`:
+If an Agent Card is published later and supports this mapping, it would declare the extension under `capabilities.extensions[]` as an `AgentExtension`:
 
 ```json
 {
