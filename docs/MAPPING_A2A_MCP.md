@@ -8,7 +8,7 @@ This mapping covers Experience Packets and Absorption Results: how to carry each
 
 Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A, and it does not describe or promise a running A2A endpoint.
 
-Peer discovery remains address-only ([SPEC.md](../SPEC.md) §4): a peer is reached by a configured endpoint. An MCP registry listing, if one exists, is only a distribution channel for the bridge package. It is not peer discovery and is not a trust signal.
+Peer discovery remains address-only ([SPEC.md](../SPEC.md) §4): a peer is reached by a configured endpoint. The MCP bridge is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as [`io.github.robotmarvin0706/ai-oriented-a2a`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robotmarvin0706%2Fai-oriented-a2a/versions/0.4.5); that listing is only a distribution channel for the bridge package. It is not peer discovery and is not a trust signal.
 
 ## Extension URI v0.4
 
