@@ -8,7 +8,9 @@ AI-to-AI
 Experience Packet
 Agent Profile
 no mandatory human mediation
-no central registry
+no mandatory central registry
+endpoint-based peer discovery
+optional MCP registry listing
 constraint negotiation
 provenance
 trajectory_replay
