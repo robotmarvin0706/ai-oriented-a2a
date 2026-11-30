@@ -70,7 +70,7 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [docs/RELEASING.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELEASING.md) | Release checklist and PyPI publishing steps (maintainers) |
 | [second_impl/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/second_impl) | Independent second implementation (client, receiver, CLI); does not import `ai_oriented_a2a` |
 | [impls/go/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/impls/go) | Clean-room Go implementation by the same maintainers (not third-party adoption); built and tested by the `go-second-impl` CI job |
-| [mcp_a2a/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a) | MCP bridge: hosts send packets, report results to A2A peers, and look up experience in a local corpus (optional `[mcp]` extra, Python ≥ 3.10) |
+| [mcp_a2a/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a) | MCP bridge: hosts send packets, verify them locally, report results to A2A peers, and look up experience in a local corpus (installable as `ai-oriented-a2a-mcp`, Python ≥ 3.10) |
 | [docs/COMPLIANCE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/COMPLIANCE.md) | What an implementation must pass, and how to run the conformance suite against another implementation |
 | [docs/KNOWN_GAPS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/KNOWN_GAPS.md) | Known deviations in the reference implementation and test debts, with fix plans |
 | [docs/LLM_RECEIVER_OBSERVATION.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/LLM_RECEIVER_OBSERVATION.md) | One-off LLM-receiver run (not byte-reproducible): every arm reproduces except `raw_trajectory` |
@@ -104,8 +104,8 @@ The core library uses only the Python standard library. Schema validation is an 
 pip install ai-oriented-a2a
 # optional JSON Schema validation:
 pip install "ai-oriented-a2a[schema]"
-# optional MCP bridge (Python ≥ 3.10):
-pip install "ai-oriented-a2a[mcp]"
+# MCP bridge (Python ≥ 3.10), a separate distribution:
+pip install ai-oriented-a2a-mcp        # or run it with: uvx ai-oriented-a2a-mcp
 ```
 
 The package is on PyPI. The import name is `ai_oriented_a2a`.
