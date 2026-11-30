@@ -31,16 +31,25 @@ jobs:
       - name: Install build tools
         run: python -m pip install --upgrade build twine
 
-      - name: Build
-        run: python -m build
+      - name: Build ai-oriented-a2a
+        run: python -m build --outdir dist
+
+      - name: Build ai-oriented-a2a-mcp
+        run: python -m build packaging/mcp --outdir dist-mcp
 
       - name: Check distributions
-        run: twine check --strict dist/*
+        run: twine check --strict dist/* dist-mcp/*
 
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-mcp
+          path: dist-mcp/
           if-no-files-found: error
 
   publish:
@@ -58,10 +67,27 @@ jobs:
           name: dist
           path: dist/
 
-      - name: Publish distributions
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-mcp
+          path: dist-mcp/
+
+      - name: Publish ai-oriented-a2a
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
+          packages-dir: dist/
+          # Default: Trusted Publishing, no secret needed.
+          # Fallback only if Trusted Publishing is not configured: the maintainer
+          # stores an API token as the repository secret PYPI_API_TOKEN, then
+          # uncomment the next line. Never paste a token value into this file.
+          # password: ${{ secrets.PYPI_API_TOKEN }}
+
+      - name: Publish ai-oriented-a2a-mcp
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
+          packages-dir: dist-mcp/
           # Default: Trusted Publishing, no secret needed.
           # Fallback only if Trusted Publishing is not configured: the maintainer
           # stores an API token as the repository secret PYPI_API_TOKEN, then

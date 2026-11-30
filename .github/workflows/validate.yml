@@ -114,6 +114,122 @@ jobs:
           python3 -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"
           pytest tests/interop/ tests/conformance/ tests/experiments/ -q
 
+      # Offline: server.json, library, and the MCP package must share one version.
+      # Also require the mcp-name marker only in packaging/mcp/README.md.
+      # Missing packaging/mcp files fail this step (do not skip).
+      - name: Check MCP registry version consistency
+        run: |
+          python3 << 'PY'
+          import json
+          import re
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          errors = []
+
+          def fail(msg: str) -> None:
+              errors.append(msg)
+              print(f"FAIL {msg}")
+
+          server_path = Path("server.json")
+          server = {}
+          server_version = None
+          package_version = None
+          server_name = None
+          if not server_path.is_file():
+              fail("server.json is missing")
+          else:
+              server = json.loads(server_path.read_text())
+              server_version = server.get("version")
+              packages = server.get("packages") or []
+              if not packages or not isinstance(packages[0], dict):
+                  fail("server.json packages[0] is missing")
+              else:
+                  package_version = packages[0].get("version")
+              server_name = server.get("name")
+              if not server_version:
+                  fail("server.json version is missing")
+              if not package_version:
+                  fail("server.json packages[0].version is missing")
+              elif server_version and package_version != server_version:
+                  fail(
+                      f"server.json version {server_version!r} "
+                      f"!= packages[0].version {package_version!r}"
+                  )
+
+          init_path = Path("ai_oriented_a2a/__init__.py")
+          lib_version = None
+          if not init_path.is_file():
+              fail("ai_oriented_a2a/__init__.py is missing")
+          else:
+              match = re.search(
+                  r'^__version__\s*=\s*"([^"]+)"', init_path.read_text(), re.M
+              )
+              lib_version = match.group(1) if match else None
+              if not lib_version:
+                  fail("ai_oriented_a2a.__version__ is missing")
+
+          mcp_pyproject = Path("packaging/mcp/pyproject.toml")
+          mcp_version = None
+          dep_version = None
+          if not mcp_pyproject.is_file():
+              fail("packaging/mcp/pyproject.toml is missing")
+          else:
+              data = tomllib.loads(mcp_pyproject.read_text())
+              mcp_version = data.get("project", {}).get("version")
+              if not mcp_version:
+                  fail("packaging/mcp/pyproject.toml project.version is missing")
+              for dep in data.get("project", {}).get("dependencies") or []:
+                  match = re.match(r"ai-oriented-a2a==(.+)$", str(dep).strip())
+                  if match:
+                      dep_version = match.group(1)
+                      break
+              if dep_version is None:
+                  fail(
+                      "packaging/mcp/pyproject.toml has no "
+                      "ai-oriented-a2a== dependency"
+                  )
+
+          versions = {
+              "server.json version": server_version,
+              "server.json packages[0].version": package_version,
+              "ai_oriented_a2a.__version__": lib_version,
+              "packaging/mcp/pyproject.toml version": mcp_version,
+              "packaging/mcp ai-oriented-a2a== dependency": dep_version,
+          }
+          present = {k: v for k, v in versions.items() if v is not None}
+          if len(set(present.values())) > 1:
+              fail(
+                  "version mismatch: "
+                  + ", ".join(f"{k}={v!r}" for k, v in versions.items())
+              )
+
+          mcp_readme = Path("packaging/mcp/README.md")
+          if not mcp_readme.is_file():
+              fail("packaging/mcp/README.md is missing")
+          else:
+              if not server_name:
+                  fail("server.json name is missing; cannot check mcp-name marker")
+              else:
+                  marker = "mcp-name: " + server_name
+                  if marker not in mcp_readme.read_text():
+                      fail(
+                          "packaging/mcp/README.md does not contain "
+                          + repr(marker)
+                      )
+
+          root_readme = Path("README.md")
+          if not root_readme.is_file():
+              fail("README.md is missing")
+          elif "mcp-name:" in root_readme.read_text():
+              fail("root README.md must not contain mcp-name:")
+
+          if errors:
+              sys.exit(1)
+          print("ok MCP registry version consistency")
+          PY
+
   # MCP bridge tests (mcp_a2a/). Required status check on main (ruleset "Protect main").
   mcp-bridge:
     runs-on: ubuntu-latest

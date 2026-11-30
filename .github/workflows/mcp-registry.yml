@@ -1,0 +1,33 @@
+name: mcp-registry
+
+# Manual only. Run after the matching ai-oriented-a2a-mcp version is live on PyPI.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # GitHub OIDC for mcp-publisher login github-oidc
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preflight (version is on PyPI and carries the mcp-name marker)
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('server.json'))['packages'][0]['version'])")
+          curl -fsS "https://pypi.org/pypi/ai-oriented-a2a-mcp/$v/json" -o pypi.json
+          python3 -c "import json,sys; n=json.load(open('server.json'))['name']; d=json.load(open('pypi.json'))['info']['description']; sys.exit(0 if 'mcp-name: '+n in d else 'mcp-name marker missing on PyPI')"
+
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+
+      - name: Publish
+        run: |
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.robotmarvin0706/ai-oriented-a2a",
+  "title": "AI-oriented A2A bridge",
+  "description": "Send, verify and look up ai-oriented-a2a v0.4 Experience Packets from any MCP host.",
+  "websiteUrl": "https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a",
+  "repository": {
+    "url": "https://github.com/robotmarvin0706/ai-oriented-a2a",
+    "source": "github",
+    "subfolder": "mcp_a2a"
+  },
+  "version": "0.4.5",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "ai-oriented-a2a-mcp",
+      "version": "0.4.5",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "A2A_SIGN_KEY",
+          "description": "Shared HMAC-SHA256 key. Required by send_packet and report_absorption; verify_packet checks signatures only when it is set.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "A2A_PEER_URL",
+          "description": "Default peer endpoint for send_packet and report_absorption, for example http://127.0.0.1:8002.",
+          "isRequired": false
+        },
+        {
+          "name": "A2A_ALLOWED_PEERS",
+          "description": "Comma-separated allowlist of peer URLs the tools may send to.",
+          "isRequired": false
+        },
+        {
+          "name": "A2A_EXPERIENCE_DIR",
+          "description": "Directory of Experience Packet JSON files for query_experience. Defaults to the corpus bundled with the package.",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

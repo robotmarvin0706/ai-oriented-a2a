@@ -26,6 +26,7 @@ PyPI and TestPyPI accept each version of a file only once. A deleted release can
 - [ ] `main` is green (`docs-and-examples`, `mcp-bridge`, `go-second-impl`).
 - [ ] `__version__` in `ai_oriented_a2a/__init__.py` is the version you intend to publish, and that version is not already on the target index.
 - [ ] `CHANGELOG.md` has a section for this version.
+- [ ] `server.json` version, `packages[0].version`, `ai_oriented_a2a.__version__` and packaging/mcp version are identical; only `packaging/mcp/README.md` carries the `mcp-name` marker.
 - [ ] A clean local build passes:
 
   ```bash
@@ -65,6 +66,8 @@ Use these values on both:
 | Workflow name | `publish.yml` |
 | Environment name | `pypi` |
 
+The first upload of the separate `ai-oriented-a2a-mcp` distribution also needs a pending publisher on **both** indexes, with the same owner, repository, workflow (`publish.yml`), and environment (`pypi`), but with PyPI project name `ai-oriented-a2a-mcp`.
+
 Then, in the GitHub repository, go to Settings → Environments and create an environment named `pypi`. Add yourself as a required reviewer so each publish waits for manual approval.
 
 ### Option B (fallback): API token
@@ -84,7 +87,7 @@ A single secret holds one token, and PyPI and TestPyPI tokens are different. If 
 3. Verify the TestPyPI install (see below).
 4. Run the workflow again with `target: pypi`.
 
-The workflow builds the sdist and wheel, runs `twine check --strict`, and uploads with `pypa/gh-action-pypi-publish`.
+The workflow builds the `ai-oriented-a2a` and `ai-oriented-a2a-mcp` sdists and wheels into separate directories, runs `twine check --strict` on both, and uploads each with `pypa/gh-action-pypi-publish` (core first, then the MCP package). Both `target: testpypi` and `target: pypi` use the `pypi` environment and Trusted Publishing.
 
 ## Method 2: local `twine upload`
 
@@ -124,15 +127,23 @@ Use a fresh virtual environment. `--extra-index-url` lets pip fetch `jsonschema`
 
 ```bash
 python -m venv /tmp/a2a-check && . /tmp/a2a-check/bin/activate
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.4
-python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.4
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.5
+python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.5
 
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.4"
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.5"
 python -c "import jsonschema, ai_oriented_a2a; print('schema extra ok')"
 deactivate
 ```
 
-After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.4`.
+After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.5`.
+
+To confirm the MCP bridge package on TestPyPI (publish the core package first; this distribution pins `ai-oriented-a2a==0.4.5`):
+
+```bash
+uvx --python 3.12 --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match --from ai-oriented-a2a-mcp==0.4.5 ai-oriented-a2a-mcp --version   # expect 0.4.5, then exit
+```
+
+`--index-strategy unsafe-best-match` is required on TestPyPI: projects named `mcp` and `jsonschema` also exist there, and uv would otherwise take those instead of the real PyPI packages. After the real PyPI upload, drop the `--index-url`, `--extra-index-url`, and `--index-strategy` flags. A fuller four-tool acceptance check is in [Fresh-install check for ai-oriented-a2a-mcp](#fresh-install-check-for-ai-oriented-a2a-mcp).
 
 ## After publishing
 
