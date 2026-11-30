@@ -33,7 +33,7 @@ A later-stage Agent Card that supports this mapping would declare the extension 
 
 `required` is `false` so an A2A client that does not understand this extension can still interact. A breaking change to the v0.4 wire format (for example a move to v0.5) uses a new extension URI; this URI is specific to wire version 0.4.
 
-This repository does not publish an Agent Card in stage 1. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
+This repository does not publish an Agent Card. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
 
 ## Experience Packet to A2A
 
@@ -218,12 +218,12 @@ The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` 
 
 `verify_packet` and `query_experience` work with no environment variables; `send_packet` and `report_absorption` need `A2A_SIGN_KEY` and a peer (`A2A_PEER_URL`, optionally restricted by `A2A_ALLOWED_PEERS`).
 
-**MCP resources (not implemented in this stage).** A later design may expose each local corpus packet as an MCP resource at a URI such as `a2a-experience://<packet id>`. That is a design note only; this mapping does not add resources to the bridge.
+**MCP resources (not implemented).** A later design may expose each local corpus packet as an MCP resource at a URI such as `a2a-experience://<packet id>`. That is a design note only; this mapping does not add resources to the bridge.
 
 ## What this mapping does not do
 
 - It does not define a registry. Peer discovery remains address-only. An MCP registry listing is only a distribution channel for the bridge package, not a way to find peers and not a trust signal.
-- It does not provide an Agent Card. A card, if any, is provided in a later stage by a relay domain.
+- It does not provide an Agent Card. A card, if any, is provided later by a relay domain.
 - It does not define new v0.4 message types or change the v0.4 wire format.
 - It does not bring the A2A task lifecycle into v0.4. Absorption Results are not tasks, artifacts, or A2A task states.
 - It does not claim interoperability testing against any A2A SDK. No such testing has been done.
