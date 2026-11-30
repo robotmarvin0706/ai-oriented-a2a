@@ -8,6 +8,7 @@ These tests do not need the SDK: they fake an ``mcp`` distribution on
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -90,3 +91,35 @@ def test_server_import_fails_clearly_under_mcp_1x(tmp_path):
     )
     assert proc.returncode != 0
     assert "ImportError: mcp_a2a.server:" in proc.stderr
+
+
+def _bridge_cli(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(REPO / "mcp_a2a" / "server.py"), *args],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def _needs_sdk() -> None:
+    reason = mcp_a2a.mcp_unavailable_reason()
+    if reason is not None:
+        pytest.skip(f"{reason}; install with: pip install ai-oriented-a2a-mcp")
+
+
+def test_version_flag_prints_the_distribution_version():
+    _needs_sdk()
+    proc = _bridge_cli("--version")
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.startswith("ai-oriented-a2a-mcp ")
+    assert re.match(r"^\d+\.\d+", proc.stdout[len("ai-oriented-a2a-mcp ") :].strip())
+
+
+def test_help_flag_mentions_version():
+    _needs_sdk()
+    proc = _bridge_cli("--help")
+    assert proc.returncode == 0, proc.stderr
+    assert "--version" in proc.stdout
+    assert "ai-oriented-a2a-mcp" in proc.stdout

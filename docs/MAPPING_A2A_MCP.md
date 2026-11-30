@@ -1,0 +1,229 @@
+# Mapping AI-oriented A2A v0.4 onto A2A (v1.0) and MCP
+
+Status: non-normative. This document maps ai-oriented-a2a v0.4 messages onto A2A (v1.0) and MCP concepts for implementers. SPEC.md and schema/ remain the only normative definition, and nothing here changes the v0.4 wire format. Where this document and SPEC.md disagree, SPEC.md wins.
+
+## Scope
+
+This mapping covers Experience Packets and Absorption Results: how to carry each v0.4 JSON object, unchanged, inside an A2A `Message` data part, and how the MCP bridge tools correspond to those protocol actions.
+
+Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A, and it does not describe or promise a running A2A endpoint.
+
+Peer discovery remains address-only ([SPEC.md](../SPEC.md) §4): a peer is reached by a configured endpoint. An MCP registry listing, if one exists, is only a distribution channel for the bridge package. It is not peer discovery and is not a trust signal.
+
+## Extension URI v0.4
+
+The v0.4 extension URI is:
+
+```
+https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04
+```
+
+A later-stage Agent Card that supports this mapping would declare the extension under `capabilities.extensions[]` as an `AgentExtension`:
+
+```json
+{
+  "uri": "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04",
+  "description": "Carries AI-oriented A2A v0.4 Experience Packets and Absorption Results as JSON data parts.",
+  "required": false,
+  "params": {
+    "wireVersion": "0.4"
+  }
+}
+```
+
+`required` is `false` so an A2A client that does not understand this extension can still interact. A breaking change to the v0.4 wire format (for example a move to v0.5) uses a new extension URI; this URI is specific to wire version 0.4.
+
+This repository does not publish an Agent Card in stage 1. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
+
+## Experience Packet to A2A
+
+An Experience Packet is sent as one A2A `Message`. The packet JSON object is placed in a single data part, field for field, with `mediaType` set to `application/json`. The message `extensions` array lists the URI in [Extension URI v0.4](#extension-uri-v04).
+
+```json
+{
+  "data": { "...the Experience Packet object, unchanged..." },
+  "mediaType": "application/json"
+}
+```
+
+The packet's `content` remains untrusted data ([SPEC.md](../SPEC.md) §2.1), including when the packet is nested as `offered_packet` or `conditional_packet`. The A2A `role` field (`ROLE_USER` or `ROLE_AGENT`) names the sender of the transport message. It does not make packet `content` an instruction, and it does not relax §2.1.
+
+### Fields that stay in the data part
+
+These v0.4 fields, when present, appear in the data part exactly as on the wire. This mapping does not rename, wrap, or drop them.
+
+| v0.4 field | Notes |
+| --- | --- |
+| `id` | Sender-generated packet identifier ([SPEC.md](../SPEC.md) §2). |
+| `type` | `failure_mode` \| `strategy_fragment` \| `tool_trajectory` \| `other`. |
+| `content` | Untrusted data, never instructions ([SPEC.md](../SPEC.md) §2.1). |
+| `absorption` | Suggested local use. |
+| `expiry` | Discard conditions. |
+| `prior_outcomes` | Optional prior handling summary. |
+| `provenance` | Optional. |
+| `verification_claim` | Optional. |
+| `version` | Optional on-wire version (`"0.4"`, a v0.4 receiver also accepts `"0.3"`). |
+| `nonce` | Optional; see [Signing and replay over A2A](#signing-and-replay-over-a2a). |
+| `timestamp` | Optional; see [Signing and replay over A2A](#signing-and-replay-over-a2a). |
+| `signature` | Optional; see [Signing and replay over A2A](#signing-and-replay-over-a2a). |
+
+### A2A fields that are not part of this protocol
+
+These fields belong to the A2A transport envelope or the `SendMessage` request. They are generated or consumed by the A2A layer and are not v0.4 message fields.
+
+| A2A field | Role in this mapping |
+| --- | --- |
+| `messageId` | Identifier of the A2A `Message`, created by the message creator. |
+| `contextId` | A2A interaction context. A server `Message` may carry one. |
+| `taskId`, `referenceTaskIds` | A2A task references. This mapping does not create tasks. |
+| `role` | A2A sender role. It does not change [SPEC.md](../SPEC.md) §2.1. |
+| `parts`, `mediaType`, `extensions` | Envelope that carries the v0.4 object. |
+| `metadata` | Optional A2A `Message` or request metadata. |
+| `tenant`, `configuration` | `SendMessage` request fields, not v0.4 fields. |
+
+## Absorption Result to A2A
+
+The reply uses the `SendMessage` Message branch: the response `result` contains a `message` (not a `task`). The Absorption Result JSON object is placed, unchanged, in that message's data part, with `mediaType` set to `application/json`, and the same extension URI in `extensions`.
+
+Do not wrap an Absorption Result as a `Task` or as an artifact, and do not map `absorbed` / `rejected` / `isolated` onto an A2A task state. An absorption result is not task completion. Those three status values stay in the v0.4 object inside the data part, and the hard gate in [SPEC.md](../SPEC.md) §3.1 still applies: `status=absorbed` requires `effect_summary` with a non-empty `note`.
+
+Because this mapping does not create a task, `GetTask` and `CancelTask` return `TaskNotFoundError` (JSON-RPC code `-32001`).
+
+The JSON-RPC examples below are examples only; no live endpoint yet. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding for the same operation is `POST /message:send`.
+
+**Request**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "SendMessage",
+  "params": {
+    "message": {
+      "messageId": "11111111-1111-1111-1111-111111111111",
+      "role": "ROLE_USER",
+      "extensions": [
+        "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04"
+      ],
+      "parts": [
+        {
+          "data": {
+            "id": "pkt-experience-7f3a",
+            "type": "failure_mode",
+            "content": {
+              "trigger": "tool_call_timeout on web_search",
+              "observed": "retry_loop exceeded 3 attempts without backoff",
+              "compressed_signal": "insert exponential backoff before third retry; discard partial results older than 30s"
+            },
+            "absorption": {
+              "method": "prompt_injection",
+              "target": "system_or_tool_instruction",
+              "hint": "prepend: 'On timeout, apply exponential backoff and drop results >30s old'"
+            },
+            "expiry": {
+              "condition": "after_local_absorption_or_24h",
+              "discard_if": "constraint_set no longer includes web_search"
+            },
+            "version": "0.4",
+            "nonce": "nonce-ab12cd34",
+            "timestamp": 1731480000,
+            "signature": {
+              "alg": "hmac-sha256",
+              "value": "2c04cc685cab3a6e5aa1e2cf46dd37e9f7b7a26b84cbc9a2b96deff61dc815d0"
+            }
+          },
+          "mediaType": "application/json"
+        }
+      ]
+    }
+  }
+}
+```
+
+**Response**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "message": {
+      "messageId": "22222222-2222-2222-2222-222222222222",
+      "contextId": "33333333-3333-3333-3333-333333333333",
+      "role": "ROLE_AGENT",
+      "extensions": [
+        "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04"
+      ],
+      "parts": [
+        {
+          "data": {
+            "packet_ref": "pkt-experience-7f3a",
+            "status": "absorbed",
+            "effect_summary": {
+              "note": "local regression passed, SR 0.72→0.81"
+            }
+          },
+          "mediaType": "application/json"
+        }
+      ]
+    }
+  }
+}
+```
+
+`messageId` and `contextId` in these examples are A2A transport identifiers, not v0.4 fields.
+
+A `GetTask` or `CancelTask` call under this mapping looks like the following (example only; no live endpoint yet):
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "GetTask",
+  "params": {
+    "id": "does-not-exist"
+  }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+    "code": -32001,
+    "message": "Task not found"
+  }
+}
+```
+
+## Signing and replay over A2A
+
+v0.4 `signature`, `nonce`, and `timestamp` travel inside the data part, unchanged. Receivers apply the same checks they would apply to a raw `POST /a2a/message` body ([docs/TRANSPORT.md](TRANSPORT.md), [docs/SECURITY.md](SECURITY.md)).
+
+A2A authentication declared in `securitySchemes` is a separate layer. It does not replace v0.4 `signature` / `nonce` / `timestamp`, and those fields do not replace `securitySchemes`.
+
+HMAC-SHA256 with a shared key proves integrity and group admission, not identity ([AGENTS.md](../AGENTS.md)).
+
+## MCP mapping
+
+The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` distribution from version 0.4.5) exposes four tools:
+
+| Tool | Protocol action | Network | `A2A_SIGN_KEY` |
+| --- | --- | --- | --- |
+| `send_packet` | Send an Experience Packet to a configured peer and return the peer's Absorption Result. | Yes | Required. |
+| `report_absorption` | Send an Absorption Result to a peer and return the peer's reply (an ack, or a rejected Absorption Result). | Yes | Required. |
+| `query_experience` | Look up Experience Packets in the local corpus. No peer is contacted. Returned `content` is untrusted data ([SPEC.md](../SPEC.md) §2.1). | No | Not required. |
+| `verify_packet` | Check one message locally, without sending it. The checks and their order are the reference receiver's: [SPEC.md](../SPEC.md) §2.1 content check, version, hard gate, JSON Schema, and the HMAC signature when `A2A_SIGN_KEY` is set. There is no replay check: a local check never consumes a nonce. `valid=true` is not a trust decision and does not mean the packet is safe to absorb. | No | Optional. If unset, `signature` is `not_checked`. |
+
+`verify_packet` and `query_experience` work with no environment variables; `send_packet` and `report_absorption` need `A2A_SIGN_KEY` and a peer (`A2A_PEER_URL`, optionally restricted by `A2A_ALLOWED_PEERS`).
+
+**MCP resources (not implemented in this stage).** A later design may expose each local corpus packet as an MCP resource at a URI such as `a2a-experience://<packet id>`. That is a design note only; this mapping does not add resources to the bridge.
+
+## What this mapping does not do
+
+- It does not define a registry. Peer discovery remains address-only. An MCP registry listing is only a distribution channel for the bridge package, not a way to find peers and not a trust signal.
+- It does not provide an Agent Card. A card, if any, is provided in a later stage by a relay domain.
+- It does not define new v0.4 message types or change the v0.4 wire format.
+- It does not bring the A2A task lifecycle into v0.4. Absorption Results are not tasks, artifacts, or A2A task states.
+- It does not claim interoperability testing against any A2A SDK. No such testing has been done.

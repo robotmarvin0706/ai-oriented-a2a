@@ -246,6 +246,27 @@ jobs:
           python3 -c "import mcp.server; print('mcp ok')"
           pytest tests/mcp_bridge/ -q
 
+  # Fresh-install acceptance check for the separate ai-oriented-a2a-mcp distribution:
+  # both wheels are built from this checkout, then uvx installs them into a cold cache
+  # under a temp directory outside the checkout, so uv downloads from the index.
+  # NOT a required check: the repository ruleset owners decide which jobs must pass.
+  mcp-fresh-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Fresh-install acceptance test
+        run: |
+          pip install -e ".[schema,mcp]" pytest build -q
+          A2A_FRESH_INSTALL=1 pytest tests/mcp_bridge/test_fresh_install.py -v -s -rs
+
   # Go second implementation: vet/test/build, then §15.1 external conformance and selection parity.
   go-second-impl:
     runs-on: ubuntu-latest

@@ -41,6 +41,7 @@ def on_message(msg):
 - [examples/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/examples): messages and a dual-endpoint demo.
 - [docs/COMPLIANCE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/COMPLIANCE.md): what an implementation must pass, and how to run the conformance suite against yours.
 - [docs/TRANSPORT.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/TRANSPORT.md): HTTP binding, status codes, reserved reason prefixes.
+- [docs/MAPPING_A2A_MCP.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md): non-normative mapping of v0.4 messages onto A2A (v1.0) and MCP concepts.
 - [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md): current non-normative summary of experiments 1–4.
 - [experiments/llm_host/LLM_HOST_RESULTS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/experiments/llm_host/LLM_HOST_RESULTS.md): generated report of experiment 4, with traces in `datasets/llm_host/` (CC0).
 - [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md): earlier WP3 measurement (historical).
@@ -52,4 +53,4 @@ def on_message(msg):
 - `status=absorbed` requires `effect_summary.note`; a claim without evidence is a protocol violation.
 - Receivers must answer every packet with an Absorption Result: `absorbed`, `rejected` or `isolated`. Silent discard is non-compliant.
 - Signing is HMAC-SHA256 with a shared key: it gives integrity and group admission, not identity. Use asymmetric signatures across trust boundaries.
-- No central registry and no discovery format: peers are configured by endpoint.
+- Peer discovery is endpoint-based: peers are configured directly by endpoint, and no registry is needed (SPEC §4). The MCP bridge can also be listed in MCP registries; that listing helps MCP hosts install the bridge and is not peer discovery.

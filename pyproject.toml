@@ -36,6 +36,7 @@ schema = ["jsonschema>=4.18"]
 # MCP bridge (mcp_a2a/, run from a checkout; not shipped in the wheel). Needs Python >= 3.10 and mcp>=2
 # (mcp_a2a.MCP_REQUIREMENT); without it tests/mcp_bridge/test_bridge.py is skipped with the reason.
 mcp = ['mcp>=2,<3; python_version >= "3.10"']
+# The installable bridge is the separate ai-oriented-a2a-mcp distribution; see packaging/mcp/.
 
 [project.urls]
 Homepage = "https://github.com/robotmarvin0706/ai-oriented-a2a"

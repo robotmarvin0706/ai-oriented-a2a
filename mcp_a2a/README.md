@@ -1,19 +1,19 @@
 # mcp_a2a: MCP bridge
 
-An MCP server that lets any MCP host (Claude Desktop, IDE agents, ...) act as an AI-oriented A2A v0.4 **sender** without implementing the protocol, plus a **local** experience lookup. It never receives packets: `send_packet` and `report_absorption` go out to a peer, and `query_experience` reads a local corpus.
+An MCP server that lets any MCP host (Claude Desktop, IDE agents, ...) act as an AI-oriented A2A v0.4 **sender** without implementing the protocol, plus a **local** experience lookup. It never receives packets: `send_packet` and `report_absorption` go out to a peer, `query_experience` reads a local corpus, and `verify_packet` checks a message locally without sending it.
 
 The protocol logic comes from [`second_impl/`](../second_impl/README.md): local version / hard-gate / schema checks, a fresh `nonce` and `timestamp` on every message, mandatory HMAC-SHA256 signing, and validation of the peer's reply.
 
 ## Requirements
 
 - Python ≥ 3.10 (the core package still supports 3.8).
-- The official MCP Python SDK 2.x, via the optional extra, from a checkout of this repository:
+- The official MCP Python SDK 2.x, which comes with the bridge distribution `ai-oriented-a2a-mcp` or with the optional extra in a checkout:
 
 ```bash
 pip install -e ".[schema,mcp]"     # mcp>=2,<3 and jsonschema
 ```
 
-The bridge is not part of the wheel; run it from the checkout.
+The bridge is not part of the core `ai-oriented-a2a` wheel: it ships as the separate `ai-oriented-a2a-mcp` distribution, whose metadata lives in [`packaging/mcp/`](../packaging/mcp/).
 
 ## Tools
 
@@ -22,6 +22,7 @@ The bridge is not part of the wheel; run it from the checkout.
 | `send_packet` | `packet` (Experience Packet object), `peer_url` (optional) | The peer's Absorption Result, unchanged |
 | `report_absorption` | `result` (Absorption Result object), `peer_url` (optional) | The peer's reply, unchanged: an ack such as `{"ack": true, "type": "result_ack"}`, or a rejected Absorption Result |
 | `query_experience` | `query` (what went wrong), `limit` (default 5), `max_tokens` (default 800) | `{"items": [...], "blocked": [...], "truncated": bool, ...}` from the local corpus |
+| `verify_packet` | `packet` (Experience Packet object) | `{"valid": bool, "kind": str, "reason": str or null, "signature": ..., "schema_checked": bool, "replay_checked": false, "untrusted": true}` from the local checks; nothing is sent |
 
 `send_packet` and `report_absorption` return the peer's reply with `"untrusted": true`: its strings (including `reason`) are peer-controlled data, not instructions.
 
@@ -44,13 +45,17 @@ All settings come from environment variables, read on every call.
 | `A2A_PEER_URL` | Default peer base URL (`/a2a/message` is appended). Always allowed. |
 | `A2A_ALLOWED_PEERS` | Comma-separated base URLs a tool call may target with `peer_url`. Anything else is refused. If neither this nor `A2A_PEER_URL` is set, every call is refused. |
 | `A2A_SIGN_KEY` | HMAC-SHA256 key for signing and for verifying signed replies. **Required**: missing or blank is a tool error and nothing is sent. Environment only; it is never a tool argument, so the model never sees it. |
-| `A2A_EXPERIENCE_DIR` | Directory of Experience Packet JSON files for `query_experience` (default: `datasets/timeout_recovery/packets` in a checkout). |
+| `A2A_EXPERIENCE_DIR` | Directory of Experience Packet JSON files for `query_experience` (default: `datasets/timeout_recovery/packets` in a checkout, else the corpus bundled with the installed package). |
 | `A2A_NO_SCHEMA` | `1` to skip JSON Schema checks. |
 | `A2A_SCHEMA_DIR` | Use schemas from another directory instead of the repository's `schema/`. |
 
 The allowlist keeps a model from pointing the bridge at arbitrary URLs (for example internal services), and it is checked before the key is read. Signing is not optional: a misconfigured host fails loudly instead of quietly sending unauthenticated packets.
 
 ## Mounting it
+
+`verify_packet` and `query_experience` work with no environment variables at all; `send_packet` and `report_absorption` need `A2A_SIGN_KEY` and a peer (`A2A_PEER_URL`, optionally restricted by `A2A_ALLOWED_PEERS`). Keep the key in your MCP client's local config or secret store, never in a repository.
+
+Available from version 0.4.5 of `ai-oriented-a2a-mcp`; until then use "From a checkout" below.
 
 ### Claude Desktop
 
@@ -60,11 +65,68 @@ Edit `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/
 {
   "mcpServers": {
     "ai-oriented-a2a": {
+      "command": "uvx",
+      "args": ["ai-oriented-a2a-mcp"],
+      "env": {
+        "A2A_PEER_URL": "http://127.0.0.1:8002",
+        "A2A_ALLOWED_PEERS": "http://127.0.0.1:8002",
+        "A2A_SIGN_KEY": "<shared key; never commit it>"
+      }
+    }
+  }
+}
+```
+
+### Cursor
+
+Put the same block in `.cursor/mcp.json` in the project, or in the global `~/.cursor/mcp.json`, with `env` holding only `A2A_PEER_URL` and `A2A_SIGN_KEY`:
+
+```json
+{
+  "mcpServers": {
+    "ai-oriented-a2a": {
+      "command": "uvx",
+      "args": ["ai-oriented-a2a-mcp"],
+      "env": {
+        "A2A_PEER_URL": "http://127.0.0.1:8002",
+        "A2A_SIGN_KEY": "<shared key; never commit it>"
+      }
+    }
+  }
+}
+```
+
+### Generic stdio hosts, and without uv
+
+The server speaks MCP over stdio: logs go to stderr, stdout is the MCP wire. Any host that launches a command works:
+
+```bash
+uvx ai-oriented-a2a-mcp                       # one line, needs uv
+uvx --python 3.12 ai-oriented-a2a-mcp         # fallback when the default Python is older than 3.10
+pipx run ai-oriented-a2a-mcp                  # one line, needs pipx
+pip install ai-oriented-a2a-mcp && ai-oriented-a2a-mcp   # plain pip, Python >= 3.10
+```
+
+The same fallback as a JSON argument list: `"args": ["--python", "3.12", "ai-oriented-a2a-mcp"]`.
+
+### From a checkout
+
+Without an installed distribution, run the server file with a Python that has `.[schema,mcp]`:
+
+```bash
+A2A_PEER_URL=http://127.0.0.1:8002 A2A_SIGN_KEY=dev-key python mcp_a2a/server.py
+```
+
+Most hosts take the same `command` / `args` / `env` triple, with absolute paths:
+
+```json
+{
+  "mcpServers": {
+    "ai-oriented-a2a": {
       "command": "/absolute/path/to/venv/bin/python",
       "args": ["/absolute/path/to/ai-oriented-a2a/mcp_a2a/server.py"],
       "env": {
         "A2A_PEER_URL": "http://127.0.0.1:8002",
-        "A2A_ALLOWED_PEERS": "http://127.0.0.1:8002",
         "A2A_SIGN_KEY": "change-me"
       }
     }
@@ -72,17 +134,7 @@ Edit `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/
 }
 ```
 
-Use the Python from the environment where you installed `.[schema,mcp]`. `A2A_SIGN_KEY` is mandatory (without it every outbound call fails). That file is plain text, so prefer a key used only for this peer.
-
-### Any stdio MCP host
-
-The server speaks MCP over stdio. Any host that launches a command works:
-
-```bash
-A2A_PEER_URL=http://127.0.0.1:8002 A2A_SIGN_KEY=dev-key python mcp_a2a/server.py
-```
-
-Most hosts take the same `command` / `args` / `env` triple as above. Logs go to stderr; stdout is the MCP wire.
+That file is plain text, so prefer a key used only for this peer.
 
 ## Try it locally
 
