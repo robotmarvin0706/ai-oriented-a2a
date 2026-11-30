@@ -139,3 +139,60 @@ After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a=
 - [ ] Check <https://pypi.org/project/ai-oriented-a2a/>: the version, description, project links, and license are correct.
 - [ ] Update `CHANGELOG.md` to record the PyPI publication (for example "Published to PyPI as `ai-oriented-a2a`") in a follow-up PR. Only write this after the upload has actually succeeded.
 - [ ] If a token was used, consider revoking an account-scoped token and replacing it with a project-scoped one.
+
+## Fresh-install check for ai-oriented-a2a-mcp
+
+`ai-oriented-a2a-mcp` is released as a separate distribution that pins the core library at the same version (`ai-oriented-a2a==0.4.5`). `tests/mcp_bridge/test_fresh_install.py` is the acceptance test for a machine that has neither the checkout nor anything preinstalled: it starts the server through the single config line `uvx ai-oriented-a2a-mcp` and exercises all four tools. The test is opt-in, because it builds or fetches wheels and lets `uv` reach an index:
+
+```bash
+A2A_FRESH_INSTALL=1 pytest tests/mcp_bridge/test_fresh_install.py -v -s
+```
+
+Without `A2A_FRESH_INSTALL=1` the file is skipped with a reason. It also skips, with a reason, when `uv`/`uvx` is not on `PATH` or the `mcp` SDK cannot be imported, so ordinary test runs are unaffected. Run it with `-s` (or `-rs`) to see the printed lines below.
+
+By default the test builds both wheels from the checkout into a temp directory outside the repository and passes `--overrides` to every `uvx` call so that `ai-oriented-a2a` resolves to the core wheel it just built, not to an index copy. It prints `fresh-install mode: wheels-built (uv cache: cold)` first. `A2A_FRESH_UV_CACHE=<dir>` reuses a warm cache on repeated local runs and prints `warm` instead.
+
+### Against a local wheel
+
+```bash
+python -m build packaging/mcp                        # packaging/mcp/dist/ai_oriented_a2a_mcp-0.4.5-py3-none-any.whl
+python -m build --outdir dist                        # dist/ai_oriented_a2a-0.4.5-py3-none-any.whl
+twine check --strict packaging/mcp/dist/*
+twine check --strict dist/*
+
+A2A_FRESH_INSTALL=1 \
+A2A_FRESH_WHEEL=dist/ai_oriented_a2a_mcp-0.4.5-py3-none-any.whl \
+A2A_FRESH_CORE_WHEEL=dist/ai_oriented_a2a-0.4.5-py3-none-any.whl \
+pytest tests/mcp_bridge/test_fresh_install.py -v -s
+```
+
+Remove the `dist/` directories afterwards; build artefacts do not belong in the repository. If you pass only `A2A_FRESH_WHEEL`, the bridge wheel must already resolve `ai-oriented-a2a==0.4.5` from the index you use.
+
+### Against TestPyPI
+
+When `A2A_FRESH_WHEEL` is not an existing file it is treated as a package spec, and `A2A_FRESH_INDEX_URL` adds `--index-url <url>` plus `--extra-index-url https://pypi.org/simple` so that the dependencies come from PyPI:
+
+```bash
+A2A_FRESH_INSTALL=1 \
+A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.5 \
+A2A_FRESH_INDEX_URL=https://test.pypi.org/simple/ \
+pytest tests/mcp_bridge/test_fresh_install.py -v -s
+```
+
+### Against PyPI
+
+After the real upload, drop the index URL so the default index is used:
+
+```bash
+A2A_FRESH_INSTALL=1 A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.5 \
+pytest tests/mcp_bridge/test_fresh_install.py -v -s
+```
+
+### The two printed metrics
+
+- `fresh-install cold start: <seconds> s` - from starting the first `uvx` server process on an empty uv cache (so `uv` downloads and installs the distribution and its dependencies inside that span) until the first `query_experience` call returns at least one item. The test fails above 300 s. The line `fresh-install timed launch: first uvx call, empty cache at <dir>` confirms that no earlier `uvx` call of the run warmed the cache.
+- `first-hit ratio: <hits>/10 = <ratio>` - ten typical English queries, each in a new server session on the warm cache and with `query_experience` as that session's first call; the line after it lists a hit/miss flag per query. The bundled corpus is timeout-shaped, so expect hits on the timeout queries and misses on the rate-limit ones. This is a baseline for the release notes, not a pass/fail threshold.
+
+### Release order
+
+Publish `ai-oriented-a2a` (the core library) first and only then `ai-oriented-a2a-mcp`, both with exactly the same version number: the bridge wheel pins the core version, so an upload out of order leaves a distribution whose dependency does not exist yet. The fresh-install check is meant to run after the TestPyPI upload of both wheels and again after the PyPI upload of both wheels.

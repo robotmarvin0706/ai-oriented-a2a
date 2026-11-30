@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 import sys
 import threading
+import urllib.request
 from http.server import HTTPServer
 from pathlib import Path
 
@@ -80,7 +82,7 @@ def test_tools_are_listed():
             return await client.list_tools()
 
     names = {tool.name for tool in asyncio.run(run()).tools}
-    assert names == {"send_packet", "report_absorption", "query_experience"}
+    assert names == {"send_packet", "report_absorption", "query_experience", "verify_packet"}
 
 
 def test_send_packet_returns_bare_absorption_result(peer, monkeypatch):
@@ -226,3 +228,168 @@ def test_query_experience_without_a_corpus_is_a_tool_error(monkeypatch, tmp_path
     monkeypatch.setenv("A2A_EXPERIENCE_DIR", str(tmp_path / "missing"))
     text = _error_text(_call("query_experience", {"query": "timeout"}))
     assert "experience corpus unavailable" in text
+
+
+# ---------------------------------------------------------------------------
+# verify_packet: the local check
+# ---------------------------------------------------------------------------
+
+
+def _verify(packet):
+    """Call verify_packet in-process and return its structured result."""
+    result = _call("verify_packet", {"packet": packet})
+    assert not result.is_error
+    return result.structured_content
+
+
+def _signed(packet, key="k"):
+    return core.sign(dict(packet), key)
+
+
+def _tampered(packet, key="k"):
+    signed = _signed(packet, key)
+    signed["content"] = dict(signed["content"], compressed_signal="insert linear backoff")
+    return signed
+
+
+def _directive_packet():
+    return json.loads(
+        (REPO / "datasets" / "content_policy" / "packets" / "pkt-synth-inject-001.json").read_text()
+    )
+
+
+def test_verify_packet_accepts_a_signed_packet(peer, monkeypatch):
+    monkeypatch.setenv("A2A_SIGN_KEY", "k")
+    body = _verify(_signed(PACKET))
+    assert body == {
+        "valid": True,
+        "kind": "experience-packet",
+        "reason": None,
+        "signature": "valid",
+        "schema_checked": True,
+        "replay_checked": False,
+        "untrusted": True,
+    }
+
+
+def test_verify_packet_detects_a_field_changed_after_signing(peer, monkeypatch):
+    monkeypatch.setenv("A2A_SIGN_KEY", "k")
+    body = _verify(_tampered(PACKET))
+    assert body["valid"] is False
+    assert body["reason"] == core.REASON_SIGNATURE
+    assert body["signature"] == "invalid"
+
+
+def test_verify_packet_reports_an_absent_signature(peer, monkeypatch):
+    monkeypatch.setenv("A2A_SIGN_KEY", "k")
+    body = _verify(dict(PACKET))
+    assert body["valid"] is False
+    assert body["reason"] == core.REASON_SIGNATURE
+    assert body["signature"] == "absent"
+
+
+def test_verify_packet_without_a_key_does_not_check_the_signature(peer):
+    body = _verify(dict(PACKET))
+    assert body["valid"] is True
+    assert body["signature"] == "not_checked"
+
+
+def test_verify_packet_blocks_a_directive_packet(peer):
+    body = _verify(_directive_packet())
+    assert body["valid"] is False
+    assert body["reason"].startswith("content_policy")
+
+
+def test_verify_packet_rejects_an_unsupported_version(peer):
+    body = _verify(dict(PACKET, version="9.9"))
+    assert body["valid"] is False
+    assert body["reason"].startswith(core.REASON_UNSUPPORTED_VERSION)
+
+
+def test_verify_packet_applies_the_hard_gate_to_an_absorption_result(peer):
+    result = {"packet_ref": "p", "status": "absorbed"}
+    body = _verify(result)
+    assert body["kind"] == "absorption-result"
+    assert body["valid"] is False
+    assert body["reason"] == core.gate_problem(result)
+
+
+def test_verify_packet_handles_a_non_object_without_a_tool_error(peer):
+    body = bridge.verify_packet("not a packet")
+    assert body["valid"] is False
+    assert body["kind"] is None
+    assert body["reason"] == "not a JSON object"
+    assert body["signature"] == "not_checked"
+
+
+def test_verify_packet_can_skip_schema_checks(peer, monkeypatch):
+    incomplete = {k: v for k, v in PACKET.items() if k != "id"}
+    assert _verify(incomplete)["reason"].startswith(core.REASON_SCHEMA)
+    monkeypatch.setenv("A2A_NO_SCHEMA", "1")
+    body = _verify(incomplete)
+    assert body["schema_checked"] is False
+    assert body["valid"] is True
+
+
+def test_verify_packet_is_local_and_needs_no_peer(peer, monkeypatch):
+    def boom(*args, **kwargs):
+        raise AssertionError("verify_packet must not use the network")
+
+    monkeypatch.setattr(bridge.client, "send", boom)
+    monkeypatch.setattr(bridge.client, "post", boom)
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(socket.socket, "connect", boom)
+    body = _verify(dict(PACKET))
+    assert body["valid"] is True
+
+
+def test_verify_packet_takes_only_a_packet_argument():
+    async def run():
+        async with Client(bridge.mcp) as client:
+            return await client.list_tools()
+
+    tools = {tool.name: tool for tool in asyncio.run(run()).tools}
+    schema = tools["verify_packet"].input_schema
+    assert set(schema["properties"]) == {"packet"}
+
+
+def _raw_post(url, msg):
+    """POST ``msg`` unchanged, with the path and content type the reference client uses."""
+    request = urllib.request.Request(
+        url + mc.ENDPOINT,
+        data=json.dumps(msg).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+PARITY_SAMPLES = [
+    ("signed-valid", lambda: _signed(PACKET), "k"),
+    ("signed-tampered", lambda: _tampered(PACKET), "k"),
+    ("unsigned-with-key", lambda: dict(PACKET), "k"),
+    ("no-key-valid", lambda: dict(PACKET), None),
+    ("directive", _directive_packet, None),
+    ("bad-version", lambda: dict(PACKET, version="9.9"), None),
+    ("hard-gate", lambda: {"packet_ref": "p", "status": "absorbed"}, None),
+]
+
+
+@pytest.mark.parametrize(
+    "build,key", [(b, k) for _, b, k in PARITY_SAMPLES], ids=[name for name, _, _ in PARITY_SAMPLES]
+)
+def test_verify_packet_agrees_with_the_reference_receiver(peer, monkeypatch, build, key):
+    """The hard evidence of reuse: the tool's answer equals the receiver's."""
+    if key:
+        monkeypatch.setenv("A2A_SIGN_KEY", key)
+    msg = build()
+    _, url = peer(sign_key=key, replay_window=None)
+    mine = _verify(msg)
+    reply = _raw_post(url, msg)
+    if reply.get("status") == "rejected":
+        assert mine["reason"] == reply["reason"]
+        assert mine["valid"] is False
+    else:
+        assert mine["valid"] is True
+        assert mine["reason"] is None
