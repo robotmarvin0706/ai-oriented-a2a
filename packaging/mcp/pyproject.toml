@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ai-oriented-a2a-mcp"
+# Static version: the release PR aligns it with the core package (ai-oriented-a2a).
+version = "0.4.5"
+description = "MCP bridge for the AI-oriented A2A peer protocol: send, verify and look up Experience Packets from an MCP host."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "robotmarvin0706" }]
+keywords = [
+    "a2a",
+    "experience-packet",
+    "absorption",
+    "peer-protocol",
+    "mcp",
+    "model-context-protocol",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "ai-oriented-a2a==0.4.5",
+    "mcp>=2,<3",
+    "jsonschema>=4.18",
+]
+
+[project.scripts]
+ai-oriented-a2a-mcp = "mcp_a2a.server:main"
+
+[project.urls]
+Homepage = "https://github.com/robotmarvin0706/ai-oriented-a2a"
+Repository = "https://github.com/robotmarvin0706/ai-oriented-a2a"
+Changelog = "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/CHANGELOG.md"
+Issues = "https://github.com/robotmarvin0706/ai-oriented-a2a/issues"
+
+# The wheel and the sdist carry copies of files that stay in the repository root
+# (mcp_a2a/, second_impl/, schema/, datasets/); nothing is duplicated in git.
+# The hook maps them for both build paths: from the repository and from the
+# sdist that `python -m build packaging/mcp` builds first.
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+# Everything the wheel needs is force-included by the hook; keep the rest out.
+include = ["/pyproject.toml", "/README.md", "/hatch_build.py"]
