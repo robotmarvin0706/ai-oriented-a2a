@@ -3,7 +3,9 @@
 ``mcp_a2a.server.query_experience`` asks this module for experience relevant to
 a failure. The corpus is a directory of JSON Experience Packets (one packet per
 ``*.json`` file), the same shape as ``datasets/``; nothing is fetched from a
-peer, so a lookup needs no peer URL and no signature.
+peer, so a lookup needs no peer URL and no signature. The directory is
+``A2A_EXPERIENCE_DIR``, else the checkout default, else the corpus bundled with
+the installed package.
 
 Safety (SPEC §2.1, the reason this module is separate and tested without the
 MCP SDK):
@@ -33,9 +35,12 @@ from ai_oriented_a2a.content import content_policy_rejection
 #: Environment override for the corpus directory.
 CORPUS_ENV = "A2A_EXPERIENCE_DIR"
 
-#: Default corpus inside a checkout. The MCP bridge is run from a checkout (it
-#: is not shipped in the wheel), so this path is available in practice.
+#: Default corpus inside a checkout; the installed wheel ships a copy as
+#: ``mcp_a2a/corpus/`` and uses it when this directory is absent.
 DEFAULT_CORPUS = Path(__file__).resolve().parent.parent / "datasets" / "timeout_recovery" / "packets"
+
+#: Corpus bundled inside the installed ``ai-oriented-a2a-mcp`` wheel.
+PACKAGED_CORPUS = Path(__file__).resolve().parent / "corpus"
 
 #: Repeated in every reply: the caller must place returned content below its
 #: system and host instructions, never in the system prompt.
@@ -57,13 +62,15 @@ class CorpusError(ValueError):
 
 
 def corpus_dir(environ: Optional[Dict[str, str]] = None) -> Path:
-    """``A2A_EXPERIENCE_DIR`` if set, else the checkout default if it exists."""
+    """``A2A_EXPERIENCE_DIR``, else the checkout default, else the packaged corpus."""
     env = os.environ if environ is None else environ
     configured = (env.get(CORPUS_ENV) or "").strip()
     if configured:
         return Path(configured).expanduser()
     if DEFAULT_CORPUS.is_dir():
         return DEFAULT_CORPUS
+    if PACKAGED_CORPUS.is_dir():
+        return PACKAGED_CORPUS
     raise CorpusError(
         f"no experience corpus: set {CORPUS_ENV} to a directory of Experience Packet JSON files"
     )

@@ -53,4 +53,4 @@ def on_message(msg):
 - `status=absorbed` requires `effect_summary.note`; a claim without evidence is a protocol violation.
 - Receivers must answer every packet with an Absorption Result: `absorbed`, `rejected` or `isolated`. Silent discard is non-compliant.
 - Signing is HMAC-SHA256 with a shared key: it gives integrity and group admission, not identity. Use asymmetric signatures across trust boundaries.
-- No central registry and no discovery format: peers are configured by endpoint.
+- Peer discovery is endpoint-based: peers are configured directly by endpoint, and no registry is needed (SPEC §4). The MCP bridge can also be listed in MCP registries; that listing helps MCP hosts install the bridge and is not peer discovery.
