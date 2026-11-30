@@ -9,6 +9,24 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-11-30
+
+Release built from tag `v0.4.5`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`), and the `ai_oriented_a2a` package code is unchanged since 0.4.3. New: a separate distribution, `ai-oriented-a2a-mcp`, that ships the MCP bridge (`mcp_a2a`) with its protocol core and a small CC0 seed corpus, so an MCP host can start it with one line (`uvx ai-oriented-a2a-mcp`); a fourth MCP tool, `verify_packet`, which checks a packet locally without sending it; and the non-normative `docs/MAPPING_A2A_MCP.md`. Front-door docs now say that peer discovery is endpoint-based and that an MCP registry listing is distribution only, and no longer say that a signature proves who sent a message.
+
+### Added
+
+- A separately published distribution, `ai-oriented-a2a-mcp` (`packaging/mcp/`), that ships the MCP bridge, its protocol core, and a small CC0 seed corpus so an MCP host can start it with `uvx ai-oriented-a2a-mcp`.
+- `verify_packet`, a fourth MCP tool that checks a message locally against the reference receiver's checks and never sends anything.
+- Non-normative [docs/MAPPING_A2A_MCP.md](docs/MAPPING_A2A_MCP.md).
+- `server.json` at the repository root for an optional MCP Registry listing of the bridge (`io.github.robotmarvin0706/ai-oriented-a2a`). The listing is a distribution channel for MCP hosts, not peer discovery and not a trust signal.
+- A manual-only `.github/workflows/mcp-registry.yml` workflow (`workflow_dispatch` only) for publishing that listing after the matching package is live on PyPI.
+- An offline version-consistency step in the `docs-and-examples` job: `server.json` versions, `ai_oriented_a2a.__version__`, and the `packaging/mcp` version and `ai-oriented-a2a==` pin must match, and only `packaging/mcp/README.md` may carry the `mcp-name:` marker.
+
+### Changed
+
+- Front-door wording in `README.md`, `keywords.txt`, `llms.txt`, and `docs/SECURITY.md`: peer discovery is endpoint-based; an MCP registry listing of the bridge is distribution only.
+- `docs/SECURITY.md` no longer says a valid signature proves who sent a packet. A valid signature shows the message was signed by a holder of the key (with shared HMAC, any group member), not that its content is safe to follow.
+
 ## [0.4.4] - 2026-11-29
 
 Library patch release, built from tag `v0.4.4`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`), and the `ai_oriented_a2a` package code is unchanged since 0.4.3. This release tags work already on `main`: experiment 4 (a pre-registered one-model LLM-host replication of experiment 3; registered verdict R1a), the Go `expiry` and `repro` parity helpers in `impls/go/`, the MCP packet-exchange demo in `examples/mcp_packet_exchange/`, the experiment 4 tooling fixes, and the front-door docs refresh.
@@ -262,7 +280,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.1...v0.4.2
