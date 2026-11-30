@@ -3,11 +3,11 @@
   "name": "io.github.robotmarvin0706/ai-oriented-a2a",
   "title": "AI-oriented A2A bridge",
   "description": "Send, verify and look up ai-oriented-a2a v0.4 Experience Packets from any MCP host.",
-  "websiteUrl": "https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a",
+  "websiteUrl": "https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/packaging/mcp",
   "repository": {
     "url": "https://github.com/robotmarvin0706/ai-oriented-a2a",
     "source": "github",
-    "subfolder": "mcp_a2a"
+    "subfolder": "packaging/mcp"
   },
   "version": "0.4.5",
   "packages": [
