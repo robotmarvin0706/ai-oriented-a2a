@@ -6,7 +6,7 @@ Not the Google A2A task/agent-card stack — this repo is about sharing compress
 - Library version on `main`: 0.4.4 (protocol v0.4), published on PyPI as `ai-oriented-a2a==0.4.4`.
 - Keywords: experience packet, absorption, proposal_id, peer negotiation, trajectory_replay
 
-Protocol for AI-to-AI capability growth: first-class Experience Packet exchange, constraint negotiation, proposal_id, no mandatory human mediation or central registry. See SPEC.md and examples/experience-packet.json.
+Protocol for AI-to-AI capability growth: first-class Experience Packet exchange, constraint negotiation, proposal_id, no mandatory human mediation. Peer discovery is endpoint-based: peers are configured directly by endpoint, and no registry is needed. Separately, the MCP bridge can be listed in MCP registries so that MCP hosts can find and install it; that listing is distribution, not peer discovery. See SPEC.md and examples/experience-packet.json.
 
 ## Goals
 
@@ -197,7 +197,9 @@ improvement_prefs
 peer negotiation
 AI-to-AI
 no mandatory human mediation
-no central registry
+no mandatory central registry
+endpoint-based peer discovery
+optional MCP registry listing
 provenance
 trajectory_replay
 conditional_packet

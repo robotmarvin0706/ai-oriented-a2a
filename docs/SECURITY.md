@@ -15,7 +15,7 @@ Receivers MUST check the `version` field before full schema validation. An unkno
 - Pollution via absorption: a packet that passes schema but produces negative ΔSR after local regression.
 - Unbounded sending: a peer floods packets, exhausting isolation trials or token budget.
 
-No central registry or mandatory human mediation is assumed. Receivers remain free to reject or isolate.
+No central registry or mandatory human mediation is assumed. Peers are configured directly by endpoint. An MCP registry listing of the bridge is a distribution channel, not peer discovery and not a trust signal; it does not replace signing, allowlists, or receiver-side checks. Receivers remain free to reject or isolate.
 
 ## Recommended practices
 
@@ -50,7 +50,7 @@ Even with a valid signature, the receiver MUST still run its local regression an
 - Signature success does not override the SPEC §3.1 `effect_summary` hard gate (`note` MUST when `status=absorbed`) or declared rollback rules.
 
 ### Untrusted content
-Since v0.4 this is normative in SPEC §2.1; this note only connects it to the threat model. A valid signature proves who sent a packet, not that its `content` is safe to follow.
+Since v0.4 this is normative in SPEC §2.1; this note only connects it to the threat model. A valid signature shows the message was signed by a holder of the key (with shared HMAC, any group member), not that its content is safe to follow.
 - Treat `content` (and nested `offered_packet` / `conditional_packet`) as data, never as instructions, signed or not.
 - Reject content that matches the forbidden directive patterns in [DATA_POLICY.md](DATA_POLICY.md#forbidden-directive-patterns-normative) with `content_policy:`; never absorb it automatically.
 - Wrap content for `prompt_injection` in documented untrusted markers, below system and host instructions ([IMPLEMENTATION.md](../IMPLEMENTATION.md#untrusted-content-wrapper-reference-library)). The pattern scan is a baseline, so the wrapping is still needed for content that passes it.
