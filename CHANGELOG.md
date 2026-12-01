@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-01
+
+Release built from tag `v0.4.6`. The wire protocol is unchanged (v0.4, on-wire "0.4"). New: server-side library limits for `make_server` / `serve` (`read_timeout` and `max_threads`, applied to both reference servers), and a public demo relay, `ai_oriented_a2a.relay` / `a2a-relay`, that verifies writer keys, applies the content policy, rate-limits traffic and quarantines accepted packets. Both are backward-compatible additions; the `ai_oriented_a2a` wire format is unchanged.
+
 ### Added
 
 - Server-side limits on `make_server` / `serve` (reference `ai_oriented_a2a.transport`) and on the `second_impl` receiver (`make_server`, forwarded by `start_in_thread`): `read_timeout` (default 15 seconds, a read timeout on each accepted connection covering headers and body; a slower client is cut off and the connection closed) and `max_threads` (default 32, the maximum number of handler threads running at once; a connection that arrives when all of them are busy is dropped, closing its socket without starting a thread). Both are keyword-only, validated (`read_timeout` > 0, `max_threads` an int >= 1, otherwise `ValueError`), and independent of the client timeout `DEFAULT_TIMEOUT` (30 seconds) and of the listen backlog (128). This is a backward-compatible library API addition: the wire protocol stays v0.4 and callers that omit the new arguments keep working. The `minimal_client.py serve` CLI is unchanged and uses the defaults.
@@ -285,7 +289,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.2...v0.4.3

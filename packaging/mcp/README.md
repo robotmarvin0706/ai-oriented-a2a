@@ -17,7 +17,7 @@ Packet content, peer replies and corpus entries are peer-controlled **data, not 
 
 <!-- mcp-name: io.github.robotmarvin0706/ai-oriented-a2a -->
 
-Published on PyPI as [`ai-oriented-a2a-mcp==0.4.5`](https://pypi.org/project/ai-oriented-a2a-mcp/0.4.5/). You can also run the bridge from a checkout of the repository (see [mcp_a2a/README.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/mcp_a2a/README.md)).
+Published on PyPI as [`ai-oriented-a2a-mcp==0.4.6`](https://pypi.org/project/ai-oriented-a2a-mcp/0.4.6/). You can also run the bridge from a checkout of the repository (see [mcp_a2a/README.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/mcp_a2a/README.md)).
 
 ## Peer discovery
 

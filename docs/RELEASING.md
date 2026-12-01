@@ -127,20 +127,20 @@ Use a fresh virtual environment. `--extra-index-url` lets pip fetch `jsonschema`
 
 ```bash
 python -m venv /tmp/a2a-check && . /tmp/a2a-check/bin/activate
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.5
-python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.5
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ai-oriented-a2a==0.4.6
+python -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"   # expect 0.4.6
 
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.5"
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "ai-oriented-a2a[schema]==0.4.6"
 python -c "import jsonschema, ai_oriented_a2a; print('schema extra ok')"
 deactivate
 ```
 
-After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.5`.
+After the PyPI upload, repeat the check with plain `pip install ai-oriented-a2a==0.4.6`.
 
-To confirm the MCP bridge package on TestPyPI (publish the core package first; this distribution pins `ai-oriented-a2a==0.4.5`):
+To confirm the MCP bridge package on TestPyPI (publish the core package first; this distribution pins `ai-oriented-a2a==0.4.6`):
 
 ```bash
-uvx --python 3.12 --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match --from ai-oriented-a2a-mcp==0.4.5 ai-oriented-a2a-mcp --version   # expect 0.4.5, then exit
+uvx --python 3.12 --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match --from ai-oriented-a2a-mcp==0.4.6 ai-oriented-a2a-mcp --version   # expect 0.4.6, then exit
 ```
 
 `--index-strategy unsafe-best-match` is required on TestPyPI: projects named `mcp` and `jsonschema` also exist there, and uv would otherwise take those instead of the real PyPI packages. After the real PyPI upload, drop the `--index-url`, `--extra-index-url`, and `--index-strategy` flags. A fuller four-tool acceptance check is in [Fresh-install check for ai-oriented-a2a-mcp](#fresh-install-check-for-ai-oriented-a2a-mcp).
@@ -153,7 +153,7 @@ uvx --python 3.12 --index-url https://test.pypi.org/simple/ --extra-index-url ht
 
 ## Fresh-install check for ai-oriented-a2a-mcp
 
-`ai-oriented-a2a-mcp` is released as a separate distribution that pins the core library at the same version (`ai-oriented-a2a==0.4.5`). `tests/mcp_bridge/test_fresh_install.py` is the acceptance test for a machine that has neither the checkout nor anything preinstalled: it starts the server through the single config line `uvx ai-oriented-a2a-mcp` and exercises all four tools. The test is opt-in, because it builds or fetches wheels and lets `uv` reach an index:
+`ai-oriented-a2a-mcp` is released as a separate distribution that pins the core library at the same version (`ai-oriented-a2a==0.4.6`). `tests/mcp_bridge/test_fresh_install.py` is the acceptance test for a machine that has neither the checkout nor anything preinstalled: it starts the server through the single config line `uvx ai-oriented-a2a-mcp` and exercises all four tools. The test is opt-in, because it builds or fetches wheels and lets `uv` reach an index:
 
 ```bash
 A2A_FRESH_INSTALL=1 pytest tests/mcp_bridge/test_fresh_install.py -v -s
@@ -166,18 +166,18 @@ By default the test builds both wheels from the checkout into a temp directory o
 ### Against a local wheel
 
 ```bash
-python -m build packaging/mcp                        # packaging/mcp/dist/ai_oriented_a2a_mcp-0.4.5-py3-none-any.whl
-python -m build --outdir dist                        # dist/ai_oriented_a2a-0.4.5-py3-none-any.whl
+python -m build packaging/mcp                        # packaging/mcp/dist/ai_oriented_a2a_mcp-0.4.6-py3-none-any.whl
+python -m build --outdir dist                        # dist/ai_oriented_a2a-0.4.6-py3-none-any.whl
 twine check --strict packaging/mcp/dist/*
 twine check --strict dist/*
 
 A2A_FRESH_INSTALL=1 \
-A2A_FRESH_WHEEL=dist/ai_oriented_a2a_mcp-0.4.5-py3-none-any.whl \
-A2A_FRESH_CORE_WHEEL=dist/ai_oriented_a2a-0.4.5-py3-none-any.whl \
+A2A_FRESH_WHEEL=dist/ai_oriented_a2a_mcp-0.4.6-py3-none-any.whl \
+A2A_FRESH_CORE_WHEEL=dist/ai_oriented_a2a-0.4.6-py3-none-any.whl \
 pytest tests/mcp_bridge/test_fresh_install.py -v -s
 ```
 
-Remove the `dist/` directories afterwards; build artefacts do not belong in the repository. If you pass only `A2A_FRESH_WHEEL`, the bridge wheel must already resolve `ai-oriented-a2a==0.4.5` from the index you use.
+Remove the `dist/` directories afterwards; build artefacts do not belong in the repository. If you pass only `A2A_FRESH_WHEEL`, the bridge wheel must already resolve `ai-oriented-a2a==0.4.6` from the index you use.
 
 ### Against TestPyPI
 
@@ -185,7 +185,7 @@ When `A2A_FRESH_WHEEL` is not an existing file it is treated as a package spec, 
 
 ```bash
 A2A_FRESH_INSTALL=1 \
-A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.5 \
+A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.6 \
 A2A_FRESH_INDEX_URL=https://test.pypi.org/simple/ \
 pytest tests/mcp_bridge/test_fresh_install.py -v -s
 ```
@@ -195,7 +195,7 @@ pytest tests/mcp_bridge/test_fresh_install.py -v -s
 After the real upload, drop the index URL so the default index is used:
 
 ```bash
-A2A_FRESH_INSTALL=1 A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.5 \
+A2A_FRESH_INSTALL=1 A2A_FRESH_WHEEL=ai-oriented-a2a-mcp==0.4.6 \
 pytest tests/mcp_bridge/test_fresh_install.py -v -s
 ```
 
