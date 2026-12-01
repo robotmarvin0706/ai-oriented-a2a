@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Added
+
+- Server-side limits on `make_server` / `serve` (reference `ai_oriented_a2a.transport`) and on the `second_impl` receiver (`make_server`, forwarded by `start_in_thread`): `read_timeout` (default 15 seconds, a read timeout on each accepted connection covering headers and body; a slower client is cut off and the connection closed) and `max_threads` (default 32, the maximum number of handler threads running at once; a connection that arrives when all of them are busy is dropped, closing its socket without starting a thread). Both are keyword-only, validated (`read_timeout` > 0, `max_threads` an int >= 1, otherwise `ValueError`), and independent of the client timeout `DEFAULT_TIMEOUT` (30 seconds) and of the listen backlog (128). This is a backward-compatible library API addition: the wire protocol stays v0.4 and callers that omit the new arguments keep working. The `minimal_client.py serve` CLI is unchanged and uses the defaults.
+
 ## [0.4.5] - 2026-11-30
 
 Release built from tag `v0.4.5`. The wire protocol is unchanged (v0.4, on-wire `"0.4"`), and the `ai_oriented_a2a` package code is unchanged since 0.4.3. New: a separate distribution, `ai-oriented-a2a-mcp`, that ships the MCP bridge (`mcp_a2a`) with its protocol core and a small CC0 seed corpus, so an MCP host can start it with one line (`uvx ai-oriented-a2a-mcp`); a fourth MCP tool, `verify_packet`, which checks a packet locally without sending it; and the non-normative `docs/MAPPING_A2A_MCP.md`. Front-door docs now say that peer discovery is endpoint-based and that an MCP registry listing is distribution only, and no longer say that a signature proves who sent a message.

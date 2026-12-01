@@ -13,12 +13,21 @@ Does not import ``ai_oriented_a2a`` or ``examples/``.
 ``send`` exit codes: 0 accepted (isolated, absorbed, or an ack),
 1 rejected by the peer, 3 the peer's reply violates the protocol,
 4 transport failure, 5 the local message is invalid. Usage errors exit 2.
+
+The receiver bounds each accepted connection with a server read timeout
+(``DEFAULT_READ_TIMEOUT`` = 15.0 seconds, headers plus body) and caps the
+handler threads running at once (``DEFAULT_MAX_THREADS`` = 32); a connection
+that arrives when all handler threads are busy is dropped. Both are
+keyword-only arguments of ``make_server``, forwarded by ``start_in_thread``.
+The ``send`` timeout (``core.CLIENT_TIMEOUT_SECONDS`` = 30 seconds) is a
+separate, client-side knob. The CLI uses the defaults.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import socket
 import sys
 import threading
 import urllib.error
@@ -34,6 +43,13 @@ else:  # run as a script: python second_impl/minimal_client.py
     import a2a_core as core  # type: ignore[no-redef]
 
 ENDPOINT = "/a2a/message"
+
+# Server-side limits of this receiver (not the client timeout of ``send``).
+DEFAULT_READ_TIMEOUT = 15.0  # seconds to read the request headers and body on an accepted connection
+DEFAULT_MAX_THREADS = 32  # max concurrent handler threads; extra connections are dropped
+
+# On Python 3.8 ``socket.timeout`` is not a ``TimeoutError``; catch both.
+_READ_TIMEOUT_ERRORS = (socket.timeout, TimeoutError)
 
 EXIT_ACCEPTED = 0
 EXIT_REJECTED = 1
@@ -149,9 +165,76 @@ def send(
 
 
 class _Server(ThreadingHTTPServer):
-    # socketserver's default backlog of 5 resets bursts of concurrent peers.
+    """Threaded receiver with a read timeout and a cap on handler threads.
+
+    ``request_queue_size`` is the listen backlog (socketserver's default of 5
+    resets bursts of concurrent peers); it is not the thread cap.
+
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) is set on every
+    accepted client socket, so reading the request headers and body is bounded
+    and a slower client is cut off. ``max_threads`` (default
+    ``DEFAULT_MAX_THREADS`` = 32) caps the handler threads running at once; a
+    connection that arrives when every slot is busy is dropped, that is the
+    client socket is closed and no thread is started for it, so the accept loop
+    never waits for a free slot. ``daemon_threads`` stays on.
+    """
+
     daemon_threads = True
     request_queue_size = 128
+
+    def __init__(
+        self,
+        server_address: Tuple[str, int],
+        handler_class: type,
+        *,
+        read_timeout: float = DEFAULT_READ_TIMEOUT,
+        max_threads: int = DEFAULT_MAX_THREADS,
+    ) -> None:
+        _check_read_timeout(read_timeout)
+        _check_max_threads(max_threads)
+        self.read_timeout = float(read_timeout)
+        self.max_threads = max_threads
+        self._thread_slots = threading.BoundedSemaphore(max_threads)
+        super().__init__(server_address, handler_class)
+
+    def get_request(self) -> Tuple[Any, Any]:
+        sock, addr = super().get_request()
+        sock.settimeout(self.read_timeout)
+        return sock, addr
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if not self._thread_slots.acquire(blocking=False):
+            # All handler threads are busy: drop this connection instead of
+            # starting another thread or blocking the accept loop.
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._thread_slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._thread_slots.release()
+
+
+def _check_read_timeout(read_timeout: float) -> None:
+    """Raise ``ValueError`` unless ``read_timeout`` is a number > 0."""
+    if isinstance(read_timeout, bool) or not isinstance(read_timeout, (int, float)):
+        raise ValueError("read_timeout must be a number > 0")
+    if not read_timeout > 0:  # also rejects NaN
+        raise ValueError("read_timeout must be > 0")
+
+
+def _check_max_threads(max_threads: int) -> None:
+    """Raise ``ValueError`` unless ``max_threads`` is an int >= 1."""
+    if isinstance(max_threads, bool) or not isinstance(max_threads, int):
+        raise ValueError("max_threads must be an int >= 1")
+    if max_threads < 1:
+        raise ValueError("max_threads must be >= 1")
 
 
 def _content_length(raw: Optional[str]) -> Optional[int]:
@@ -178,6 +261,8 @@ def make_server(
     core_constraints: Optional[List[str]] = None,
     round_cap: int = core.DEFAULT_ROUND_CAP,
     peer_rate_limit: Optional[int] = None,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    max_threads: int = DEFAULT_MAX_THREADS,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a receiver for POST /a2a/message.
 
@@ -191,6 +276,15 @@ def make_server(
     immutable constraints; ``round_cap`` caps messages per
     ``negotiation_id``; ``peer_rate_limit`` (negotiation messages per minute
     per client address) is off when None.
+
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) bounds reading
+    the request headers and body on an accepted connection; a slower client is
+    cut off and the connection closed. ``max_threads`` (default
+    ``DEFAULT_MAX_THREADS`` = 32) caps the handler threads running at once; a
+    connection that arrives when every slot is busy is dropped (socket closed,
+    no extra thread, the accept loop keeps going). ``read_timeout`` must be
+    > 0 and ``max_threads`` an int >= 1, otherwise ``ValueError``. The
+    listen backlog (128) is the accept queue, not the thread cap.
     """
     replay = core.ReplayWindow(replay_window) if replay_window is not None else None
     cores = list(core_constraints or [])
@@ -217,7 +311,13 @@ def make_server(
                 self.close_connection = True
                 self._reply(core.rejected(None, f"{core.REASON_PAYLOAD_TOO_LARGE}: {detail}"), 413)
                 return
-            raw = self.rfile.read(length)
+            try:
+                raw = self.rfile.read(length)
+            except _READ_TIMEOUT_ERRORS:
+                # Slow client: the read timeout fired. Close the connection;
+                # the request bytes are never logged or echoed back.
+                self.close_connection = True
+                return
             try:
                 msg = json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, ValueError):
@@ -257,13 +357,18 @@ def make_server(
             if sign_key:
                 payload = core.sign(payload, sign_key)
             data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except _READ_TIMEOUT_ERRORS:
+                # The socket read timeout also bounds writes: a stalled peer
+                # gets no reply and the connection is closed.
+                self.close_connection = True
 
-    server = _Server((host, port), Handler)
+    server = _Server((host, port), Handler, read_timeout=read_timeout, max_threads=max_threads)
     server.received = received  # type: ignore[attr-defined]
     return server
 
