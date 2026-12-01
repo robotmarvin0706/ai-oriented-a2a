@@ -1,12 +1,14 @@
-"""Server read timeout and handler-thread cap, in both implementations.
+"""Server timeouts and handler-thread cap, in both implementations.
 
-Covers the two server-side limits of ``ai_oriented_a2a.transport`` and of the
-``second_impl`` receiver: a read timeout on an accepted connection (headers
-plus body) and a real cap on running handler threads with drop-when-full
-behaviour, plus the defaults and the API compatibility of the additions.
+Covers the server-side limits of ``ai_oriented_a2a.transport`` and of the
+``second_impl`` receiver: an idle read timeout between successful reads, a
+wall-clock deadline for the total request duration (so a client that keeps
+trickling bytes is still cut off), and a real cap on running handler threads
+with drop-when-full behaviour, plus the defaults and the API compatibility of
+the additions.
 
-Every server binds ``127.0.0.1`` only, and the timeout tests use a short
-``read_timeout`` so nothing waits for a multi-second hang.
+Every server binds ``127.0.0.1`` only, and the timeout tests use short timeouts
+so nothing waits for a multi-second hang.
 """
 
 from __future__ import annotations
@@ -32,6 +34,9 @@ from second_impl import minimal_client as mc  # noqa: E402
 
 EXAMPLES = REPO / "examples"
 READ_TIMEOUT = 0.5
+REQUEST_TIMEOUT = 0.8  # wall-clock deadline; clearly shorter than TRICKLE_READ_TIMEOUT
+TRICKLE_READ_TIMEOUT = 5.0  # idle limit much larger than REQUEST_TIMEOUT
+TRICKLE_INTERVAL = 0.15  # one byte at a time, well inside TRICKLE_READ_TIMEOUT
 KEY = "test-key"
 SLACK = 5.0  # a cut connection must be closed well before this
 
@@ -106,6 +111,43 @@ def _slow_body(port, path, declared, partial=b"", wait=SLACK):
         sock.close()
 
 
+def _trickle_body(port, path, declared, interval=TRICKLE_INTERVAL):
+    """Send complete headers, then trickle one body byte at a time.
+
+    Every byte arrives well inside any reasonable ``read_timeout``, so only a
+    wall-clock request deadline can cut this client off. Returns
+    ``(elapsed, cut)`` where ``cut`` is True when the server closed or reset the
+    connection instead of answering, and False when the connection stayed open
+    for the whole ``SLACK`` window.
+    """
+    sock = socket.create_connection(("127.0.0.1", port), timeout=SLACK)
+    try:
+        head = (
+            "POST %s HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+            "Content-Length: %d\r\n\r\n" % (path, declared)
+        ).encode()
+        sock.sendall(head)
+        sock.settimeout(interval)
+        started = time.monotonic()
+        while time.monotonic() - started < SLACK:
+            try:
+                sock.send(b"{")
+            except (ConnectionResetError, BrokenPipeError):
+                return time.monotonic() - started, True
+            except socket.timeout:
+                continue
+            try:
+                data = sock.recv(4096)
+            except (ConnectionResetError, BrokenPipeError):
+                return time.monotonic() - started, True
+            except socket.timeout:
+                continue
+            return time.monotonic() - started, data == b""
+        return time.monotonic() - started, False
+    finally:
+        sock.close()
+
+
 def _drop_probe(port, path, body, wait=SLACK):
     """Send a whole request and report whether the server answered anything."""
     sock = socket.create_connection(("127.0.0.1", port), timeout=wait)
@@ -173,7 +215,69 @@ def test_second_impl_read_timeout_cuts_slow_body():
 
 
 # ---------------------------------------------------------------------------
-# 2. Thread cap is enforced and drops extra connections
+# 2. Wall-clock request deadline cuts a trickling body
+# ---------------------------------------------------------------------------
+
+
+def test_reference_request_timeout_cuts_trickling_body():
+    server = _start_ref(read_timeout=TRICKLE_READ_TIMEOUT, request_timeout=REQUEST_TIMEOUT)
+    try:
+        port = server.server_address[1]
+        elapsed, cut = _trickle_body(port, transport.ENDPOINT, declared=100)
+        assert cut, "the server kept a client that trickled one body byte at a time"
+        # Only a wall-clock deadline can fire here: the client never pauses
+        # longer than TRICKLE_INTERVAL, far below the idle read timeout.
+        assert REQUEST_TIMEOUT * 0.5 <= elapsed < min(
+            TRICKLE_READ_TIMEOUT * 0.5, REQUEST_TIMEOUT + 1.5
+        )
+        # A fast, complete request on the same server still succeeds.
+        assert send_message(f"http://127.0.0.1:{port}", _packet())["status"] == "absorbed"
+    finally:
+        _stop(server)
+
+
+def test_second_impl_request_timeout_cuts_trickling_body():
+    server, url = mc.start_in_thread(
+        read_timeout=TRICKLE_READ_TIMEOUT, request_timeout=REQUEST_TIMEOUT, schema=False
+    )
+    try:
+        port = server.server_address[1]
+        elapsed, cut = _trickle_body(port, mc.ENDPOINT, declared=100)
+        assert cut, "the receiver kept a client that trickled one body byte at a time"
+        assert REQUEST_TIMEOUT * 0.5 <= elapsed < min(
+            TRICKLE_READ_TIMEOUT * 0.5, REQUEST_TIMEOUT + 1.5
+        )
+        status, body, _ = mc.post(url, _packet())
+        assert status == 200
+        assert body["status"] != "absorbed"
+    finally:
+        _stop(server)
+
+
+@pytest.mark.parametrize("impl", ["reference", "second_impl"])
+def test_idle_timeout_still_cuts_a_silent_client(impl):
+    """A silent client is cut by ``read_timeout`` even when ``request_timeout`` is larger."""
+    if impl == "reference":
+        server = _start_ref(read_timeout=READ_TIMEOUT, request_timeout=TRICKLE_READ_TIMEOUT)
+        path = transport.ENDPOINT
+    else:
+        server, _url = mc.start_in_thread(
+            read_timeout=READ_TIMEOUT, request_timeout=TRICKLE_READ_TIMEOUT, schema=False
+        )
+        path = mc.ENDPOINT
+    try:
+        port = server.server_address[1]
+        elapsed, cut = _slow_body(port, path, declared=400, partial=b'{"id": "pkt-1", ')
+        assert cut, "the server kept a connection whose body stopped arriving"
+        assert READ_TIMEOUT * 0.5 <= elapsed < min(
+            TRICKLE_READ_TIMEOUT * 0.5, READ_TIMEOUT + 1.5
+        )
+    finally:
+        _stop(server)
+
+
+# ---------------------------------------------------------------------------
+# 3. Thread cap is enforced and drops extra connections
 # ---------------------------------------------------------------------------
 
 
@@ -295,7 +399,7 @@ def test_second_impl_thread_cap_drops_the_third_connection(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 3. Defaults and API compatibility
+# 4. Defaults and API compatibility
 # ---------------------------------------------------------------------------
 
 
@@ -306,11 +410,14 @@ def test_make_server_defaults_are_unchanged_and_limited():
         assert server.daemon_threads is True
         assert server.request_queue_size >= 64
         assert server.read_timeout == 15.0
+        assert server.request_timeout == 15.0
         assert server.max_threads == 32
         assert transport.DEFAULT_READ_TIMEOUT == 15.0
+        assert transport.DEFAULT_REQUEST_TIMEOUT == 15.0
         assert transport.DEFAULT_MAX_THREADS == 32
         assert transport.DEFAULT_TIMEOUT == 30.0  # the client knob is not reused
         assert "DEFAULT_READ_TIMEOUT" in transport.__all__
+        assert "DEFAULT_REQUEST_TIMEOUT" in transport.__all__
         assert "DEFAULT_MAX_THREADS" in transport.__all__
     finally:
         server.server_close()
@@ -323,9 +430,12 @@ def test_second_impl_defaults_are_unchanged_and_limited():
         assert server.daemon_threads is True
         assert server.request_queue_size >= 64
         assert server.read_timeout == 15.0
+        assert server.request_timeout == 15.0
         assert server.max_threads == 32
         assert mc.DEFAULT_READ_TIMEOUT == 15.0
+        assert mc.DEFAULT_REQUEST_TIMEOUT == 15.0
         assert mc.DEFAULT_MAX_THREADS == 32
+        assert core.CLIENT_TIMEOUT_SECONDS == 30.0  # the send timeout is not reused
         status, body, _ = mc.post(url, _packet())
         assert status == 200 and body["status"] != "absorbed"
     finally:
@@ -336,7 +446,11 @@ def test_second_impl_defaults_are_unchanged_and_limited():
 def test_new_parameters_are_keyword_only_with_fixed_defaults(func):
     factory = make_server if func == "reference" else mc.make_server
     params = inspect.signature(factory).parameters
-    for name, default in (("read_timeout", 15.0), ("max_threads", 32)):
+    for name, default in (
+        ("read_timeout", 15.0),
+        ("request_timeout", 15.0),
+        ("max_threads", 32),
+    ):
         assert params[name].kind is inspect.Parameter.KEYWORD_ONLY
         assert params[name].default == default
     for name in ("sign_key", "replay_window"):
@@ -344,7 +458,11 @@ def test_new_parameters_are_keyword_only_with_fixed_defaults(func):
         assert params[name].default is None
     if func == "reference":
         params = inspect.signature(transport.serve).parameters
-        for name, default in (("read_timeout", 15.0), ("max_threads", 32)):
+        for name, default in (
+            ("read_timeout", 15.0),
+            ("request_timeout", 15.0),
+            ("max_threads", 32),
+        ):
             assert params[name].kind is inspect.Parameter.KEYWORD_ONLY
             assert params[name].default == default
 
@@ -367,6 +485,12 @@ def test_existing_signed_and_replay_options_still_work():
         {"read_timeout": "15"},
         {"read_timeout": None},
         {"read_timeout": float("nan")},
+        {"request_timeout": 0},
+        {"request_timeout": -1.0},
+        {"request_timeout": "15"},
+        {"request_timeout": None},
+        {"request_timeout": float("nan")},
+        {"request_timeout": True},
         {"max_threads": 0},
         {"max_threads": -3},
         {"max_threads": 2.0},

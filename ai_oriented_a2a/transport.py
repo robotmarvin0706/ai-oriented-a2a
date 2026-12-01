@@ -24,17 +24,27 @@ Request bodies are capped at ``MAX_BODY_BYTES``. A missing, invalid, or
 too-large ``Content-Length`` gets HTTP 413 and a rejected Absorption Result
 whose reason starts with ``payload_too_large:``; the body is not read.
 
-The server has two knobs of its own, both on by default: ``read_timeout``
-(``DEFAULT_READ_TIMEOUT`` = 15.0 seconds, applied to the accepted socket so
-reading the request headers and body is bounded; a client that is slower is
-cut off) and ``max_threads`` (``DEFAULT_MAX_THREADS`` = 32, a cap on handler
-threads actually running). ``DEFAULT_TIMEOUT`` (30.0 seconds) is a different
-knob: it is the *client* timeout of ``send_message``. Both server knobs are
-keyword-only arguments of ``make_server`` and ``serve``. When
-``max_threads`` handler threads are already running, an arriving connection
-is dropped: its socket is closed and no thread is started for it (the accept
-loop does not wait for a free slot). The listen backlog (``LISTEN_BACKLOG``,
-128) is only the kernel accept queue and is not the thread cap.
+The server has three knobs of its own, all on by default:
+
+* ``read_timeout`` (``DEFAULT_READ_TIMEOUT`` = 15.0 seconds) is the *idle*
+  timeout between two successful reads on the accepted socket, so a client
+  that goes quiet while sending the request headers or body is cut off.
+* ``request_timeout`` (``DEFAULT_REQUEST_TIMEOUT`` = 15.0 seconds) is a
+  wall-clock deadline that starts when the connection is accepted and covers
+  the whole request: header read, body read, and the reply write. A client
+  that keeps trickling bytes just fast enough to reset the idle timer is still
+  cut off when the deadline expires.
+* ``max_threads`` (``DEFAULT_MAX_THREADS`` = 32) caps the handler threads
+  actually running.
+
+``DEFAULT_TIMEOUT`` (30.0 seconds) is a different knob: it is the *client*
+timeout of ``send_message``, independent of both server limits. All three
+server knobs are keyword-only arguments of ``make_server`` and ``serve``.
+When ``max_threads`` handler threads are already running, an arriving
+connection is dropped: its socket is closed and no thread is started for it
+(the accept loop does not wait for a free slot). The listen backlog
+(``LISTEN_BACKLOG``, 128) is only the kernel accept queue and is not the thread
+cap.
 
 The replay window state is one ``ReplayCache`` (seen set + lock) per handler
 class, shared by every request thread of the server. ``make_handler`` injects
@@ -49,6 +59,7 @@ MUST wrap content with ``wrap_untrusted`` before any ``prompt_injection``.
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import socket
@@ -71,7 +82,8 @@ from .protocol import (
 
 ENDPOINT = "/a2a/message"
 DEFAULT_TIMEOUT = 30.0  # CLIENT timeout of send_message; docs/TRANSPORT.md: clients SHOULD use >= 30 s
-DEFAULT_READ_TIMEOUT = 15.0  # SERVER read timeout on an accepted connection (headers + body)
+DEFAULT_READ_TIMEOUT = 15.0  # SERVER idle read timeout between successful reads
+DEFAULT_REQUEST_TIMEOUT = 15.0  # SERVER wall-clock deadline per request, from accept to reply
 DEFAULT_MAX_THREADS = 32  # max concurrent handler threads; extra connections are dropped
 INTERNAL_ERROR_REASON = "internal_error: message handler failed"
 INVALID_JSON_REASON = "invalid json"
@@ -363,21 +375,182 @@ def make_handler(
     return _Handler
 
 
+class _DeadlineSocket:
+    """Socket wrapper that enforces a wall-clock deadline on every I/O call.
+
+    ``BaseHTTPRequestHandler`` reads the request headers through ``rfile``,
+    which it builds with ``makefile``. To bound the *total* request duration,
+    ``makefile`` here builds ``io.SocketIO`` on *this* wrapper (exactly as
+    ``socket.socket.makefile`` does in the standard library), so every read and
+    write of ``rfile`` / ``wfile`` goes through ``recv`` / ``recv_into`` /
+    ``send`` below.
+
+    Before each I/O call the deadline is checked. When it has passed,
+    ``socket.timeout`` is raised and the caller's existing timeout handling
+    closes the connection without logging or echoing request bytes.
+    Otherwise the raw socket timeout is set to
+    ``min(read_timeout, time left until the deadline)``: the idle limit still
+    applies, and a peer that keeps trickling bytes cannot extend the deadline.
+    """
+
+    def __init__(self, sock: Any, deadline: float, read_timeout: float) -> None:
+        self._sock = sock
+        self._deadline = deadline
+        self._read_timeout = read_timeout
+        self._io_refs = 0  # open makefile() streams, as in socket.socket
+        self._closed = False
+
+    # -- deadline arming ---------------------------------------------------
+    def _arm(self) -> None:
+        """Set the raw socket timeout for one I/O call or raise ``socket.timeout``."""
+        remaining = self._deadline - time.monotonic()
+        if remaining <= 0:
+            raise socket.timeout("A2A request deadline expired")
+        self._sock.settimeout(min(self._read_timeout, remaining))
+
+    # -- I/O methods used by ``io.SocketIO`` and by the handler -------------
+    def recv(self, bufsize: int, flags: int = 0) -> bytes:
+        self._arm()
+        return self._sock.recv(bufsize, flags)
+
+    def recv_into(self, buffer: Any, nbytes: int = 0, flags: int = 0) -> int:
+        self._arm()
+        return self._sock.recv_into(buffer, nbytes, flags)
+
+    def send(self, data: Any, flags: int = 0) -> int:
+        self._arm()
+        return self._sock.send(data, flags)
+
+    def sendall(self, data: Any, flags: int = 0) -> None:
+        # Re-arm before every chunk: delegating to the raw socket's sendall
+        # would arm the timeout once and never re-check the deadline.
+        view = memoryview(data)
+        sent = 0
+        while sent < len(view):
+            self._arm()
+            chunk = self._sock.send(view[sent:], flags)
+            if chunk <= 0:
+                raise OSError("socket connection broken")
+            sent += chunk
+
+    def makefile(
+        self,
+        mode: str = "r",
+        buffering: Optional[int] = None,
+        *,
+        encoding: Optional[str] = None,
+        errors: Optional[str] = None,
+        newline: Optional[str] = None,
+    ) -> Any:
+        """Mirror ``socket.socket.makefile``, with ``SocketIO`` on this wrapper."""
+        if not set(mode) <= {"r", "w", "b"}:
+            raise ValueError("invalid mode %r (only r, w, b allowed)" % (mode,))
+        writing = "w" in mode
+        reading = "r" in mode or not writing
+        assert reading or writing
+        binary = "b" in mode
+        rawmode = ""
+        if reading:
+            rawmode += "r"
+        if writing:
+            rawmode += "w"
+        raw = socket.SocketIO(self, rawmode)  # type: ignore[arg-type]
+        self._io_refs += 1
+        if buffering is None:
+            buffering = -1
+        if buffering < 0:
+            buffering = io.DEFAULT_BUFFER_SIZE
+        if buffering == 0:
+            if not binary:
+                raise ValueError("unbuffered streams must be binary")
+            return raw
+        if reading and writing:
+            buffer = io.BufferedRWPair(raw, raw, buffering)
+        elif reading:
+            buffer = io.BufferedReader(raw, buffering)
+        else:
+            buffer = io.BufferedWriter(raw, buffering)
+        if binary:
+            return buffer
+        text = io.TextIOWrapper(buffer, encoding, errors, newline)
+        text.mode = mode  # type: ignore[misc]
+        return text
+
+    # -- socket surface used by socketserver and by the handler -------------
+    def fileno(self) -> int:
+        return self._sock.fileno()
+
+    def setblocking(self, flag: bool) -> None:
+        self._sock.setblocking(flag)
+
+    def settimeout(self, value: Optional[float]) -> None:
+        # Only the raw socket is changed. The next I/O still arms
+        # min(read_timeout, remaining), so this cannot lift the deadline.
+        self._sock.settimeout(value)
+
+    def gettimeout(self) -> Optional[float]:
+        return self._sock.gettimeout()
+
+    def shutdown(self, how: int) -> None:
+        self._sock.shutdown(how)
+
+    def close(self) -> None:
+        self._closed = True
+        if self._io_refs <= 0:
+            self._real_close()
+
+    def _real_close(self) -> None:
+        self._sock.close()
+
+    def _decref_socketios(self) -> None:
+        if self._io_refs > 0:
+            self._io_refs -= 1
+        if self._closed:
+            self._real_close()
+
+    def getpeername(self) -> Any:
+        return self._sock.getpeername()
+
+    def getsockname(self) -> Any:
+        return self._sock.getsockname()
+
+    def setsockopt(self, *args: Any) -> None:
+        self._sock.setsockopt(*args)
+
+    def getsockopt(self, *args: Any) -> Any:
+        return self._sock.getsockopt(*args)
+
+    def __getattr__(self, name: str) -> Any:
+        # Everything else (family, type, proto, ...) comes from the raw socket.
+        # Guard against recursion during unpickling / before __init__ finished.
+        if name in ("_sock", "_deadline", "_read_timeout", "_io_refs", "_closed"):
+            raise AttributeError(name)
+        return getattr(self._sock, name)
+
+
 class _ThreadingA2AServer(ThreadingHTTPServer):
-    """``ThreadingHTTPServer`` with a listen backlog, a read timeout, and a thread cap.
+    """``ThreadingHTTPServer`` with a listen backlog, two timeouts, and a thread cap.
 
     ``socketserver`` defaults to a backlog of 5, so a burst of concurrent
     peers can see connection resets before a request thread even starts; the
     backlog here is ``LISTEN_BACKLOG`` (128). The backlog is the kernel accept
     queue, not a cap on running handler threads.
 
-    Two further knobs are enforced, not merely stored:
+    Three further knobs are enforced, not merely stored:
 
-    * ``read_timeout`` (seconds, ``DEFAULT_READ_TIMEOUT`` = 15.0) is applied to
-      every accepted client socket, so reading the request headers and body is
-      bounded. A client that sends too slowly is cut off: the handler sees a
-      socket timeout, closes the connection, and neither logs nor echoes the
-      request bytes.
+    * ``read_timeout`` (seconds, ``DEFAULT_READ_TIMEOUT`` = 15.0) is the *idle*
+      limit between two successful reads on an accepted client socket, so
+      reading the request headers and body is bounded. A client that stalls is
+      cut off: the handler sees a socket timeout, closes the connection, and
+      neither logs nor echoes the request bytes.
+    * ``request_timeout`` (seconds, ``DEFAULT_REQUEST_TIMEOUT`` = 15.0) is a
+      wall-clock deadline that starts when the connection is accepted and
+      covers request header read, body read, and the reply write. It is
+      enforced by the ``_DeadlineSocket`` wrapper returned from
+      ``get_request``: every read and write re-checks the deadline, so a client
+      that keeps trickling bytes (and therefore keeps resetting the idle timer)
+      is still cut off when the deadline expires, with the same handling as an
+      idle timeout.
     * ``max_threads`` (``DEFAULT_MAX_THREADS`` = 32) caps the number of handler
       threads running at once, via a ``BoundedSemaphore``. When the cap is
       reached, an arriving connection is *dropped*: the client socket is closed
@@ -385,7 +558,7 @@ class _ThreadingA2AServer(ThreadingHTTPServer):
       a free slot, so a full server refuses new work instead of queueing it.
 
     ``daemon_threads`` stays on. ``DEFAULT_TIMEOUT`` is the *client* knob of
-    ``send_message`` and is unrelated to ``read_timeout``.
+    ``send_message`` and is independent of both server timeouts.
     """
 
     daemon_threads = True
@@ -397,19 +570,25 @@ class _ThreadingA2AServer(ThreadingHTTPServer):
         handler_class: type,
         *,
         read_timeout: float = DEFAULT_READ_TIMEOUT,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
         max_threads: int = DEFAULT_MAX_THREADS,
     ) -> None:
         _check_read_timeout(read_timeout)
+        _check_request_timeout(request_timeout)
         _check_max_threads(max_threads)
         self.read_timeout = float(read_timeout)
+        self.request_timeout = float(request_timeout)
         self.max_threads = max_threads
         self._thread_slots = threading.BoundedSemaphore(max_threads)
         super().__init__(server_address, handler_class)
 
     def get_request(self) -> Tuple[Any, Any]:
         sock, addr = super().get_request()
-        sock.settimeout(self.read_timeout)
-        return sock, addr
+        # The wall-clock deadline starts here, at accept. A one-shot
+        # sock.settimeout(request_timeout) is not enough: a trickling client
+        # would reset it on every successful read.
+        deadline = time.monotonic() + self.request_timeout
+        return _DeadlineSocket(sock, deadline, self.read_timeout), addr
 
     def process_request(self, request: Any, client_address: Any) -> None:
         if not self._thread_slots.acquire(blocking=False):
@@ -435,12 +614,22 @@ class _ThreadingA2AServer(ThreadingHTTPServer):
             self._thread_slots.release()
 
 
+def _check_positive_number(name: str, value: Any) -> None:
+    """Raise ``ValueError`` unless ``value`` is a number > 0 (bools and NaN rejected)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number > 0")
+    if not value > 0:  # also rejects NaN
+        raise ValueError(f"{name} must be > 0")
+
+
 def _check_read_timeout(read_timeout: float) -> None:
     """Raise ``ValueError`` unless ``read_timeout`` is a number > 0."""
-    if isinstance(read_timeout, bool) or not isinstance(read_timeout, (int, float)):
-        raise ValueError("read_timeout must be a number > 0")
-    if not read_timeout > 0:  # also rejects NaN
-        raise ValueError("read_timeout must be > 0")
+    _check_positive_number("read_timeout", read_timeout)
+
+
+def _check_request_timeout(request_timeout: float) -> None:
+    """Raise ``ValueError`` unless ``request_timeout`` is a number > 0."""
+    _check_positive_number("request_timeout", request_timeout)
 
 
 def _check_max_threads(max_threads: int) -> None:
@@ -459,6 +648,7 @@ def make_server(
     sign_key: Optional[str] = None,
     replay_window: Optional[float] = None,
     read_timeout: float = DEFAULT_READ_TIMEOUT,
+    request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a threaded server; ``port=0`` picks a free port.
@@ -467,20 +657,26 @@ def make_server(
     stop it with ``server.shutdown()`` and ``server.server_close()``. The
     listen backlog is ``LISTEN_BACKLOG`` (128) rather than socketserver's 5.
 
-    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) bounds reading
-    the request headers and body on an accepted connection; a slower client is
-    cut off. ``max_threads`` (default ``DEFAULT_MAX_THREADS`` = 32) caps the
-    handler threads running at once, and a connection that arrives when every
-    slot is busy is dropped (socket closed, no extra thread). Both are
-    keyword-only and validated: ``read_timeout`` must be > 0 and ``max_threads``
-    must be an int >= 1, otherwise ``ValueError``. ``DEFAULT_TIMEOUT`` (30.0 s)
-    is the *client* timeout of ``send_message`` and is a different knob.
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) is the idle
+    limit between two successful reads on an accepted connection: a client
+    that goes quiet while sending the request headers or body is cut off.
+    ``request_timeout`` (default ``DEFAULT_REQUEST_TIMEOUT`` = 15.0 s) is a
+    wall-clock deadline that starts at accept and covers the whole request:
+    header read, body read, and the reply write. A client that keeps sending
+    bytes slowly is still cut off when that deadline expires. ``max_threads``
+    (default ``DEFAULT_MAX_THREADS`` = 32) caps the handler threads running at
+    once, and a connection that arrives when every slot is busy is dropped
+    (socket closed, no extra thread). All three are keyword-only and
+    validated: the two timeouts must be numbers > 0 and ``max_threads`` must
+    be an int >= 1, otherwise ``ValueError``. ``DEFAULT_TIMEOUT`` (30.0 s) is
+    the *client* timeout of ``send_message`` and is a different knob.
     """
     handler = make_handler(on_message, sign_key=sign_key, replay_window=replay_window)
     return _ThreadingA2AServer(
         (host, port),
         handler,
         read_timeout=read_timeout,
+        request_timeout=request_timeout,
         max_threads=max_threads,
     )
 
@@ -493,13 +689,16 @@ def serve(
     sign_key: Optional[str] = None,
     replay_window: Optional[float] = None,
     read_timeout: float = DEFAULT_READ_TIMEOUT,
+    request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
 ) -> None:
     """Serve ``POST /a2a/message`` until interrupted (blocks).
 
-    ``read_timeout`` and ``max_threads`` are forwarded to ``make_server`` and
-    mean the same there: a server read timeout (default 15.0 s) on accepted
-    connections and a cap on running handler threads (default 32) with
+    ``read_timeout``, ``request_timeout``, and ``max_threads`` are forwarded to
+    ``make_server`` and mean the same there: an idle read timeout on accepted
+    connections (default 15.0 s), a wall-clock deadline per request starting at
+    accept and covering header read, body read, and the reply write (default
+    15.0 s), and a cap on running handler threads (default 32) with
     drop-when-full behaviour.
     """
     server = make_server(
@@ -509,6 +708,7 @@ def serve(
         sign_key=sign_key,
         replay_window=replay_window,
         read_timeout=read_timeout,
+        request_timeout=request_timeout,
         max_threads=max_threads,
     )
     try:
@@ -523,6 +723,7 @@ __all__ = [
     "A2ARequestHandler",
     "DEFAULT_MAX_THREADS",
     "DEFAULT_READ_TIMEOUT",
+    "DEFAULT_REQUEST_TIMEOUT",
     "DEFAULT_TIMEOUT",
     "ENDPOINT",
     "INTERNAL_ERROR_REASON",
