@@ -6,9 +6,9 @@
 # operator owns the edge.
 #
 # Usage:
-#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.6 (once released)
-#   sudo ./install-relay.sh 0.4.6           # pin a version from PyPI
-#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.6-py3-none-any.whl
+#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.7 (once released)
+#   sudo ./install-relay.sh 0.4.7           # pin a version from PyPI
+#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.7-py3-none-any.whl
 #
 # It creates the a2a-relay system user, the virtualenv under /opt/a2a-relay,
 # /var/lib/a2a-relay/quarantine and /etc/a2a-relay, installs the systemd unit,
@@ -29,14 +29,14 @@ CONF_DIR="/etc/a2a-relay"
 ENV_FILE="${CONF_DIR}/env"
 KEYS_FILE="${CONF_DIR}/writer-keys.json"
 UNIT_NAME="a2a-relay.service"
-DEFAULT_SPEC="ai-oriented-a2a==0.4.6"
+DEFAULT_SPEC="ai-oriented-a2a==0.4.7"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
     cat <<'USAGE'
 Usage: install-relay.sh [ai-oriented-a2a==<version> | <version> | <wheel path>]
 
-With no argument the script installs ai-oriented-a2a==0.4.6 (the version that
+With no argument the script installs ai-oriented-a2a==0.4.7 (the version that
 ships the relay; adjust if your release differs). A bare version installs that
 version from PyPI; a path installs that local wheel or sdist.
 
