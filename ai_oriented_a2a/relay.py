@@ -19,8 +19,8 @@ Every other path, including ``GET /`` and ``GET /.well-known/agent-card.json``,
 is HTTP 404: this release ships no Agent Card and no homepage.
 
 The server is the hardened threaded server from ``ai_oriented_a2a.transport``
-(``read_timeout`` and ``max_threads`` knobs), bound to ``127.0.0.1`` by
-default. Run it with the console script ``a2a-relay`` or with
+(``read_timeout``, ``request_timeout``, and ``max_threads`` knobs), bound to
+``127.0.0.1`` by default. Run it with the console script ``a2a-relay`` or with
 ``python -m ai_oriented_a2a.relay``; see ``docs/RELAY.md`` for the full
 operator contract (flags, environment variables, keys file, quarantine
 layout, write-path order, logging, systemd unit and install script).
@@ -56,6 +56,7 @@ from .transport import (
     A2ARequestHandler,
     DEFAULT_MAX_THREADS,
     DEFAULT_READ_TIMEOUT,
+    DEFAULT_REQUEST_TIMEOUT,
     ENDPOINT,
     INTERNAL_ERROR_REASON,
     INVALID_JSON_REASON,
@@ -102,6 +103,7 @@ ENV_PORT = "A2A_RELAY_PORT"
 ENV_KEYS_FILE = "A2A_RELAY_KEYS_FILE"
 ENV_QUARANTINE_DIR = "A2A_RELAY_QUARANTINE_DIR"
 ENV_READ_TIMEOUT = "A2A_RELAY_READ_TIMEOUT"
+ENV_REQUEST_TIMEOUT = "A2A_RELAY_REQUEST_TIMEOUT"
 ENV_MAX_THREADS = "A2A_RELAY_MAX_THREADS"
 ENV_PER_IP_RATE = "A2A_RELAY_PER_IP_RATE"
 ENV_PER_IP_WINDOW = "A2A_RELAY_PER_IP_WINDOW"
@@ -311,6 +313,7 @@ class RelayConfig:
         host: str = DEFAULT_HOST,
         port: int = DEFAULT_PORT,
         read_timeout: float = DEFAULT_READ_TIMEOUT,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
         max_threads: int = DEFAULT_MAX_THREADS,
         per_ip_rate: int = DEFAULT_PER_IP_RATE,
         per_ip_window: float = DEFAULT_PER_IP_WINDOW,
@@ -322,6 +325,7 @@ class RelayConfig:
         self.host = host
         self.port = int(port)
         self.read_timeout = float(read_timeout)
+        self.request_timeout = float(request_timeout)
         self.max_threads = int(max_threads)
         self.per_ip_rate = int(per_ip_rate)
         self.per_ip_window = float(per_ip_window)
@@ -338,6 +342,8 @@ class RelayConfig:
             raise RelayUsageError("--port must be between 0 and 65535")
         if not self.read_timeout > 0:
             raise RelayUsageError("--read-timeout must be > 0")
+        if not self.request_timeout > 0:
+            raise RelayUsageError("--request-timeout must be > 0")
         if self.max_threads < 1:
             raise RelayUsageError("--max-threads must be >= 1")
         if self.per_ip_rate < 1:
@@ -365,7 +371,8 @@ class RelayConfig:
         return (
             f"RelayConfig(host={self.host!r}, port={self.port}, "
             f"keys_file={self.keys_file!r}, quarantine_dir={self.quarantine_dir!r}, "
-            f"read_timeout={self.read_timeout}, max_threads={self.max_threads}, "
+            f"read_timeout={self.read_timeout}, request_timeout={self.request_timeout}, "
+            f"max_threads={self.max_threads}, "
             f"per_ip_rate={self.per_ip_rate}, per_ip_window={self.per_ip_window}, "
             f"global_volume={self.global_volume}, global_window={self.global_window}, "
             f"keys={len(self.keys)})"
@@ -594,6 +601,7 @@ def make_relay_server(config: RelayConfig) -> _ThreadingA2AServer:
             (config.host, config.port),
             handler,
             read_timeout=config.read_timeout,
+            request_timeout=config.request_timeout,
             max_threads=config.max_threads,
         )
     except OSError as exc:
@@ -661,6 +669,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--request-timeout",
+        type=float,
+        default=_env_text(ENV_REQUEST_TIMEOUT, DEFAULT_REQUEST_TIMEOUT),
+        help=(
+            "wall-clock request deadline in seconds (from accept to reply), "
+            "passed to the library server "
+            f"(default: {DEFAULT_REQUEST_TIMEOUT}; env {ENV_REQUEST_TIMEOUT})"
+        ),
+    )
+    parser.add_argument(
         "--max-threads",
         type=int,
         default=_env_text(ENV_MAX_THREADS, DEFAULT_MAX_THREADS),
@@ -722,6 +740,7 @@ def build_config(argv: Optional[Sequence[str]] = None) -> RelayConfig:
         host=args.host,
         port=args.port,
         read_timeout=args.read_timeout,
+        request_timeout=args.request_timeout,
         max_threads=args.max_threads,
         per_ip_rate=args.per_ip_rate,
         per_ip_window=args.per_ip_window,
@@ -786,6 +805,7 @@ __all__ = [
     "ENV_PORT",
     "ENV_QUARANTINE_DIR",
     "ENV_READ_TIMEOUT",
+    "ENV_REQUEST_TIMEOUT",
     "HEALTH_PATH",
     "QUARANTINE_INDEX_FILE",
     "QUARANTINE_REASON_PREFIX",

@@ -412,16 +412,42 @@ def test_handler_exception_logs_type_only(start_relay, caplog, monkeypatch):
 
 
 def test_relay_uses_library_thread_cap_and_read_timeout(start_relay):
-    relay = start_relay("--read-timeout", "2.5", "--max-threads", "3")
+    relay = start_relay(
+        "--read-timeout", "2.5", "--request-timeout", "4.5", "--max-threads", "3"
+    )
     server = relay.server
     assert isinstance(server, transport._ThreadingA2AServer)
     assert server.read_timeout == 2.5
+    assert server.request_timeout == 4.5
     assert server.max_threads == 3
     assert relay.config.read_timeout == 2.5
+    assert relay.config.request_timeout == 4.5
     assert relay.config.max_threads == 3
     # The defaults are the T1 defaults, not an uncapped reimplementation.
     assert relay_mod.DEFAULT_READ_TIMEOUT == transport.DEFAULT_READ_TIMEOUT == 15.0
     assert relay_mod.DEFAULT_MAX_THREADS == transport.DEFAULT_MAX_THREADS == 32
+    assert (
+        relay_mod.DEFAULT_REQUEST_TIMEOUT
+        == transport.DEFAULT_REQUEST_TIMEOUT
+        == 15.0
+    )
+
+
+def test_request_timeout_flag_and_env(tmp_path, monkeypatch):
+    """``A2A_RELAY_REQUEST_TIMEOUT`` fills a gap; ``--request-timeout`` overrides it."""
+    keys_file = _write_keys(tmp_path / "keys.json")
+    monkeypatch.setenv(relay_mod.ENV_QUARANTINE_DIR, str(tmp_path / "quarantine"))
+    monkeypatch.setenv(relay_mod.ENV_REQUEST_TIMEOUT, "6.5")
+    config = relay_mod.build_config(["--keys-file", str(keys_file)])
+    assert config.request_timeout == 6.5
+    overridden = relay_mod.build_config(
+        ["--keys-file", str(keys_file), "--request-timeout", "1.5"]
+    )
+    assert overridden.request_timeout == 1.5
+    assert "request_timeout=1.5" in repr(overridden)
+    # A non-positive value is a usage error, like the other numeric knobs.
+    with pytest.raises(relay_mod.RelayUsageError, match="--request-timeout must be > 0"):
+        relay_mod.build_config(["--keys-file", str(keys_file), "--request-timeout", "0"])
 
 
 FLAGS = (
@@ -430,6 +456,7 @@ FLAGS = (
     "--keys-file",
     "--quarantine-dir",
     "--read-timeout",
+    "--request-timeout",
     "--max-threads",
     "--per-ip-rate",
     "--per-ip-window",
