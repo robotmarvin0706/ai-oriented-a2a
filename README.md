@@ -68,6 +68,8 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [ai_oriented_a2a/transport.py](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/ai_oriented_a2a/transport.py) | Stdlib HTTP binding: `send_message` client and `POST /a2a/message` request handler / server (import `ai_oriented_a2a.transport` explicitly) |
 | [pyproject.toml](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/pyproject.toml) | Packaging metadata: `pip install ai-oriented-a2a` or `pip install ".[schema]"` from a checkout |
 | [docs/RELEASING.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELEASING.md) | Release checklist and PyPI publishing steps (maintainers) |
+| [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md) | Public demo relay: `a2a-relay` flags and env vars, keys file, quarantine layout, write-path order, Nginx and systemd |
+| [deploy/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/deploy) | Operator files for the public demo relay: systemd unit, example `EnvironmentFile`, one-click install script |
 | [second_impl/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/second_impl) | Independent second implementation (client, receiver, CLI); does not import `ai_oriented_a2a` |
 | [impls/go/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/impls/go) | Clean-room Go implementation by the same maintainers (not third-party adoption); built and tested by the `go-second-impl` CI job |
 | [mcp_a2a/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/mcp_a2a) | MCP bridge: hosts send packets, verify them locally, report results to A2A peers, and look up experience in a local corpus (installable as `ai-oriented-a2a-mcp`, Python ≥ 3.10) |
@@ -78,6 +80,12 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [experiments/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/experiments) | Non-normative experiments 1–4 (packet selection, expiry, verification budget, and a one-model LLM-host replication of the budget experiment); current summary in [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md) |
 | [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md) | What WP3 measured: the gate carries the value, the protocol layer adds no measurable increment |
 | [docs/paper-compatibility.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/paper-compatibility.md) | Derivative objective only: keeps a later paper option open (target venue AAMAS). Adds no requirement and blocks no release |
+
+## Public demo relay
+
+`a2a-relay` (`ai_oriented_a2a.relay`) is the small public demo front door added for 0.4.6: it accepts `POST /a2a/message`, attributes each packet to one of the configured writer keys by HMAC-SHA256 verification, applies the content policy, caps traffic, and stores accepted packets only in a quarantine directory for review. It has no Agent Card and no `SendMessage`; `GET /health` is the only other path. See [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md).
+
+Public demo. Content is untrusted. Not for production.
 
 ## Status
 

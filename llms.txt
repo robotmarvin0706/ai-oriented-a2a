@@ -41,6 +41,7 @@ def on_message(msg):
 - [examples/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/examples): messages and a dual-endpoint demo.
 - [docs/COMPLIANCE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/COMPLIANCE.md): what an implementation must pass, and how to run the conformance suite against yours.
 - [docs/TRANSPORT.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/TRANSPORT.md): HTTP binding, status codes, reserved reason prefixes.
+- [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md): public demo relay (`a2a-relay`): flags and env vars, writer keys file, quarantine layout, write-path order, 413/429/200 behaviour, systemd unit and install script. Public demo. Content is untrusted. Not for production.
 - [docs/MAPPING_A2A_MCP.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md): non-normative mapping of v0.4 messages onto A2A (v1.0) and MCP concepts.
 - [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md): current non-normative summary of experiments 1–4.
 - [experiments/llm_host/LLM_HOST_RESULTS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/experiments/llm_host/LLM_HOST_RESULTS.md): generated report of experiment 4, with traces in `datasets/llm_host/` (CC0).
