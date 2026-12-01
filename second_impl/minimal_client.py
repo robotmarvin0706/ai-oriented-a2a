@@ -14,22 +14,29 @@ Does not import ``ai_oriented_a2a`` or ``examples/``.
 1 rejected by the peer, 3 the peer's reply violates the protocol,
 4 transport failure, 5 the local message is invalid. Usage errors exit 2.
 
-The receiver bounds each accepted connection with a server read timeout
-(``DEFAULT_READ_TIMEOUT`` = 15.0 seconds, headers plus body) and caps the
-handler threads running at once (``DEFAULT_MAX_THREADS`` = 32); a connection
-that arrives when all handler threads are busy is dropped. Both are
-keyword-only arguments of ``make_server``, forwarded by ``start_in_thread``.
-The ``send`` timeout (``core.CLIENT_TIMEOUT_SECONDS`` = 30 seconds) is a
-separate, client-side knob. The CLI uses the defaults.
+The receiver bounds each accepted connection with two timeouts and caps the
+handler threads running at once. ``read_timeout`` (``DEFAULT_READ_TIMEOUT`` =
+15.0 seconds) is the idle limit between two successful reads, so a client that
+stalls while sending headers or body is cut off. ``request_timeout``
+(``DEFAULT_REQUEST_TIMEOUT`` = 15.0 seconds) is a wall-clock deadline that
+starts at accept and covers header read, body read, and the reply write, so a
+client that keeps trickling bytes is still cut off when it expires.
+``max_threads`` (``DEFAULT_MAX_THREADS`` = 32) caps the handler threads; a
+connection that arrives when all handler threads are busy is dropped. All three
+are keyword-only arguments of ``make_server``, forwarded by
+``start_in_thread``. The ``send`` timeout (``core.CLIENT_TIMEOUT_SECONDS`` = 30
+seconds) is a separate, client-side knob. The CLI uses the defaults.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import socket
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,7 +52,8 @@ else:  # run as a script: python second_impl/minimal_client.py
 ENDPOINT = "/a2a/message"
 
 # Server-side limits of this receiver (not the client timeout of ``send``).
-DEFAULT_READ_TIMEOUT = 15.0  # seconds to read the request headers and body on an accepted connection
+DEFAULT_READ_TIMEOUT = 15.0  # idle read timeout between successful reads on an accepted connection
+DEFAULT_REQUEST_TIMEOUT = 15.0  # wall-clock deadline per request, from accept to reply
 DEFAULT_MAX_THREADS = 32  # max concurrent handler threads; extra connections are dropped
 
 # On Python 3.8 ``socket.timeout`` is not a ``TimeoutError``; catch both.
@@ -164,15 +172,171 @@ def send(
 # ---------------------------------------------------------------------------
 
 
+class _DeadlineSocket:
+    """Socket wrapper that enforces a wall-clock deadline on every I/O call.
+
+    ``BaseHTTPRequestHandler`` reads the request headers through ``rfile``,
+    which it builds with ``makefile``. ``makefile`` here builds
+    ``io.SocketIO`` on *this* wrapper (as ``socket.socket.makefile`` does in the
+    standard library), so every read and write of ``rfile`` / ``wfile`` passes
+    through ``recv`` / ``recv_into`` / ``send`` below.
+
+    Before each I/O call the deadline is checked: when it has passed,
+    ``socket.timeout`` is raised and the caller's timeout handling closes the
+    connection without logging or echoing request bytes. Otherwise the raw
+    socket timeout is set to ``min(read_timeout, time left)``, so the idle limit
+    still applies and a trickling peer cannot extend the deadline.
+    """
+
+    def __init__(self, sock: Any, deadline: float, read_timeout: float) -> None:
+        self._sock = sock
+        self._deadline = deadline
+        self._read_timeout = read_timeout
+        self._io_refs = 0  # open makefile() streams, as in socket.socket
+        self._closed = False
+
+    # -- deadline arming ---------------------------------------------------
+    def _arm(self) -> None:
+        """Set the raw socket timeout for one I/O call or raise ``socket.timeout``."""
+        remaining = self._deadline - time.monotonic()
+        if remaining <= 0:
+            raise socket.timeout("A2A request deadline expired")
+        self._sock.settimeout(min(self._read_timeout, remaining))
+
+    # -- I/O methods used by ``io.SocketIO`` and by the handler -------------
+    def recv(self, bufsize: int, flags: int = 0) -> bytes:
+        self._arm()
+        return self._sock.recv(bufsize, flags)
+
+    def recv_into(self, buffer: Any, nbytes: int = 0, flags: int = 0) -> int:
+        self._arm()
+        return self._sock.recv_into(buffer, nbytes, flags)
+
+    def send(self, data: Any, flags: int = 0) -> int:
+        self._arm()
+        return self._sock.send(data, flags)
+
+    def sendall(self, data: Any, flags: int = 0) -> None:
+        # Re-arm before every chunk: the raw socket's sendall would arm the
+        # timeout once and never re-check the deadline mid-write.
+        view = memoryview(data)
+        sent = 0
+        while sent < len(view):
+            self._arm()
+            chunk = self._sock.send(view[sent:], flags)
+            if chunk <= 0:
+                raise OSError("socket connection broken")
+            sent += chunk
+
+    def makefile(
+        self,
+        mode: str = "r",
+        buffering: Optional[int] = None,
+        *,
+        encoding: Optional[str] = None,
+        errors: Optional[str] = None,
+        newline: Optional[str] = None,
+    ) -> Any:
+        """Mirror ``socket.socket.makefile``, with ``SocketIO`` on this wrapper."""
+        if not set(mode) <= {"r", "w", "b"}:
+            raise ValueError("invalid mode %r (only r, w, b allowed)" % (mode,))
+        writing = "w" in mode
+        reading = "r" in mode or not writing
+        assert reading or writing
+        binary = "b" in mode
+        rawmode = ""
+        if reading:
+            rawmode += "r"
+        if writing:
+            rawmode += "w"
+        raw = socket.SocketIO(self, rawmode)  # type: ignore[arg-type]
+        self._io_refs += 1
+        if buffering is None:
+            buffering = -1
+        if buffering < 0:
+            buffering = io.DEFAULT_BUFFER_SIZE
+        if buffering == 0:
+            if not binary:
+                raise ValueError("unbuffered streams must be binary")
+            return raw
+        if reading and writing:
+            buffer = io.BufferedRWPair(raw, raw, buffering)
+        elif reading:
+            buffer = io.BufferedReader(raw, buffering)
+        else:
+            buffer = io.BufferedWriter(raw, buffering)
+        if binary:
+            return buffer
+        text = io.TextIOWrapper(buffer, encoding, errors, newline)
+        text.mode = mode  # type: ignore[misc]
+        return text
+
+    # -- socket surface used by socketserver and by the handler -------------
+    def fileno(self) -> int:
+        return self._sock.fileno()
+
+    def setblocking(self, flag: bool) -> None:
+        self._sock.setblocking(flag)
+
+    def settimeout(self, value: Optional[float]) -> None:
+        # Only the raw socket changes; the next I/O still arms
+        # min(read_timeout, remaining), so this cannot lift the deadline.
+        self._sock.settimeout(value)
+
+    def gettimeout(self) -> Optional[float]:
+        return self._sock.gettimeout()
+
+    def shutdown(self, how: int) -> None:
+        self._sock.shutdown(how)
+
+    def close(self) -> None:
+        self._closed = True
+        if self._io_refs <= 0:
+            self._real_close()
+
+    def _real_close(self) -> None:
+        self._sock.close()
+
+    def _decref_socketios(self) -> None:
+        if self._io_refs > 0:
+            self._io_refs -= 1
+        if self._closed:
+            self._real_close()
+
+    def getpeername(self) -> Any:
+        return self._sock.getpeername()
+
+    def getsockname(self) -> Any:
+        return self._sock.getsockname()
+
+    def setsockopt(self, *args: Any) -> None:
+        self._sock.setsockopt(*args)
+
+    def getsockopt(self, *args: Any) -> Any:
+        return self._sock.getsockopt(*args)
+
+    def __getattr__(self, name: str) -> Any:
+        # Everything else comes from the raw socket. Guard against recursion
+        # during unpickling or before __init__ finished.
+        if name in ("_sock", "_deadline", "_read_timeout", "_io_refs", "_closed"):
+            raise AttributeError(name)
+        return getattr(self._sock, name)
+
+
 class _Server(ThreadingHTTPServer):
-    """Threaded receiver with a read timeout and a cap on handler threads.
+    """Threaded receiver with two timeouts and a cap on handler threads.
 
     ``request_queue_size`` is the listen backlog (socketserver's default of 5
     resets bursts of concurrent peers); it is not the thread cap.
 
-    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) is set on every
-    accepted client socket, so reading the request headers and body is bounded
-    and a slower client is cut off. ``max_threads`` (default
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) is the idle
+    limit between two successful reads on an accepted client socket, so a
+    client that stalls while sending the request headers or body is cut off.
+    ``request_timeout`` (default ``DEFAULT_REQUEST_TIMEOUT`` = 15.0 s) is a
+    wall-clock deadline that starts at accept and covers header read, body
+    read, and the reply write; it is enforced by the ``_DeadlineSocket``
+    wrapper returned from ``get_request``, so a client that keeps trickling
+    bytes is still cut off when the deadline expires. ``max_threads`` (default
     ``DEFAULT_MAX_THREADS`` = 32) caps the handler threads running at once; a
     connection that arrives when every slot is busy is dropped, that is the
     client socket is closed and no thread is started for it, so the accept loop
@@ -188,19 +352,23 @@ class _Server(ThreadingHTTPServer):
         handler_class: type,
         *,
         read_timeout: float = DEFAULT_READ_TIMEOUT,
+        request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
         max_threads: int = DEFAULT_MAX_THREADS,
     ) -> None:
         _check_read_timeout(read_timeout)
+        _check_request_timeout(request_timeout)
         _check_max_threads(max_threads)
         self.read_timeout = float(read_timeout)
+        self.request_timeout = float(request_timeout)
         self.max_threads = max_threads
         self._thread_slots = threading.BoundedSemaphore(max_threads)
         super().__init__(server_address, handler_class)
 
     def get_request(self) -> Tuple[Any, Any]:
         sock, addr = super().get_request()
-        sock.settimeout(self.read_timeout)
-        return sock, addr
+        # The wall-clock deadline starts here, at accept.
+        deadline = time.monotonic() + self.request_timeout
+        return _DeadlineSocket(sock, deadline, self.read_timeout), addr
 
     def process_request(self, request: Any, client_address: Any) -> None:
         if not self._thread_slots.acquire(blocking=False):
@@ -221,12 +389,22 @@ class _Server(ThreadingHTTPServer):
             self._thread_slots.release()
 
 
+def _check_positive_number(name: str, value: Any) -> None:
+    """Raise ``ValueError`` unless ``value`` is a number > 0 (bools and NaN rejected)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a number > 0")
+    if not value > 0:  # also rejects NaN
+        raise ValueError(f"{name} must be > 0")
+
+
 def _check_read_timeout(read_timeout: float) -> None:
     """Raise ``ValueError`` unless ``read_timeout`` is a number > 0."""
-    if isinstance(read_timeout, bool) or not isinstance(read_timeout, (int, float)):
-        raise ValueError("read_timeout must be a number > 0")
-    if not read_timeout > 0:  # also rejects NaN
-        raise ValueError("read_timeout must be > 0")
+    _check_positive_number("read_timeout", read_timeout)
+
+
+def _check_request_timeout(request_timeout: float) -> None:
+    """Raise ``ValueError`` unless ``request_timeout`` is a number > 0."""
+    _check_positive_number("request_timeout", request_timeout)
 
 
 def _check_max_threads(max_threads: int) -> None:
@@ -262,6 +440,7 @@ def make_server(
     round_cap: int = core.DEFAULT_ROUND_CAP,
     peer_rate_limit: Optional[int] = None,
     read_timeout: float = DEFAULT_READ_TIMEOUT,
+    request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a receiver for POST /a2a/message.
@@ -277,14 +456,18 @@ def make_server(
     ``negotiation_id``; ``peer_rate_limit`` (negotiation messages per minute
     per client address) is off when None.
 
-    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) bounds reading
-    the request headers and body on an accepted connection; a slower client is
-    cut off and the connection closed. ``max_threads`` (default
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) is the idle
+    limit between two successful reads on an accepted connection: a client that
+    stalls while sending the request headers or body is cut off and the
+    connection closed. ``request_timeout`` (default ``DEFAULT_REQUEST_TIMEOUT``
+    = 15.0 s) is a wall-clock deadline that starts at accept and covers header
+    read, body read, and the reply write, so a client that keeps sending bytes
+    slowly is still cut off when it expires. ``max_threads`` (default
     ``DEFAULT_MAX_THREADS`` = 32) caps the handler threads running at once; a
     connection that arrives when every slot is busy is dropped (socket closed,
-    no extra thread, the accept loop keeps going). ``read_timeout`` must be
-    > 0 and ``max_threads`` an int >= 1, otherwise ``ValueError``. The
-    listen backlog (128) is the accept queue, not the thread cap.
+    no extra thread, the accept loop keeps going). Both timeouts must be > 0
+    and ``max_threads`` an int >= 1, otherwise ``ValueError``. The listen
+    backlog (128) is the accept queue, not the thread cap.
     """
     replay = core.ReplayWindow(replay_window) if replay_window is not None else None
     cores = list(core_constraints or [])
@@ -368,7 +551,13 @@ def make_server(
                 # gets no reply and the connection is closed.
                 self.close_connection = True
 
-    server = _Server((host, port), Handler, read_timeout=read_timeout, max_threads=max_threads)
+    server = _Server(
+        (host, port),
+        Handler,
+        read_timeout=read_timeout,
+        request_timeout=request_timeout,
+        max_threads=max_threads,
+    )
     server.received = received  # type: ignore[attr-defined]
     return server
 
