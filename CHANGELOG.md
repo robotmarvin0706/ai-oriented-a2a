@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-01
+
+Release built from tag `v0.4.7`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch: it adds a wall-clock `request_timeout` (default 15 seconds) beside the existing idle `read_timeout`, and the relay flags `--request-timeout` / `A2A_RELAY_REQUEST_TIMEOUT`.
+
 ### Added
 
 - A wall-clock `request_timeout` server knob (default `DEFAULT_REQUEST_TIMEOUT` = 15.0 seconds), next to the existing idle `read_timeout` (still 15.0 seconds). It bounds the **total** request duration: the deadline starts when the connection is accepted and covers the request header read, the body read, and the reply write, so a client that keeps trickling bytes (and so keeps resetting the idle timer) is cut off when the deadline expires, with the same close-without-echo handling as an idle timeout. Keyword-only `request_timeout` is accepted by `ai_oriented_a2a.transport.make_server` / `serve` and by the `second_impl` receiver (`minimal_client.make_server`, forwarded by `start_in_thread`), validated like `read_timeout` (`ValueError` unless a number > 0). The relay forwards it as `--request-timeout` / `A2A_RELAY_REQUEST_TIMEOUT` (default 15). The wire protocol is unchanged (v0.4), the client `DEFAULT_TIMEOUT` (30 seconds) is not touched, and the `minimal_client.py serve` CLI is unchanged and uses the defaults.
@@ -293,7 +297,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.3...v0.4.4
