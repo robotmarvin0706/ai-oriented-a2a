@@ -24,6 +24,18 @@ Request bodies are capped at ``MAX_BODY_BYTES``. A missing, invalid, or
 too-large ``Content-Length`` gets HTTP 413 and a rejected Absorption Result
 whose reason starts with ``payload_too_large:``; the body is not read.
 
+The server has two knobs of its own, both on by default: ``read_timeout``
+(``DEFAULT_READ_TIMEOUT`` = 15.0 seconds, applied to the accepted socket so
+reading the request headers and body is bounded; a client that is slower is
+cut off) and ``max_threads`` (``DEFAULT_MAX_THREADS`` = 32, a cap on handler
+threads actually running). ``DEFAULT_TIMEOUT`` (30.0 seconds) is a different
+knob: it is the *client* timeout of ``send_message``. Both server knobs are
+keyword-only arguments of ``make_server`` and ``serve``. When
+``max_threads`` handler threads are already running, an arriving connection
+is dropped: its socket is closed and no thread is started for it (the accept
+loop does not wait for a free slot). The listen backlog (``LISTEN_BACKLOG``,
+128) is only the kernel accept queue and is not the thread cap.
+
 The replay window state is one ``ReplayCache`` (seen set + lock) per handler
 class, shared by every request thread of the server. ``make_handler`` injects
 a fresh one; it is never per request instance, because
@@ -39,6 +51,7 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
 import threading
 import time
 import urllib.error
@@ -57,7 +70,9 @@ from .protocol import (
 )
 
 ENDPOINT = "/a2a/message"
-DEFAULT_TIMEOUT = 30.0  # docs/TRANSPORT.md: clients SHOULD use >= 30 s
+DEFAULT_TIMEOUT = 30.0  # CLIENT timeout of send_message; docs/TRANSPORT.md: clients SHOULD use >= 30 s
+DEFAULT_READ_TIMEOUT = 15.0  # SERVER read timeout on an accepted connection (headers + body)
+DEFAULT_MAX_THREADS = 32  # max concurrent handler threads; extra connections are dropped
 INTERNAL_ERROR_REASON = "internal_error: message handler failed"
 INVALID_JSON_REASON = "invalid json"
 MAX_BODY_BYTES = 1_048_576
@@ -72,6 +87,9 @@ Message = Dict[str, Any]
 MessageHandler = Callable[[Message], Message]
 
 log = logging.getLogger(__name__)
+
+# On Python 3.8 ``socket.timeout`` is not a ``TimeoutError``; catch both.
+_READ_TIMEOUT_ERRORS = (socket.timeout, TimeoutError)
 
 
 class TransportError(Exception):
@@ -229,7 +247,14 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
         if length > MAX_BODY_BYTES:
             self._reject_payload(PAYLOAD_TOO_LARGE_REASON)
             return
-        body = self.rfile.read(length)
+        try:
+            body = self.rfile.read(length)
+        except _READ_TIMEOUT_ERRORS:
+            # Slow client: the server read timeout fired. Drop the connection.
+            # The packet bytes are never logged and never echoed back.
+            self.close_connection = True
+            log.warning("A2A request body read timed out; connection closed")
+            return
         if len(body) > MAX_BODY_BYTES:  # defensive: never trust a short read
             self._reject_payload(PAYLOAD_TOO_LARGE_REASON)
             return
@@ -286,11 +311,17 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
         if self.sign_key:
             payload = sign_message(payload, self.sign_key)
         data = json.dumps(payload).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except _READ_TIMEOUT_ERRORS:
+            # The socket read timeout also bounds writes: a stalled peer gets
+            # no reply, and the connection is closed instead of retried.
+            self.close_connection = True
+            log.warning("A2A reply write timed out; connection closed")
 
 
 def _content_length(raw: Optional[str]) -> Optional[int]:
@@ -333,14 +364,91 @@ def make_handler(
 
 
 class _ThreadingA2AServer(ThreadingHTTPServer):
-    """``ThreadingHTTPServer`` with a listen backlog that fits bursts.
+    """``ThreadingHTTPServer`` with a listen backlog, a read timeout, and a thread cap.
 
     ``socketserver`` defaults to a backlog of 5, so a burst of concurrent
-    peers can see connection resets before a request thread even starts.
+    peers can see connection resets before a request thread even starts; the
+    backlog here is ``LISTEN_BACKLOG`` (128). The backlog is the kernel accept
+    queue, not a cap on running handler threads.
+
+    Two further knobs are enforced, not merely stored:
+
+    * ``read_timeout`` (seconds, ``DEFAULT_READ_TIMEOUT`` = 15.0) is applied to
+      every accepted client socket, so reading the request headers and body is
+      bounded. A client that sends too slowly is cut off: the handler sees a
+      socket timeout, closes the connection, and neither logs nor echoes the
+      request bytes.
+    * ``max_threads`` (``DEFAULT_MAX_THREADS`` = 32) caps the number of handler
+      threads running at once, via a ``BoundedSemaphore``. When the cap is
+      reached, an arriving connection is *dropped*: the client socket is closed
+      and no thread is started for it. The accept loop never blocks waiting for
+      a free slot, so a full server refuses new work instead of queueing it.
+
+    ``daemon_threads`` stays on. ``DEFAULT_TIMEOUT`` is the *client* knob of
+    ``send_message`` and is unrelated to ``read_timeout``.
     """
 
     daemon_threads = True
     request_queue_size = LISTEN_BACKLOG
+
+    def __init__(
+        self,
+        server_address: Tuple[str, int],
+        handler_class: type,
+        *,
+        read_timeout: float = DEFAULT_READ_TIMEOUT,
+        max_threads: int = DEFAULT_MAX_THREADS,
+    ) -> None:
+        _check_read_timeout(read_timeout)
+        _check_max_threads(max_threads)
+        self.read_timeout = float(read_timeout)
+        self.max_threads = max_threads
+        self._thread_slots = threading.BoundedSemaphore(max_threads)
+        super().__init__(server_address, handler_class)
+
+    def get_request(self) -> Tuple[Any, Any]:
+        sock, addr = super().get_request()
+        sock.settimeout(self.read_timeout)
+        return sock, addr
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if not self._thread_slots.acquire(blocking=False):
+            # All handler threads are busy: drop this connection instead of
+            # starting another thread or blocking the accept loop.
+            log.warning(
+                "A2A server at %s busy (%d handler threads); dropping a connection",
+                self.server_address,
+                self.max_threads,
+            )
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._thread_slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._thread_slots.release()
+
+
+def _check_read_timeout(read_timeout: float) -> None:
+    """Raise ``ValueError`` unless ``read_timeout`` is a number > 0."""
+    if isinstance(read_timeout, bool) or not isinstance(read_timeout, (int, float)):
+        raise ValueError("read_timeout must be a number > 0")
+    if not read_timeout > 0:  # also rejects NaN
+        raise ValueError("read_timeout must be > 0")
+
+
+def _check_max_threads(max_threads: int) -> None:
+    """Raise ``ValueError`` unless ``max_threads`` is an int >= 1."""
+    if isinstance(max_threads, bool) or not isinstance(max_threads, int):
+        raise ValueError("max_threads must be an int >= 1")
+    if max_threads < 1:
+        raise ValueError("max_threads must be >= 1")
 
 
 def make_server(
@@ -350,15 +458,31 @@ def make_server(
     *,
     sign_key: Optional[str] = None,
     replay_window: Optional[float] = None,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    max_threads: int = DEFAULT_MAX_THREADS,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a threaded server; ``port=0`` picks a free port.
 
     Start it with ``server.serve_forever()`` (for example in a thread) and
     stop it with ``server.shutdown()`` and ``server.server_close()``. The
     listen backlog is ``LISTEN_BACKLOG`` (128) rather than socketserver's 5.
+
+    ``read_timeout`` (default ``DEFAULT_READ_TIMEOUT`` = 15.0 s) bounds reading
+    the request headers and body on an accepted connection; a slower client is
+    cut off. ``max_threads`` (default ``DEFAULT_MAX_THREADS`` = 32) caps the
+    handler threads running at once, and a connection that arrives when every
+    slot is busy is dropped (socket closed, no extra thread). Both are
+    keyword-only and validated: ``read_timeout`` must be > 0 and ``max_threads``
+    must be an int >= 1, otherwise ``ValueError``. ``DEFAULT_TIMEOUT`` (30.0 s)
+    is the *client* timeout of ``send_message`` and is a different knob.
     """
     handler = make_handler(on_message, sign_key=sign_key, replay_window=replay_window)
-    return _ThreadingA2AServer((host, port), handler)
+    return _ThreadingA2AServer(
+        (host, port),
+        handler,
+        read_timeout=read_timeout,
+        max_threads=max_threads,
+    )
 
 
 def serve(
@@ -368,9 +492,25 @@ def serve(
     *,
     sign_key: Optional[str] = None,
     replay_window: Optional[float] = None,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    max_threads: int = DEFAULT_MAX_THREADS,
 ) -> None:
-    """Serve ``POST /a2a/message`` until interrupted (blocks)."""
-    server = make_server(on_message, port, host, sign_key=sign_key, replay_window=replay_window)
+    """Serve ``POST /a2a/message`` until interrupted (blocks).
+
+    ``read_timeout`` and ``max_threads`` are forwarded to ``make_server`` and
+    mean the same there: a server read timeout (default 15.0 s) on accepted
+    connections and a cap on running handler threads (default 32) with
+    drop-when-full behaviour.
+    """
+    server = make_server(
+        on_message,
+        port,
+        host,
+        sign_key=sign_key,
+        replay_window=replay_window,
+        read_timeout=read_timeout,
+        max_threads=max_threads,
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -381,6 +521,8 @@ def serve(
 
 __all__ = [
     "A2ARequestHandler",
+    "DEFAULT_MAX_THREADS",
+    "DEFAULT_READ_TIMEOUT",
     "DEFAULT_TIMEOUT",
     "ENDPOINT",
     "INTERNAL_ERROR_REASON",
