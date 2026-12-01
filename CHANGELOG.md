@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Added
+
+- A wall-clock `request_timeout` server knob (default `DEFAULT_REQUEST_TIMEOUT` = 15.0 seconds), next to the existing idle `read_timeout` (still 15.0 seconds). It bounds the **total** request duration: the deadline starts when the connection is accepted and covers the request header read, the body read, and the reply write, so a client that keeps trickling bytes (and so keeps resetting the idle timer) is cut off when the deadline expires, with the same close-without-echo handling as an idle timeout. Keyword-only `request_timeout` is accepted by `ai_oriented_a2a.transport.make_server` / `serve` and by the `second_impl` receiver (`minimal_client.make_server`, forwarded by `start_in_thread`), validated like `read_timeout` (`ValueError` unless a number > 0). The relay forwards it as `--request-timeout` / `A2A_RELAY_REQUEST_TIMEOUT` (default 15). The wire protocol is unchanged (v0.4), the client `DEFAULT_TIMEOUT` (30 seconds) is not touched, and the `minimal_client.py serve` CLI is unchanged and uses the defaults.
+
 ## [0.4.6] - 2026-12-01
 
 Release built from tag `v0.4.6`. The wire protocol is unchanged (v0.4, on-wire "0.4"). New: server-side library limits for `make_server` / `serve` (`read_timeout` and `max_threads`, applied to both reference servers), and a public demo relay, `ai_oriented_a2a.relay` / `a2a-relay`, that verifies writer keys, applies the content policy, rate-limits traffic and quarantines accepted packets. Both are backward-compatible additions; the `ai_oriented_a2a` wire format is unchanged.

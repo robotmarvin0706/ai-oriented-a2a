@@ -68,19 +68,23 @@ both are set.
 | `--port` | `A2A_RELAY_PORT` | `8020` | Bind port |
 | `--keys-file` | `A2A_RELAY_KEYS_FILE` | (required) | Path to the writer-keys JSON file |
 | `--quarantine-dir` | `A2A_RELAY_QUARANTINE_DIR` | `/var/lib/a2a-relay/quarantine` | Directory for accepted external writes |
-| `--read-timeout` | `A2A_RELAY_READ_TIMEOUT` | `15` | Forwarded to the library server read timeout (seconds) |
+| `--read-timeout` | `A2A_RELAY_READ_TIMEOUT` | `15` | Forwarded to the library server idle read timeout (seconds) |
+| `--request-timeout` | `A2A_RELAY_REQUEST_TIMEOUT` | `15` | Forwarded to the library wall-clock request timeout (seconds): total request duration from accept to reply |
 | `--max-threads` | `A2A_RELAY_MAX_THREADS` | `32` | Forwarded to the library thread cap |
 | `--per-ip-rate` | `A2A_RELAY_PER_IP_RATE` | `30` | Max `POST /a2a/message` requests per IP per window |
 | `--per-ip-window` | `A2A_RELAY_PER_IP_WINDOW` | `60` | Per-IP window in seconds |
 | `--global-volume` | `A2A_RELAY_GLOBAL_VOLUME` | `10000` | Max **accepted** (quarantined) writes per window |
 | `--global-window` | `A2A_RELAY_GLOBAL_WINDOW` | `86400` | Global volume window in seconds |
 
-`--read-timeout` and `--max-threads` are the hardened server knobs of
-`ai_oriented_a2a.transport` (T1): the relay builds its server with
-`_ThreadingA2AServer`, so a slow client is cut off after `read_timeout` seconds
-and a connection that arrives when `max_threads` handlers are running is
-dropped instead of queued. There is no uncapped `HTTPServer` anywhere in the
-relay.
+`--read-timeout`, `--request-timeout`, and `--max-threads` are the hardened
+server knobs of `ai_oriented_a2a.transport` (T1): the relay builds its server
+with `_ThreadingA2AServer`, so a client that goes silent is cut off after
+`read_timeout` seconds of no progress, a slow client that keeps sending bytes
+is still cut off when the wall-clock `request_timeout` deadline expires (the
+deadline starts at accept and covers the request headers, the body, and the
+reply write), and a connection that arrives when `max_threads` handlers are
+running is dropped instead of queued. There is no uncapped `HTTPServer`
+anywhere in the relay.
 
 The relay refuses to start when the keys file is missing, is not a file, or
 contains no keys: a relay that would accept unsigned writes must not run.
