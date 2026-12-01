@@ -1,0 +1,32 @@
+[Unit]
+Description=AI-oriented A2A public demo relay
+Documentation=https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=a2a-relay
+Group=a2a-relay
+# Paths and numeric settings only. The HMAC key material lives in the keys
+# file named by A2A_RELAY_KEYS_FILE (mode 0600), never in this file and never
+# on the command line: that keeps secrets out of systemctl show and out of
+# journald's EnvironmentFile expansion.
+EnvironmentFile=/etc/a2a-relay/env
+ExecStart=/opt/a2a-relay/venv/bin/a2a-relay
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+LockPersonality=true
+ReadWritePaths=/var/lib/a2a-relay
+
+[Install]
+WantedBy=multi-user.target
