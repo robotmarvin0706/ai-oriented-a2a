@@ -53,6 +53,7 @@ from .binding import current_model
 __all__ = [
     "ConfigurationError",
     "MultiModelClient",
+    "PASSTHROUGH_STATUSES",
     "RejectionGuard",
     "THINK_KEY_PARTS",
     "THINK_OPEN_TAG",
@@ -67,8 +68,11 @@ THINK_KEY_PARTS = ("reasoning", "thinking")
 #: An opening tag of thinking content inside ``message.content`` (§4.3, §13).
 THINK_OPEN_TAG = "<think>"
 
-#: The statuses of §13 that are infrastructure, not configuration: retried.
-RETRYABLE_STATUSES = (401, 403, 404, 429)
+#: The 4xx statuses this guard does not treat as a rejected fixed field (§13): it
+#: passes them through to ``LLMClient`` unchanged. 401/403/404 are the
+#: configuration/auth stops of §13 (experiment 4's ``LLMClient.call`` stops on
+#: them), 429 is the infrastructure retry of §13.
+PASSTHROUGH_STATUSES = (401, 403, 404, 429)
 
 
 class ConfigurationError(StopRunner):
@@ -226,7 +230,7 @@ class RejectionGuard:
     def __call__(self, body: bytes) -> TransportReply:
         reply = self.inner(body)
         status = int(reply.status)
-        if 400 <= status < 500 and status not in RETRYABLE_STATUSES:
+        if 400 <= status < 500 and status not in PASSTHROUGH_STATUSES:
             text = str(reply.error_text or "").lower()
             if "thinking" in text or "temperature" in text:
                 raise ConfigurationError(

@@ -493,6 +493,77 @@ def test_a_halt_message_carries_no_key_and_no_url(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
+# 9. §13 item 2: any artifact file of a phase refuses a restart, not only status.json
+# ---------------------------------------------------------------------------
+
+
+def test_a_killed_phase_without_status_refuses_a_rerun(tmp_path: Path):
+    """§13: a process killed mid-phase leaves artifacts, so a rerun must not append.
+
+    The reviewer's reproduction: deleting nothing but ``status.json`` (which a
+    killed process never wrote) made a second start append a second ``runs.jsonl``
+    row and charge the shared ledger a second time.
+    """
+    out = tmp_path / "killed"
+    run_phase(config.QWEN, out)
+    target = phase_path(out, config.QWEN)
+    assert len(read_rows(target / lr.RUNS_FILE)) == 1
+    assert len(read_rows(target / mmr.DIVERGENCE_FILE)) == 6
+    spend_before = read_json(Path(out) / mmr.LEDGER_FILE)["spend_cny"]
+    # A killed process never wrote the end-of-phase status; the other files remain.
+    (target / mmr.STATUS_FILE).unlink()
+    problem = mmr.run_order_problem(out, config.QWEN, mmr.PHASE_MAIN)
+    assert problem
+    assert config.QWEN in problem and mmr.PHASE_MAIN in problem and str(target) in problem
+    assert lr.RUNS_FILE in problem or lr.JOURNAL_FILE in problem
+    assert "resumes no run" in problem or "restarts no phase" in problem
+    with pytest.raises(ValueError) as raised:
+        run_phase(config.QWEN, out)
+    message = str(raised.value)
+    assert config.QWEN in message and str(target) in message
+    assert lr.RUNS_FILE in message or lr.JOURNAL_FILE in message
+    assert "resumes no run" in message or "restarts no phase" in message
+    # Nothing was appended and nothing was charged again (§13).
+    assert len(read_rows(target / lr.RUNS_FILE)) == 1
+    assert len(read_rows(target / mmr.DIVERGENCE_FILE)) == 6
+    assert read_json(Path(out) / mmr.LEDGER_FILE)["spend_cny"] == spend_before
+
+
+def test_a_lone_journal_refuses_a_start(tmp_path: Path):
+    """§13: the journal alone already marks a phase directory as started."""
+    out = tmp_path / "journal-only"
+    target = phase_path(out, config.QWEN)
+    target.mkdir(parents=True)
+    (target / lr.JOURNAL_FILE).write_text(
+        json.dumps({"event": "call", "model_id": config.QWEN}) + "\n",
+        encoding="utf-8",
+    )
+    assert mmr.existing_phase_artifacts(target) == [lr.JOURNAL_FILE]
+    problem = mmr.run_order_problem(out, config.QWEN, mmr.PHASE_MAIN)
+    assert problem and lr.JOURNAL_FILE in problem
+    transport = ModelTransport()
+    with pytest.raises(ValueError):
+        run_phase(config.QWEN, out, transport=transport)
+    # The transport was never called and the ledger gained nothing (§13, §14).
+    assert transport.bodies == []
+    assert not (Path(out) / mmr.LEDGER_FILE).exists()
+    assert read_rows(target / lr.JOURNAL_FILE)
+
+
+def test_a_missing_or_empty_phase_directory_is_not_a_refusal(tmp_path: Path):
+    """§13: only an artifact file refuses; a missing or empty directory may start."""
+    out = tmp_path / "empty-ok"
+    target = phase_path(out, config.QWEN)
+    assert mmr.run_order_problem(out, config.QWEN, mmr.PHASE_MAIN) == ""
+    target.mkdir(parents=True)
+    assert mmr.existing_phase_artifacts(target) == []
+    assert mmr.run_order_problem(out, config.QWEN, mmr.PHASE_MAIN) == ""
+    status = run_phase(config.QWEN, out).status
+    assert status["completed_runs"] == len(ONE_TRIPLE)
+    assert len(read_rows(target / lr.RUNS_FILE)) == 1
+
+
+# ---------------------------------------------------------------------------
 # 10. The §5.6 hook: the secondary plan and its skip rule
 # ---------------------------------------------------------------------------
 

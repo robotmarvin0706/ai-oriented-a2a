@@ -32,7 +32,10 @@ Output layout (§13, §14)::
     <out>/cross_model.json                   the §8.5 cross-model label
 
 No run is resumed (§13 item 2: "no run is resumed or restarted"), so a phase
-directory that already holds a ``status.json`` is refused with ``ValueError``. A
+directory that already holds **any artifact file** is refused with
+``ValueError``; ``status.json`` is written only at the end of a phase, so a
+process killed mid-phase may leave the other files (``runs.jsonl``,
+``calls_journal.jsonl``, ``divergence_calls.jsonl``, ...) without a status. A
 ``stop_runner`` event writes the status only and returns without analysis (§13).
 Nothing here is normative: it is not part of ``SPEC.md`` or of the wire protocol.
 """
@@ -85,11 +88,14 @@ from .ledger import NullSharedLedger, SharedLedger
 __all__ = [
     "DEFAULT_OUT",
     "DIVERGENCE_FILE",
+    "PHASE_ARTIFACTS",
     "PHASE_CROSS",
     "PHASE_PILOT",
     "PHASE_MAIN",
     "PHASE_REPLAY",
+    "artifact_refusal",
     "cross_model",
+    "existing_phase_artifacts",
     "journal_end",
     "main",
     "replay_model",
@@ -118,6 +124,20 @@ SUMMARY_FILE = lr.SUMMARY_FILE
 STATUS_FILE = lr.STATUS_FILE
 CROSS_FILE = "cross_model.json"
 LEDGER_FILE = "ledger.json"
+
+#: The registered artifact names of a live phase directory (§13, §14). The guard of
+#: §13 item 2 refuses a restart on **any** regular file of the directory, so this
+#: tuple documents the names a complete phase writes; it is not a whitelist.
+PHASE_ARTIFACTS = (
+    lr.RUNS_FILE,
+    lr.CALLS_FILE,
+    DIVERGENCE_FILE,
+    lr.ABORTED_FILE,
+    lr.JOURNAL_FILE,
+    lr.ORPHANED_FILE,
+    STATUS_FILE,
+    SUMMARY_FILE,
+)
 
 #: §14 provenance: the host of every model slot is the experiment-4 naive host.
 HOST_DESCRIPTION = ("naive_host with the strategy model of PREREG_MULTI_MODEL.md section 4.3")
@@ -225,6 +245,55 @@ def phase_dir_of(out_dir: Any, model_id: str, phase: str) -> Path:
     return Path(out_dir) / config.check_model(model_id) / phase
 
 
+def existing_phase_artifacts(target: Any) -> List[str]:
+    """The sorted names of every regular file already inside a phase directory (§13).
+
+    The guard of §13 item 2 ("no run is resumed or restarted") must not look for
+    ``status.json`` alone: that file is written only at the end of a phase, so a
+    process killed mid-phase leaves ``runs.jsonl``, ``calls_journal.jsonl``,
+    ``divergence_calls.jsonl`` and the other files of :data:`PHASE_ARTIFACTS`
+    behind without a status. Every regular file of the directory therefore counts
+    as an artifact, including a leftover ``*.tmp`` write; subdirectories are not
+    artifacts. A path that is not a directory returns ``[]``.
+
+    The shared ledger ``<out>/ledger.json`` lives in the *output* directory, not
+    in the phase directory: the pilot and the main run of several models share one
+    ledger by design (§13), so it is never inspected here.
+    """
+    path = Path(target)
+    if not path.is_dir():
+        return []
+    return sorted(entry.name for entry in path.iterdir() if entry.is_file())
+
+
+def artifact_refusal(model_id: str, phase: str, target: Any,
+                     artifacts: Sequence[str]) -> str:
+    """The refusal message of §13 item 2 for a phase directory that holds files.
+
+    It names the model, the phase, the directory and the existing file names, and
+    cites the prereg. It never carries a key, a URL or a header (§14).
+    """
+    return (
+        "refusing to start "
+        + model_id
+        + " "
+        + phase
+        + ": "
+        + str(target)
+        + " already holds "
+        + ", ".join(artifacts)
+        + "; PREREG_MULTI_MODEL.md section 13 resumes no run and restarts no phase, so "
+        "a phase directory holding any artifact file is never restarted"
+    )
+
+
+def _refuse_existing_artifacts(model_id: str, phase: str, target: Path) -> None:
+    """Raise ``ValueError`` when the phase directory already holds any file (§13)."""
+    artifacts = existing_phase_artifacts(target)
+    if artifacts:
+        raise ValueError(artifact_refusal(model_id, phase, target, artifacts))
+
+
 def run_model_phase(
     model_id: str,
     phase: str,
@@ -244,11 +313,16 @@ def run_model_phase(
     modules build this model's request bytes, record this model's calls and seed
     this model's bootstrap (§4.3, §12).
 
-    No run is resumed: a phase directory that already holds ``status.json`` is
-    refused with ``ValueError``, because §13 item 2 says that after a stop "no run
-    is resumed or restarted". A triple is rerun at most once (§13, the
-    experiment-4 infrastructure rule), and no model is ever substituted for
-    another: a configuration halt stops the phase (§4.3, §13).
+    No run is resumed: a phase directory that already holds **any artifact file**
+    is refused with ``ValueError``, because §13 item 2 says that after a stop "no
+    run is resumed or restarted". ``status.json`` is written only at the end of a
+    phase, so a killed process may leave ``runs.jsonl``, ``calls_journal.jsonl``,
+    ``divergence_calls.jsonl`` and the other files without a status
+    (:func:`existing_phase_artifacts`); refusing on those too keeps a later start
+    from appending a second copy of every completed run and charging the ledger
+    twice. A triple is rerun at most once (§13, the experiment-4 infrastructure
+    rule), and no model is ever substituted for another: a configuration halt
+    stops the phase (§4.3, §13).
 
     ``journal_phase`` is the phase recorded on the rows when it differs from the
     directory phase; a replay uses it. Progress lines name the model, the triple
@@ -256,17 +330,9 @@ def run_model_phase(
     """
     model = config.check_model(model_id)
     target = phase_dir_of(out_dir, model, phase)
-    if (target / STATUS_FILE).exists():
-        raise ValueError(
-            "refusing to run "
-            + model
-            + " "
-            + phase
-            + ": "
-            + str(target)
-            + " already holds status.json; PREREG_MULTI_MODEL.md section 13 resumes no run "
-            "and restarts no phase after a stop"
-        )
+    # The guard runs before any write or mkdir that would itself create an artifact
+    # (creating an empty directory is fine); §13 item 2.
+    _refuse_existing_artifacts(model, phase, target)
     target.mkdir(parents=True, exist_ok=True)
     stamp = date_str or lr.today_str()
     recorded_phase = journal_phase or phase
@@ -530,10 +596,12 @@ def run_order_problem(out_dir: Any, model_id: str, phase: str) -> str:
     §9.3 fixes the run order (``qwen-plus-2025-12-01``, then
     ``deepseek-v4.1-flash``, then ``glm-5.3``) and §13 says that after a stop no
     run is resumed and no cap is raised. A model may therefore start when the
-    shared ledger has not stopped, its own phase directory holds no
-    ``status.json`` yet, and every earlier model has a ``status.json`` for the
-    same phase without a ``stop_reason``. The message names variables, models and
-    paths of the workspace, never a key or a URL (§14).
+    shared ledger has not stopped, its own phase directory holds **no artifact
+    file** at all (``status.json`` is written only at phase end, so a killed
+    process may leave the other files: :func:`existing_phase_artifacts`), and
+    every earlier model has a ``status.json`` for the same phase without a
+    ``stop_reason``. The message names variables, models and paths of the
+    workspace, never a key or a URL (§14).
     """
     model = config.check_model(model_id)
     out = Path(out_dir)
@@ -549,16 +617,9 @@ def run_order_problem(out_dir: Any, model_id: str, phase: str) -> str:
             + "); PREREG_MULTI_MODEL.md section 13 resumes no run and raises no cap"
         )
     target = phase_dir_of(out, model, phase)
-    if (target / STATUS_FILE).exists():
-        return (
-            "refusing to start "
-            + model
-            + " "
-            + phase
-            + ": "
-            + str(target / STATUS_FILE)
-            + " already exists; section 13 resumes no run and restarts no phase"
-        )
+    artifacts = existing_phase_artifacts(target)
+    if artifacts:
+        return artifact_refusal(model, phase, target, artifacts)
     for earlier in config.MODELS[:config.MODELS.index(model)]:
         previous = lr.read_json(phase_dir_of(out, earlier, phase) / STATUS_FILE)
         if not isinstance(previous, dict):
