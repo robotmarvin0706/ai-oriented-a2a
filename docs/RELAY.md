@@ -304,10 +304,18 @@ material only in the keys file (`0600`, owner `a2a-relay`).
 `deploy/install-relay.sh` is meant to run **on the server**:
 
 ```sh
-sudo ./install-relay.sh                      # installs ai-oriented-a2a==0.4.8 (once released)
-sudo ./install-relay.sh 0.4.8
-sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.8-py3-none-any.whl
+sudo ./install-relay.sh                      # installs ai-oriented-a2a==0.4.9 (once released)
+sudo ./install-relay.sh 0.4.9
+sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.9-py3-none-any.whl
 ```
+
+The script defaults `PIP_INDEX_URL` to official PyPI (`https://pypi.org/simple`)
+when the caller has not already set it, and exports that value so both venv
+pip invocations use official PyPI. The first 0.4.8 host install failed because
+root pip used a Tencent Cloud mirror that only had up to 0.4.7, so a plain
+`sudo ./install-relay.sh 0.4.8` could silently install a stale copy. Override
+by setting `PIP_INDEX_URL` yourself. The "once released" wording is kept: this
+does not claim 0.4.9 is already on PyPI.
 
 It creates the `a2a-relay` system user, creates `/opt/a2a-relay/venv` and
 installs the package there, creates `/var/lib/a2a-relay/quarantine` and

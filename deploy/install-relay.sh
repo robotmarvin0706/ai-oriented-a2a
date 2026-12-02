@@ -6,9 +6,14 @@
 # operator owns the edge.
 #
 # Usage:
-#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.8 (once released)
-#   sudo ./install-relay.sh 0.4.8           # pin a version from PyPI
-#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.8-py3-none-any.whl
+#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.9 (once released)
+#   sudo ./install-relay.sh 0.4.9           # pin a version from PyPI
+#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.9-py3-none-any.whl
+#
+# By default the script exports PIP_INDEX_URL=https://pypi.org/simple so both
+# venv pip invocations use official PyPI. The first 0.4.8 host install failed
+# because root pip used a Tencent Cloud mirror that only had up to 0.4.7.
+# Override by setting PIP_INDEX_URL yourself.
 #
 # It creates the a2a-relay system user, the virtualenv under /opt/a2a-relay,
 # /var/lib/a2a-relay/quarantine and /etc/a2a-relay, installs the systemd unit,
@@ -29,18 +34,21 @@ CONF_DIR="/etc/a2a-relay"
 ENV_FILE="${CONF_DIR}/env"
 KEYS_FILE="${CONF_DIR}/writer-keys.json"
 UNIT_NAME="a2a-relay.service"
-DEFAULT_SPEC="ai-oriented-a2a==0.4.8"
+DEFAULT_SPEC="ai-oriented-a2a==0.4.9"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
     cat <<'USAGE'
 Usage: install-relay.sh [ai-oriented-a2a==<version> | <version> | <wheel path>]
 
-With no argument the script installs ai-oriented-a2a==0.4.8 (the version that
+With no argument the script installs ai-oriented-a2a==0.4.9 (the version that
 ships the relay; adjust if your release differs). A bare version installs that
 version from PyPI; a path installs that local wheel or sdist.
 
-Environment overrides: PYTHON_BIN (default python3).
+Environment overrides: PYTHON_BIN (default python3); PIP_INDEX_URL (default
+https://pypi.org/simple, official PyPI). If unset, the script exports official
+PyPI so a Tencent Cloud or other root-pip mirror cannot silently install a
+stale copy. Set PIP_INDEX_URL yourself to override.
 
 Public demo. Content is untrusted. Not for production.
 USAGE
@@ -91,6 +99,15 @@ if [ ! -x "${VENV_DIR}/bin/python" ]; then
     "${PYTHON_BIN}" -m venv "${VENV_DIR}"
     log "created virtualenv ${VENV_DIR}"
 fi
+# Official PyPI by default. The first 0.4.8 host install failed because
+# root pip used a Tencent Cloud mirror that only had up to 0.4.7.
+# The command that succeeded was:
+#   sudo env PIP_INDEX_URL=https://pypi.org/simple ./install-relay.sh 0.4.8
+# If the caller has not set PIP_INDEX_URL, export official PyPI so
+# `sudo ./install-relay.sh 0.4.9` cannot silently install a stale mirror copy.
+# Override by setting PIP_INDEX_URL yourself.
+: "${PIP_INDEX_URL:=https://pypi.org/simple}"
+export PIP_INDEX_URL
 "${VENV_DIR}/bin/python" -m pip install --upgrade pip >/dev/null
 "${VENV_DIR}/bin/python" -m pip install "${PKG_SPEC}"
 log "installed ${PKG_SPEC} into ${VENV_DIR}"
