@@ -10,7 +10,8 @@
 > [`experiments/budget/BUDGET_RESULTS.md`](../experiments/budget/BUDGET_RESULTS.md) and
 > [`experiments/llm_host/LLM_HOST_RESULTS.md`](../experiments/llm_host/LLM_HOST_RESULTS.md); if this file and a
 > report disagree, the report governs. Nothing here changes `SPEC.md`, `schema/` or the WP3 rules in
-> `experiments/timeout_recovery/run.py`.
+> `experiments/timeout_recovery/run.py`. Experiment 5 is pre-registered in
+> [`docs/PREREG_MULTI_MODEL.md`](PREREG_MULTI_MODEL.md) and has not been run; this file does not contain its results.
 
 ## Why this file exists
 
@@ -280,4 +281,4 @@ above) and is wired into CI by the `go-second-impl` job; the expiry experiment i
 experiment 2, and the budget experiment as experiment 3, both run as merged with no amendment
 (`experiments/expiry/EXPIRY_RESULTS.md`, `experiments/budget/BUDGET_RESULTS.md`). The LLM-host
 replication of experiment 3 is reported above as experiment 4, run as merged with no amendment and one
-procedural deviation from §15, see the report (`experiments/llm_host/LLM_HOST_RESULTS.md`).
+procedural deviation from §15, see the report (`experiments/llm_host/LLM_HOST_RESULTS.md`). Experiment 5 is pre-registered in [`docs/PREREG_MULTI_MODEL.md`](PREREG_MULTI_MODEL.md) and has not been run.
