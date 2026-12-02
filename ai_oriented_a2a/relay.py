@@ -2,21 +2,27 @@
 
 Public demo. Content is untrusted. Not for production.
 
-The relay is a single-process front door for external writers: it accepts
-``POST /a2a/message``, attributes the packet to one of the configured writer
-keys by HMAC-SHA256 verification, applies the library content policy, caps the
-traffic, and then only *quarantines* the packet on disk. It never absorbs a
-packet into a live corpus, and it never writes into ``A2A_EXPERIENCE_DIR``.
+The relay is a single-process front door for external writers: it accepts a
+v0.4 packet on ``POST /a2a/message`` or inside a JSON-RPC ``SendMessage`` on
+``POST /a2a/v1``, attributes the packet to one of the configured writer keys by
+HMAC-SHA256 verification, applies the library content policy, caps the traffic,
+and then only *quarantines* the packet on disk. It never absorbs a packet into
+a live corpus, and it never writes into ``A2A_EXPERIENCE_DIR``. Both entries run
+the same write pipeline; ``/a2a/v1`` only adds the JSON-RPC and A2A Message
+envelope around it.
 
-Two HTTP paths exist and nothing else:
+Three HTTP paths exist and nothing else:
 
-* ``POST /a2a/message`` - the only write path (same wire contract as the
-  library's ``ai_oriented_a2a.transport``).
+* ``POST /a2a/message`` - the write path with the library wire contract (a bare
+  v0.4 packet in the request body).
+* ``POST /a2a/v1`` - the write path with the A2A v1.0 JSON-RPC envelope
+  (``SendMessage``); ``GetTask`` and ``CancelTask`` are answered "not found"
+  because the relay creates no tasks.
 * ``GET /health`` - key-free, no-write liveness probe: HTTP 200,
   ``text/plain; charset=utf-8``, body ``ok\\n``.
 
 Every other path, including ``GET /`` and ``GET /.well-known/agent-card.json``,
-is HTTP 404: this release ships no Agent Card and no homepage.
+is HTTP 404: the application serves no Agent Card and no homepage.
 
 The server is the hardened threaded server from ``ai_oriented_a2a.transport``
 (``read_timeout``, ``request_timeout``, and ``max_threads`` knobs), bound to
@@ -69,11 +75,20 @@ from .transport import (
 
 log = logging.getLogger(__name__)
 
-# HTTP paths. /a2a/message is the library endpoint and the only write path.
+# HTTP paths. /a2a/message is the library endpoint (bare v0.4 packet);
+# /a2a/v1 is the A2A v1.0 JSON-RPC entry over the same write pipeline.
 HEALTH_PATH = "/health"
+JSONRPC_ENDPOINT = "/a2a/v1"
 HEALTH_BODY = b"ok\n"
 HEALTH_CONTENT_TYPE = "text/plain; charset=utf-8"
 JSON_CONTENT_TYPE = "application/json"
+
+# Extension URI of this mapping (docs/MAPPING_A2A_MCP.md, "Extension URI v0.4").
+# It is announced on every reply Message; it is not an Agent Card.
+MAPPING_EXTENSION_URI = (
+    "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/"
+    "docs/MAPPING_A2A_MCP.md#extension-uri-v04"
+)
 
 # Bind defaults: loopback only. A reverse proxy in front of the relay is the
 # documented way to expose it (docs/RELAY.md).
@@ -86,7 +101,7 @@ QUARANTINE_INDEX_FILE = "index.jsonl"
 QUARANTINE_REASON_PREFIX = "quarantined"
 
 # Traffic caps.
-DEFAULT_PER_IP_RATE = 30  # POST /a2a/message requests per effective IP per window
+DEFAULT_PER_IP_RATE = 30  # write requests (both write paths) per effective IP per window
 DEFAULT_PER_IP_WINDOW = 60.0  # seconds
 DEFAULT_GLOBAL_VOLUME = 10000  # accepted (quarantined) writes per window
 DEFAULT_GLOBAL_WINDOW = 86400.0  # seconds
@@ -406,12 +421,73 @@ class RelayState:
         return None, None
 
 
-class RelayRequestHandler(A2ARequestHandler):
-    """``POST /a2a/message`` plus ``GET /health``; 404 everywhere else.
+# JSON-RPC error codes used on POST /a2a/v1 (A2A v1.0 mapping).
+RPC_PARSE_ERROR = -32700
+RPC_INVALID_PARAMS = -32602
+RPC_METHOD_NOT_FOUND = -32601
+RPC_TASK_NOT_FOUND = -32001
+RPC_TASK_NOT_FOUND_MESSAGE = "Task not found"
 
-    Everything an accepted packet goes through is in ``_write_path``; the
-    reply is always a legal Absorption Result, signed with the writer key that
-    matched, if any.
+
+def _rpc_id(raw: Any) -> Any:
+    """Return the JSON-RPC id to echo: a string, a number, or None."""
+    if raw is None or isinstance(raw, str):
+        return raw
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return raw
+    return None
+
+
+def _rpc_error(rpc_id: Any, code: int, message: str) -> Dict[str, Any]:
+    """A JSON-RPC error object (never carries a packet or an Absorption Result)."""
+    return {"jsonrpc": "2.0", "id": rpc_id, "error": {"code": code, "message": message}}
+
+
+def _send_message_packet(params: Any) -> Optional[Dict[str, Any]]:
+    """Return the v0.4 packet carried by ``SendMessage`` params, else None.
+
+    The mapping puts the packet, unchanged, in exactly one data part:
+    ``params.message.parts[0].data``. A missing part, several parts, a text
+    part, or a ``data`` value that is not a JSON object is invalid params.
+    """
+    if not isinstance(params, dict):
+        return None
+    message = params.get("message")
+    if not isinstance(message, dict):
+        return None
+    parts = message.get("parts")
+    if not isinstance(parts, list) or len(parts) != 1:
+        return None
+    part = parts[0]
+    if not isinstance(part, dict):
+        return None
+    kind = part.get("kind")
+    if kind is not None and kind != "data":
+        return None
+    packet = part.get("data")
+    if not isinstance(packet, dict):
+        return None
+    return packet
+
+
+def _agent_message(result: Mapping[str, Any]) -> Dict[str, Any]:
+    """Wrap an Absorption Result as one A2A reply Message (no task, no artifact)."""
+    return {
+        "messageId": new_id(),
+        "role": "ROLE_AGENT",
+        "extensions": [MAPPING_EXTENSION_URI],
+        "parts": [{"data": dict(result), "mediaType": "application/json"}],
+    }
+
+
+class RelayRequestHandler(A2ARequestHandler):
+    """``POST /a2a/message``, ``POST /a2a/v1`` plus ``GET /health``; 404 elsewhere.
+
+    Both write entries run the same pipeline: ``_read_write_body`` does the
+    pre-body checks and the body read, ``_process_packet`` does the v0.4 checks
+    and the quarantine write. The bare path replies with the Absorption Result
+    itself; ``/a2a/v1`` puts the same Result in one data part of an A2A
+    ``Message`` inside a JSON-RPC ``result``.
     """
 
     relay: Optional[RelayState] = None  # set by make_relay_handler
@@ -482,12 +558,21 @@ class RelayRequestHandler(A2ARequestHandler):
         self._send_bytes(404, HEALTH_CONTENT_TYPE, b"not found\n")
         self._access(method, 404, 0, "-")
 
-    # --- POST (the only write path) ----------------------------------------
+    # --- POST (the two write paths, one pipeline) --------------------------
 
     def do_POST(self) -> None:  # noqa: N802 (http.server API)
         status, size, key_id = 0, 0, "-"
         try:
-            status, size, key_id = self._write_path()
+            if self.path == ENDPOINT:
+                status, size, key_id = self._message_path()
+            elif self.path == JSONRPC_ENDPOINT:
+                status, size, key_id = self._jsonrpc_path()
+            else:
+                # The body is not read, so nothing else may be parsed off it.
+                length = _content_length(self.headers.get("Content-Length"))
+                self.close_connection = True
+                self._send_bytes(404, HEALTH_CONTENT_TYPE, b"not found\n")
+                status, size, key_id = 404, 0 if length is None else length, "-"
         except Exception as exc:
             # Static message plus the exception type only: never the message
             # text, the packet, or key material.
@@ -497,42 +582,91 @@ class RelayRequestHandler(A2ARequestHandler):
         finally:
             self._access("POST", status, size, key_id)
 
-    def _write_path(self) -> Tuple[int, int, str]:
-        """Run the documented write-path order; return (status, size, key id)."""
+    def _read_write_body(self) -> Tuple[Any, int, Optional[bytes], str]:
+        """Pre-body checks, then the body read, shared by both write paths.
+
+        Returns ``(reply, length, body, ip)``. When ``reply`` is not None the
+        request is finished: HTTP 413 / HTTP 429 already went out as a bare
+        Absorption Result and the body was never read (the connection is
+        closed so no unread body is waited for). Otherwise ``body`` holds the
+        request bytes and ``reply`` is None.
+        """
         state = self.relay
         length = _content_length(self.headers.get("Content-Length"))
-        size = 0 if length is None else length
-        if self.path != ENDPOINT:
-            # The body is not read, so nothing else may be parsed off it.
-            self.close_connection = True
-            self._send_bytes(404, HEALTH_CONTENT_TYPE, b"not found\n")
-            return 404, size, "-"
         # 1. Library body cap, before anything is read (HTTP 413).
         if length is None:
             self.close_connection = True
             self._send_json(reject_result(None, LENGTH_REQUIRED_REASON), 413)
-            return 413, 0, "-"
+            return (413, 0, "-"), 0, None, ""
         if length > MAX_BODY_BYTES:
             self.close_connection = True
             self._send_json(reject_result(None, PAYLOAD_TOO_LARGE_REASON), 413)
-            return 413, length, "-"
+            return (413, length, "-"), length, None, ""
         ip = self._client_ip()
         # 2. Per-IP rate limit: rejected before the body is read or parsed,
-        #    never queued and never stored.
+        #    never queued and never stored. Both write paths share the counter.
         if not state.per_ip.hit(ip):
             self.close_connection = True
             self._send_json(reject_result(None, RATE_LIMIT_PER_IP_REASON), 429)
-            return 429, length, "-"
+            return (429, length, "-"), length, None, ""
         try:
             body = self.rfile.read(length)
         except _READ_TIMEOUT_ERRORS:
             self.close_connection = True
             log.warning("a2a-relay request body read timed out; connection closed")
-            return 0, length, "-"
+            return (0, length, "-"), length, None, ip
         if len(body) > MAX_BODY_BYTES:  # defensive: never trust a short read
             self.close_connection = True
             self._send_json(reject_result(None, PAYLOAD_TOO_LARGE_REASON), 413)
-            return 413, length, "-"
+            return (413, length, "-"), length, None, ip
+        return None, length, body, ip
+
+    def _process_packet(
+        self, msg: Dict[str, Any], length: int, ip: str
+    ) -> Tuple[Dict[str, Any], int, int, str, Optional[str]]:
+        """Second half of the write path over a parsed v0.4 packet.
+
+        Returns ``(result, status, length, key id, signing key)`` and sends no
+        HTTP itself, so the bare path and ``/a2a/v1`` share one ordering.
+        """
+        state = self.relay
+        # 3. Library version check, then signature attribution by verification.
+        rejected = check_incoming(msg)
+        if rejected is not None:
+            return rejected, 200, length, "-", None
+        key_id, key = state.attribute(msg)
+        if key is None:
+            return reject_result(msg, SIGNATURE_FAILED_REASON), 200, length, "-", None
+        # 4. Content policy, before anything is absorbed or stored.
+        policy = content_policy_rejection(msg)
+        if policy is not None:
+            return policy, 200, length, key_id, key
+        # 5. Global volume cap on accepted (quarantined) writes only.
+        if not state.global_volume.try_charge():
+            return (
+                reject_result(msg, RATE_LIMIT_GLOBAL_VOLUME_REASON),
+                429,
+                length,
+                key_id,
+                key,
+            )
+        # 6. Store in quarantine only, then reply isolated.
+        name = state.quarantine.store(msg, ip, key_id)
+        result = {
+            "packet_ref": packet_ref_of(msg),
+            "status": "isolated",
+            "reason": (
+                f"{QUARANTINE_REASON_PREFIX}: held for review as {name}; "
+                "not in the default corpus"
+            ),
+        }
+        return result, 200, length, key_id, key
+
+    def _message_path(self) -> Tuple[int, int, str]:
+        """``POST /a2a/message``: a bare v0.4 packet in the body."""
+        reply, length, body, ip = self._read_write_body()
+        if reply is not None:
+            return reply
         # 3. Parse JSON; the reason matches the library's invalid-json reply.
         try:
             msg = json.loads(body.decode())
@@ -541,41 +675,47 @@ class RelayRequestHandler(A2ARequestHandler):
         except Exception:
             self._send_json(reject_result(None, INVALID_JSON_REASON), 400)
             return 400, length, "-"
-        # 4. Library version check, then signature attribution by verification.
-        rejected = check_incoming(msg)
-        if rejected is not None:
-            self._send_json(rejected, 200)
+        result, status, length, key_id, sign_key = self._process_packet(msg, length, ip)
+        self._send_json(result, status, sign_key=sign_key)
+        return status, length, key_id
+
+    def _jsonrpc_path(self) -> Tuple[int, int, str]:
+        """``POST /a2a/v1``: the A2A v1.0 JSON-RPC entry (``SendMessage``)."""
+        reply, length, body, ip = self._read_write_body()
+        if reply is not None:
+            return reply
+        rpc_id: Any = None
+        try:
+            request = json.loads(body.decode())
+            if not isinstance(request, dict):
+                raise ValueError("request must be a JSON object")
+        except Exception:
+            # Not JSON, or JSON that is not an object (a batch array included).
+            self._send_json(_rpc_error(rpc_id, RPC_PARSE_ERROR, "Parse error"))
             return 200, length, "-"
-        key_id, key = state.attribute(msg)
-        if key is None:
-            self._send_json(reject_result(msg, SIGNATURE_FAILED_REASON), 200)
-            return 200, length, "-"
-        # 5. Content policy, before anything is absorbed or stored.
-        policy = content_policy_rejection(msg)
-        if policy is not None:
-            self._send_json(policy, 200, sign_key=key)
-            return 200, length, key_id
-        # 6. Global volume cap on accepted (quarantined) writes only.
-        if not state.global_volume.try_charge():
+        rpc_id = _rpc_id(request.get("id"))
+        method = request.get("method")
+        if method in ("GetTask", "CancelTask"):
+            # The relay creates no tasks, so there is never one to return.
             self._send_json(
-                reject_result(msg, RATE_LIMIT_GLOBAL_VOLUME_REASON), 429, sign_key=key
+                _rpc_error(rpc_id, RPC_TASK_NOT_FOUND, RPC_TASK_NOT_FOUND_MESSAGE)
             )
-            return 429, length, key_id
-        # 7. Store in quarantine only, then reply isolated.
-        name = state.quarantine.store(msg, ip, key_id)
-        self._send_json(
-            {
-                "packet_ref": packet_ref_of(msg),
-                "status": "isolated",
-                "reason": (
-                    f"{QUARANTINE_REASON_PREFIX}: held for review as {name}; "
-                    "not in the default corpus"
-                ),
-            },
-            200,
-            sign_key=key,
-        )
-        return 200, length, key_id
+            return 200, length, "-"
+        if method != "SendMessage":
+            self._send_json(_rpc_error(rpc_id, RPC_METHOD_NOT_FOUND, "Method not found"))
+            return 200, length, "-"
+        packet = _send_message_packet(request.get("params"))
+        if packet is None:
+            self._send_json(_rpc_error(rpc_id, RPC_INVALID_PARAMS, "Invalid params"))
+            return 200, length, "-"
+        result, status, length, key_id, sign_key = self._process_packet(packet, length, ip)
+        # Sign the Absorption Result, never the JSON-RPC envelope or the Message.
+        data = sign_message(dict(result), sign_key) if sign_key else dict(result)
+        envelope = {"jsonrpc": "2.0", "id": rpc_id, "result": {"message": _agent_message(data)}}
+        # The status is passed through so a global-volume 429 is visible in the
+        # access log and to the client; every other rejection is HTTP 200.
+        self._send_json(envelope, status)
+        return status, length, key_id
 
 
 def make_relay_handler(config: RelayConfig) -> type:
@@ -627,9 +767,11 @@ def build_parser() -> argparse.ArgumentParser:
             "Public demo. Content is untrusted. Not for production."
         ),
         epilog=(
-            "Serves POST /a2a/message (quarantined writes only) and GET /health on "
-            "127.0.0.1:8020 by default; every other path returns 404. Command-line "
-            "flags override the A2A_RELAY_* environment variables."
+            "Serves POST /a2a/message (bare v0.4 packets) and POST /a2a/v1 "
+            "(A2A v1.0 JSON-RPC SendMessage) for quarantined writes only, plus "
+            "GET /health, on 127.0.0.1:8020 by default; every other path returns "
+            "404 and no Agent Card is served. Command-line flags override the "
+            "A2A_RELAY_* environment variables."
         ),
     )
     parser.add_argument(
@@ -692,8 +834,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=_env_text(ENV_PER_IP_RATE, DEFAULT_PER_IP_RATE),
         help=(
-            "POST /a2a/message requests allowed per effective IP per window "
-            f"(default: {DEFAULT_PER_IP_RATE}; env {ENV_PER_IP_RATE})"
+            "write requests (both write paths) allowed per effective IP per "
+            f"window (default: {DEFAULT_PER_IP_RATE}; env {ENV_PER_IP_RATE})"
         ),
     )
     parser.add_argument(
@@ -807,6 +949,8 @@ __all__ = [
     "ENV_READ_TIMEOUT",
     "ENV_REQUEST_TIMEOUT",
     "HEALTH_PATH",
+    "JSONRPC_ENDPOINT",
+    "MAPPING_EXTENSION_URI",
     "QUARANTINE_INDEX_FILE",
     "QUARANTINE_REASON_PREFIX",
     "RATE_LIMIT_GLOBAL_VOLUME_REASON",

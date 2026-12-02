@@ -1,9 +1,11 @@
 """Public demo relay (``ai_oriented_a2a.relay``) behaviour.
 
-Covers the two HTTP paths (``POST /a2a/message`` and ``GET /health``), the
-404s (no Agent Card, no homepage), the write-path order (body cap, per-IP
-rate limit, JSON, version, signature attribution, content policy, global
-volume, quarantine only), the access log, and the T1 server knobs.
+Covers the three HTTP paths (``POST /a2a/message``, ``POST /a2a/v1`` and
+``GET /health``), the 404s (no Agent Card, no homepage), the shared write-path
+order (body cap, per-IP rate limit, JSON, version, signature attribution,
+content policy, global volume, quarantine only), the A2A v1.0 JSON-RPC
+envelope on ``/a2a/v1`` (SendMessage, GetTask, CancelTask), the access log, and
+the T1 server knobs.
 
 Every test binds ``127.0.0.1`` with ``port=0`` and uses temporary directories
 for the keys file and the quarantine. Keys are obvious dummy values.
@@ -128,6 +130,50 @@ def _get(url, path):
         return err.code, err.read(), err.headers.get("Content-Type")
 
 
+def _jsonrpc_post(url, payload, headers=None):
+    """POST ``payload`` as JSON to ``/a2a/v1``; return (status, body dict)."""
+    data = json.dumps(payload).encode() if not isinstance(payload, bytes) else payload
+    request = urllib.request.Request(
+        url + relay_mod.JSONRPC_ENDPOINT,
+        data=data,
+        headers={"Content-Type": "application/json", **(headers or {})},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=CLIENT_TIMEOUT) as response:
+            return response.status, json.loads(response.read().decode())
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read().decode())
+
+
+def _send_message_rpc(packet, rpc_id=1):
+    """A ``SendMessage`` request whose parts hold ``packet`` in one data part."""
+    return {
+        "jsonrpc": "2.0",
+        "id": rpc_id,
+        "method": "SendMessage",
+        "params": {
+            "message": {
+                "messageId": f"msg-{rpc_id}",
+                "role": "ROLE_USER",
+                "extensions": [relay_mod.MAPPING_EXTENSION_URI],
+                "parts": [{"data": packet, "mediaType": "application/json"}],
+            }
+        },
+    }
+
+
+def _reply_message(body):
+    """The A2A reply Message carried by a successful ``SendMessage`` body."""
+    return body["result"]["message"]
+
+
+def _reply_data(body):
+    """The Absorption Result data part of a ``SendMessage`` reply."""
+    parts = _reply_message(body)["parts"]
+    assert len(parts) == 1
+    return parts[0]["data"]
+
+
 # ---------------------------------------------------------------------------
 # 1-3: liveness, 404s, bind host
 # ---------------------------------------------------------------------------
@@ -144,7 +190,8 @@ def test_health_is_key_free_and_writes_nothing(start_relay):
 
 
 @pytest.mark.parametrize(
-    "path", ["/.well-known/agent-card.json", "/", "/healthz", "/a2a/message"]
+    "path",
+    ["/.well-known/agent-card.json", "/", "/healthz", "/a2a/message", "/a2a/v1"],
 )
 def test_unknown_get_paths_are_404(start_relay, path):
     relay = start_relay()
@@ -164,6 +211,23 @@ def test_unknown_post_path_is_404_and_stores_nothing(start_relay):
         urllib.request.urlopen(request, timeout=CLIENT_TIMEOUT)
     assert err.value.code == 404
     assert relay.packet_files() == []
+
+
+def test_message_send_post_path_is_still_404(start_relay):
+    """The A2A REST-style alias is not served: only ``/a2a/v1`` is."""
+    relay = start_relay()
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {}}
+    request = urllib.request.Request(
+        relay.url + "/message:send",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(request, timeout=CLIENT_TIMEOUT)
+    assert err.value.code == 404
+    assert b"{" not in err.value.read()  # not found, not a JSON-RPC error
+    assert relay.packet_files() == []
+    assert relay.journal() == []
 
 
 def test_default_bind_host_is_loopback(start_relay, tmp_path):
@@ -324,15 +388,182 @@ def test_global_volume_caps_accepted_writes(start_relay):
 
 
 # ---------------------------------------------------------------------------
+# The A2A v1.0 JSON-RPC entry: SendMessage, GetTask, CancelTask
+# ---------------------------------------------------------------------------
+
+
+def test_jsonrpc_signed_send_message_is_quarantined_only(start_relay, tmp_path, monkeypatch):
+    corpus = tmp_path / "experience-corpus"
+    corpus.mkdir()
+    monkeypatch.setenv("A2A_EXPERIENCE_DIR", str(corpus))
+    quarantine = tmp_path / "quarantine"
+    relay = start_relay(quarantine=quarantine)
+    packet = sign_message(_packet("pkt-rpc-1"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet, rpc_id=7))
+    assert status == 200
+    assert body["jsonrpc"] == "2.0"
+    assert body["id"] == 7
+    assert "task" not in body["result"]
+    message = _reply_message(body)
+    assert message["role"] == "ROLE_AGENT"
+    assert relay_mod.MAPPING_EXTENSION_URI in message["extensions"]
+    assert "kind" not in message
+    assert len(message["parts"]) == 1
+    part = message["parts"][0]
+    assert part["mediaType"] == "application/json"
+    data = part["data"]
+    assert data["status"] == "isolated"
+    assert data["reason"].startswith(relay_mod.QUARANTINE_REASON_PREFIX)
+    assert verify_message(data, WRITER_A_KEY)
+    assert [p.name for p in relay.packet_files()] == ["pkt-rpc-1.json"]
+    assert list(corpus.iterdir()) == []
+
+
+def test_jsonrpc_send_message_rejects_bad_or_missing_signature(start_relay):
+    relay = start_relay()
+    for rpc_id, packet in (
+        (1, _packet("pkt-rpc-unsigned")),
+        (2, sign_message(_packet("pkt-rpc-unknown"), "some-other-key")),
+    ):
+        status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet, rpc_id=rpc_id))
+        assert status == 200
+        assert "error" not in body
+        assert "task" not in body["result"]
+        data = _reply_data(body)
+        assert data["status"] == "rejected"
+        assert data["reason"] == relay_mod.SIGNATURE_FAILED_REASON
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+@pytest.mark.parametrize("method", ["GetTask", "CancelTask"])
+def test_jsonrpc_task_methods_report_no_task(start_relay, method):
+    relay = start_relay()
+    payload = {"jsonrpc": "2.0", "id": 3, "method": method, "params": {"id": "task-1"}}
+    status, body = _jsonrpc_post(relay.url, payload)
+    assert status == 200
+    assert body["jsonrpc"] == "2.0"
+    assert body["id"] == 3
+    assert body["error"]["code"] == -32001
+    assert relay_mod.RPC_TASK_NOT_FOUND == -32001
+    assert "result" not in body
+    assert set(body["error"]) == {"code", "message"}
+    dumped = json.dumps(body)
+    assert "taskId" not in dumped
+    assert "artifact" not in dumped
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_jsonrpc_content_policy_reply_and_no_store(start_relay):
+    relay = start_relay()
+    packet = sign_message(_inject_packet(), WRITER_A_KEY)
+    status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet, rpc_id=4))
+    assert status == 200
+    assert "error" not in body
+    assert "task" not in body["result"]
+    data = _reply_data(body)
+    assert data["status"] == "rejected"
+    assert data["reason"].startswith("content_policy:")
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_jsonrpc_envelope_errors(start_relay):
+    relay = start_relay()
+    # Invalid JSON: parse error.
+    status, body = _jsonrpc_post(relay.url, b"{not json")
+    assert status == 200
+    assert body["jsonrpc"] == "2.0"
+    assert body["error"]["code"] == -32700
+    assert "result" not in body
+    # An unknown method is method-not-found, never a pipeline run.
+    status, body = _jsonrpc_post(
+        relay.url, {"jsonrpc": "2.0", "id": 5, "method": "Ping", "params": {}}
+    )
+    assert status == 200
+    assert body["id"] == 5
+    assert body["error"]["code"] == -32601
+    assert "result" not in body
+    # Parts must be exactly one data part carrying the packet.
+    bad_parts = (
+        [],
+        [{"data": _packet("pkt-parts-a")}, {"data": _packet("pkt-parts-b")}],
+        [{"text": "hello"}],
+    )
+    for parts in bad_parts:
+        payload = {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "SendMessage",
+            "params": {"message": {"messageId": "msg-6", "role": "ROLE_USER", "parts": parts}},
+        }
+        status, body = _jsonrpc_post(relay.url, payload)
+        assert status == 200
+        assert body["error"]["code"] == -32602
+        assert "result" not in body
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_shared_per_ip_rate_limit_spans_both_write_paths(start_relay):
+    relay = start_relay("--per-ip-rate", "2", "--per-ip-window", "60")
+    status, reply = _post(relay.url, sign_message(_packet("pkt-shared-1"), WRITER_A_KEY))
+    assert status == 200
+    assert reply["status"] == "isolated"
+    # A key-free health GET never consumes the write budget.
+    assert _get(relay.url, relay_mod.HEALTH_PATH)[0] == 200
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(sign_message(_packet("pkt-shared-2"), WRITER_A_KEY))
+    )
+    assert status == 200
+    assert _reply_data(body)["status"] == "isolated"
+
+    # The third write, on either path, is the bare pre-body 429.
+    status, limited = _post(relay.url, sign_message(_packet("pkt-shared-3"), WRITER_A_KEY))
+    assert status == 429
+    assert limited["packet_ref"] == "unknown"
+    assert "result" not in limited  # bare Absorption Result, no JSON-RPC envelope
+    assert limited["reason"].startswith("rate_limit: per-ip")
+
+    # Still over budget: a declared but unsent body is not waited for.
+    status, bare = _raw_post(relay.url, "100", path=relay_mod.JSONRPC_ENDPOINT)
+    assert status == 429
+    assert bare["status"] == "rejected"
+    assert bare["reason"].startswith("rate_limit: per-ip")
+    assert [p.name for p in relay.packet_files()] == ["pkt-shared-1.json", "pkt-shared-2.json"]
+
+
+def test_jsonrpc_global_volume_429_keeps_envelope_and_status(start_relay):
+    """A global-volume cap keeps the Message envelope but reports HTTP 429."""
+    relay = start_relay("--global-volume", "1", "--global-window", "3600", "--per-ip-rate", "50")
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(sign_message(_packet("pkt-rpc-vol-1"), WRITER_A_KEY))
+    )
+    assert status == 200
+    assert _reply_data(body)["status"] == "isolated"
+
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(sign_message(_packet("pkt-rpc-vol-2"), WRITER_A_KEY))
+    )
+    assert status == 429
+    assert body["jsonrpc"] == "2.0"
+    data = _reply_data(body)
+    assert data["status"] == "rejected"
+    assert data["reason"].startswith("rate_limit: global_volume")
+    assert [p.name for p in relay.packet_files()] == ["pkt-rpc-vol-1.json"]
+
+
+# ---------------------------------------------------------------------------
 # 9-11: body cap, logging, server knobs and CLI surface
 # ---------------------------------------------------------------------------
 
 
-def _raw_post(url, content_length, body=b"", headers=None):
+def _raw_post(url, content_length, body=b"", headers=None, path=None):
     parts = urlsplit(url)
     conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=CLIENT_TIMEOUT)
     try:
-        conn.putrequest("POST", transport.ENDPOINT)
+        conn.putrequest("POST", path or transport.ENDPOINT)
         conn.putheader("Content-Type", "application/json")
         for name, value in (headers or {}).items():
             conn.putheader(name, value)
@@ -353,6 +584,17 @@ def test_oversized_body_is_413_before_rate_limiting(start_relay):
     assert status == 413
     assert reply["packet_ref"] == "unknown"
     assert reply["reason"].startswith("payload_too_large:")
+    assert relay.packet_files() == []
+
+def test_oversized_jsonrpc_body_is_413_before_rate_limiting(start_relay):
+    relay = start_relay("--per-ip-rate", "1")
+    status, reply = _raw_post(
+        relay.url, str(transport.MAX_BODY_BYTES + 1), path=relay_mod.JSONRPC_ENDPOINT
+    )
+    assert status == 413
+    assert reply["packet_ref"] == "unknown"
+    assert reply["reason"].startswith("payload_too_large:")
+    assert "result" not in reply  # bare Absorption Result, not a JSON-RPC envelope
     assert relay.packet_files() == []
 
 def _log_text(caplog):
@@ -390,6 +632,25 @@ def test_access_log_line_and_no_key_or_packet_material(start_relay, caplog):
     assert WRITER_B_KEY not in text
     assert "retry_loop" not in text  # never the packet body
     assert "signature" not in text
+
+
+def test_jsonrpc_access_log_line_and_no_key_or_packet_material(start_relay, caplog):
+    relay = start_relay()
+    with caplog.at_level(logging.INFO, logger=LOGGER):
+        status, body = _jsonrpc_post(
+            relay.url, _send_message_rpc(sign_message(_packet("pkt-rpc-log"), WRITER_A_KEY))
+        )
+        assert status == 200
+        assert _reply_data(body)["status"] == "isolated"
+        text = _wait_for_log(caplog, "path=" + relay_mod.JSONRPC_ENDPOINT)
+    assert "path=/a2a/v1" in text
+    assert "method=POST" in text
+    assert "status=200" in text
+    assert "key=writer-a" in text
+    assert WRITER_A_KEY not in text
+    assert WRITER_B_KEY not in text
+    assert "signature" not in text
+    assert "retry_loop" not in text
 
 
 def test_handler_exception_logs_type_only(start_relay, caplog, monkeypatch):

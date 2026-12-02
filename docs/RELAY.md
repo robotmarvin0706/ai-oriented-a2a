@@ -1,13 +1,16 @@
 # A2A Public Demo Relay
 
 `ai_oriented_a2a.relay` is the public demo relay added for 0.4.6. It is a small,
-standard-library-only front door for external writers: it accepts one write
-path, attributes each packet to a configured writer key by HMAC-SHA256
-verification, applies the library content policy, caps traffic, and then only
-**quarantines** the packet on disk. It never absorbs a packet into a live
-corpus. Since 0.4.7 it also enforces a wall-clock request_timeout (default 15
-seconds) from accept to reply, so a client that keeps trickling bytes is cut
-off.
+standard-library-only front door for external writers: it accepts a bare v0.4
+packet at `POST /a2a/message` and an A2A v1.0 JSON-RPC request at
+`POST /a2a/v1`, attributes each packet to a configured writer key by
+HMAC-SHA256 verification, applies the library content policy, caps traffic, and
+then only **quarantines** the packet on disk. It never absorbs a packet into a
+live corpus. Since 0.4.7 it also enforces a wall-clock request_timeout (default
+15 seconds) from accept to reply, so a client that keeps trickling bytes is cut
+off. The documented URL for the JSON-RPC entry is
+`https://relay.modelfar.fun/a2a/v1`; that path is not callable on the live host
+until this version is installed there.
 
 > **Public demo. Content is untrusted. Not for production.**
 
@@ -17,11 +20,19 @@ A matching HMAC-SHA256 signature only shows that the sender holds a configured
 shared key; it is not identity authentication and it does not make a peer
 trustworthy.
 
-## What this release does not have
+## What this relay does and does not have
 
-- No Agent Card: `GET /.well-known/agent-card.json` returns **404**. There is no
-  stub card behind it.
-- No A2A v1.0 `SendMessage`: the only write path is `POST /a2a/message`.
+- `POST /a2a/message` still accepts a bare v0.4 packet (same wire contract as
+  the library).
+- `POST /a2a/v1` is the A2A v1.0 JSON-RPC entry. It accepts `SendMessage`
+  (the Absorption Result is returned in a Message data part; the relay does
+  not create tasks), and `GetTask` / `CancelTask` return `TaskNotFoundError`
+  (`-32001`). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That
+  URL is not live until this version is installed on `relay.modelfar.fun`.
+  Do not use `POST /message:send` as the live path.
+- No Agent Card from the application: `GET /.well-known/agent-card.json`
+  returns **404**. There is no stub card behind it. A reverse proxy may hang a
+  card after acceptance; do not hang `/.well-known/agent-card.json` now.
 - No homepage: `GET /` returns **404**.
 - `examples/network_dual_end.py` is **not** the public relay. It is a local
   demo that prints packet contents and uses a non-threaded `HTTPServer`. Do not
@@ -46,12 +57,14 @@ explicitly.
 
 | Path | Method | Behaviour |
 | --- | --- | --- |
-| `/a2a/message` | POST | The only write path. Same wire contract as the library. |
+| `/a2a/message` | POST | Bare v0.4 packet write path. Same wire contract as the library. |
+| `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Documented URL: `https://relay.modelfar.fun/a2a/v1` (not callable on the live host until this version is installed). |
 | `/health` | GET | Key-free, no-write liveness: HTTP 200, `Content-Type: text/plain; charset=utf-8`, body `ok\n`. No key required, quarantine untouched, no body parsed. |
-| anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. |
+| anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. |
 
 `GET /health` never counts against the per-IP write budget, because that budget
-only counts `POST /a2a/message` requests.
+only counts write requests on `POST /a2a/message` and `POST /a2a/v1`. Both
+write paths share the same per-IP counter.
 
 ## Bind address
 
@@ -73,7 +86,7 @@ both are set.
 | `--read-timeout` | `A2A_RELAY_READ_TIMEOUT` | `15` | Forwarded to the library server idle read timeout (seconds) |
 | `--request-timeout` | `A2A_RELAY_REQUEST_TIMEOUT` | `15` | Forwarded to the library wall-clock request timeout (seconds): total request duration from accept to reply |
 | `--max-threads` | `A2A_RELAY_MAX_THREADS` | `32` | Forwarded to the library thread cap |
-| `--per-ip-rate` | `A2A_RELAY_PER_IP_RATE` | `30` | Max `POST /a2a/message` requests per IP per window |
+| `--per-ip-rate` | `A2A_RELAY_PER_IP_RATE` | `30` | Max write requests (`POST /a2a/message` and `POST /a2a/v1` combined) per IP per window |
 | `--per-ip-window` | `A2A_RELAY_PER_IP_WINDOW` | `60` | Per-IP window in seconds |
 | `--global-volume` | `A2A_RELAY_GLOBAL_VOLUME` | `10000` | Max **accepted** (quarantined) writes per window |
 | `--global-window` | `A2A_RELAY_GLOBAL_WINDOW` | `86400` | Global volume window in seconds |
@@ -123,8 +136,16 @@ a flag: there is deliberately no such flag.
 
 ## Write-path order
 
-`POST /a2a/message` runs the following order; nothing later happens if an
-earlier step refuses.
+`POST /a2a/message` and `POST /a2a/v1` share the same write pipeline after a
+v0.4 packet is in hand. Both entries apply steps 1–2 (body cap and per-IP
+rate limit) **before the body is read**, and they share the per-IP counter.
+`POST /a2a/message` then parses a bare v0.4 packet and continues from step 3.
+`POST /a2a/v1` first unwraps a JSON-RPC 2.0 request: `SendMessage` takes the
+v0.4 packet from `params.message.parts` (exactly one data part) and continues
+from step 3; `GetTask` and `CancelTask` return JSON-RPC error `-32001`
+(`TaskNotFoundError`) with no `task`; other methods return `-32601`; a body
+that is not valid JSON returns `-32700`; `parts` that is not exactly one data
+part returns `-32602`. Nothing later happens if an earlier step refuses.
 
 1. **Library body cap** - the request must carry a valid `Content-Length` of at
    most 1 MiB. A missing, invalid, or too-large length gets HTTP **413** and a
@@ -135,14 +156,21 @@ earlier step refuses.
    a substitute). Over budget: HTTP **429**, reason starting with
    `rate_limit: per-ip`, the request is **dropped** - not queued, not stored,
    body not read.
-3. Parse JSON. Invalid JSON is HTTP **400** with reason `invalid json`, exactly
-   as the library does it. Then the library version check.
+3. Parse JSON, then the library version check. On `POST /a2a/message`, invalid
+   JSON is HTTP **400** with reason `invalid json`, exactly as the library does
+   it. On `POST /a2a/v1`, a body that is not valid JSON is a JSON-RPC error
+   `-32700` (HTTP 200).
 4. **Signature attribution** with the configured key set (see above). No match:
-   HTTP 200, reason `signature verification failed`, nothing stored.
+   nothing is stored. On `POST /a2a/message` this is HTTP 200 with reason
+   `signature verification failed`. On `POST /a2a/v1` the same Absorption
+   Result is returned inside the `SendMessage` Message data part (still HTTP
+   200); it is not turned into a JSON-RPC error.
 5. **Content policy** - `content_policy_rejection(msg)` from
    `ai_oriented_a2a.content`, called **before any absorb or store**. Its result
-   is returned unchanged (HTTP 200, reason starting with `content_policy:`) and
-   **nothing** is written under the quarantine directory.
+   is returned unchanged (reason starting with `content_policy:`) and
+   **nothing** is written under the quarantine directory. `POST /a2a/message`
+   returns that Absorption Result as the HTTP 200 body; `POST /a2a/v1` wraps
+   it in the `SendMessage` Message (HTTP 200).
 6. **Global volume cap** on accepted writes. Over budget: HTTP **429**, reason
    starting with `rate_limit: global_volume`, dropped and not stored. Only an
    accepted (soon to be quarantined) write consumes this budget.
@@ -150,11 +178,19 @@ earlier step refuses.
    same directory, then `os.replace`. The file name is `<packet id>.json` (a
    random id when the packet id is missing or not a plain safe token), holding
    the packet JSON only.
-8. **Reply** with a legal Absorption Result: HTTP 200, `status=isolated`, reason
+8. **Reply** with a legal Absorption Result: `status=isolated`, reason
    starting with `quarantined:`. The packet is held for review and is **not** in
    the default corpus, which is why the status is `isolated` and not
-   `absorbed`. When a writer key matched, the reply is signed with that same
-   key.
+   `absorbed`. When a writer key matched, the Absorption Result is signed with
+   that same key. On `POST /a2a/message` the Result is the HTTP 200 body. On
+   `POST /a2a/v1` a successful or protocol-level-rejected `SendMessage` is
+   HTTP 200 of the form `{"jsonrpc":"2.0","id":<original id>,"result":{"message":{...}}}`:
+   the message `role` is `ROLE_AGENT`, the data part holds the Absorption
+   Result with `mediaType` `application/json`, and `extensions` includes
+   `https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04`.
+   The JSON-RPC `result` must not contain `task`. Steps 1–2 (HTTP 413 / 429
+   before the body is read) still return the same bare Absorption Result as
+   `POST /a2a/message` on both write paths.
 
 ## Quarantine layout
 
@@ -248,7 +284,13 @@ owns the edge - and it never SSHes anywhere.
 
 ## Nginx in front
 
-Proxy both paths to the relay, and nothing else:
+Proxy the write paths and `/health` to the relay, and nothing else. Exact-match
+`location =` blocks do **not** inherit `limit_req` / `limit_conn` from
+`server` or `location /`; write those directives **inside** each write-path
+location. Use the zone names already defined in the `http` block on the host
+(the names below are examples). Do **not** hang `/.well-known/agent-card.json`
+now; the application still returns 404 for that path, and a reverse proxy
+should serve a card only after acceptance.
 
 ```nginx
 location = /a2a/message {
@@ -256,6 +298,21 @@ location = /a2a/message {
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     client_max_body_size 1m;
+    limit_req zone=a2a burst=10 nodelay;
+    limit_conn a2aconn 8;
+    limit_req_status 429;
+    limit_conn_status 429;
+}
+
+location = /a2a/v1 {
+    proxy_pass http://127.0.0.1:8020;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    client_max_body_size 1m;
+    limit_req zone=a2a burst=10 nodelay;
+    limit_conn a2aconn 8;
+    limit_req_status 429;
+    limit_conn_status 429;
 }
 
 location = /health {
@@ -271,10 +328,12 @@ relay will only reject with HTTP 413.
 
 ## Tests
 
-`tests/interop/test_relay.py` covers the two paths, the 404s, attribution,
-content policy, the per-IP and global limits, the 413, the quarantine-only
-write, the log line and the server knobs. It binds `127.0.0.1` with `--port 0`
-and uses temporary directories; nothing is written to `/var/lib/...`.
+`tests/interop/test_relay.py` covers `POST /a2a/message`, `POST /a2a/v1`,
+`GET /health`, the 404s (including `GET /.well-known/agent-card.json`),
+attribution, content policy, the shared per-IP and global limits, the 413, the
+quarantine-only write, the log line and the server knobs. It binds
+`127.0.0.1` with `--port 0` and uses temporary directories; nothing is written
+to `/var/lib/...`.
 
 Run it with:
 
@@ -288,7 +347,11 @@ python -m pytest -q tests/interop/test_relay.py
 - [ ] `/etc/a2a-relay/env` holds paths and numbers only, mode `0600`.
 - [ ] `ExecStart` has no key arguments.
 - [ ] Bind stays `127.0.0.1:8020`; the proxy terminates TLS.
-- [ ] `location = /health` and `location = /a2a/message` proxy to
-      `http://127.0.0.1:8020`.
+- [ ] `location = /health`, `location = /a2a/message`, and
+      `location = /a2a/v1` proxy to `http://127.0.0.1:8020`. On the two write
+      paths, `limit_req`, `limit_conn`, `limit_req_status 429`, and
+      `limit_conn_status 429` are written **inside** the exact-match location
+      (exact-match locations do not inherit them from `server` or
+      `location /`). Do not hang `/.well-known/agent-card.json` now.
 - [ ] `A2A_EXPERIENCE_DIR` does not point at the quarantine directory.
 - [ ] Quarantine is reviewed by a human before anything else reads it.
