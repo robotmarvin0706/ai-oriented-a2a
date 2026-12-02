@@ -5,7 +5,9 @@ standard-library-only front door for external writers: it accepts one write
 path, attributes each packet to a configured writer key by HMAC-SHA256
 verification, applies the library content policy, caps traffic, and then only
 **quarantines** the packet on disk. It never absorbs a packet into a live
-corpus.
+corpus. Since 0.4.7 it also enforces a wall-clock request_timeout (default 15
+seconds) from accept to reply, so a client that keeps trickling bytes is cut
+off.
 
 > **Public demo. Content is untrusted. Not for production.**
 
