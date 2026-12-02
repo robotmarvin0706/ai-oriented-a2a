@@ -13,6 +13,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 - Experiment 5 runner (`experiments/multi_model/`) for the multi-model pre-registration `docs/PREREG_MULTI_MODEL.md` (#98): three pinned Model Studio ids run in the registered order, one shared CNY 100.00 ledger at the frozen USD prices and FX 6.7069, the three §5.5 divergence-packet classes with frozen reference answers, the §8.4 validity gate and §8.5 cross-model label, the §13 stop rules including the `glm-5.3` thinking-content halt (`enable_thinking: false` is still sent). It reuses `experiments/llm_host/` without editing it; experiment 4 replay is unchanged. Offline tests only; no model call was made.
 
+### Fixed
+
+- The experiment 5 runner now refuses to start a live phase when its output directory already holds any artifact file, not only `status.json`. `status.json` is written at the end of the phase, so a process killed mid-phase could previously be started again in the same directory and would append duplicate records and charge the shared ledger twice (PREREG_MULTI_MODEL.md §13 item 2).
+
 ### Changed
 
 - Docs now record that, since 2026-12-02, the public demo Agent Card is served at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0) and is not a registry. Public demo. Content is untrusted. Not for production.
