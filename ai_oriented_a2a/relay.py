@@ -423,19 +423,23 @@ class RelayState:
 
 # JSON-RPC error codes used on POST /a2a/v1 (A2A v1.0 mapping).
 RPC_PARSE_ERROR = -32700
+RPC_INVALID_REQUEST = -32600
 RPC_INVALID_PARAMS = -32602
 RPC_METHOD_NOT_FOUND = -32601
 RPC_TASK_NOT_FOUND = -32001
 RPC_TASK_NOT_FOUND_MESSAGE = "Task not found"
 
 
+def _usable_rpc_id(raw: Any) -> bool:
+    """True when ``raw`` is an id we can echo: a string, a number, or null."""
+    if raw is None or isinstance(raw, str):
+        return True
+    return isinstance(raw, (int, float)) and not isinstance(raw, bool)
+
+
 def _rpc_id(raw: Any) -> Any:
     """Return the JSON-RPC id to echo: a string, a number, or None."""
-    if raw is None or isinstance(raw, str):
-        return raw
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        return raw
-    return None
+    return raw if _usable_rpc_id(raw) else None
 
 
 def _rpc_error(rpc_id: Any, code: int, message: str) -> Dict[str, Any]:
@@ -687,14 +691,29 @@ class RelayRequestHandler(A2ARequestHandler):
         rpc_id: Any = None
         try:
             request = json.loads(body.decode())
-            if not isinstance(request, dict):
-                raise ValueError("request must be a JSON object")
         except Exception:
-            # Not JSON, or JSON that is not an object (a batch array included).
+            # Only JSON that cannot be parsed at all is a parse error.
             self._send_json(_rpc_error(rpc_id, RPC_PARSE_ERROR, "Parse error"))
             return 200, length, "-"
-        rpc_id = _rpc_id(request.get("id"))
+        if not isinstance(request, dict):
+            # Parsed fine but not a Request: arrays (a batch included), scalars,
+            # and null are all a single Invalid Request. Batches are not
+            # supported, so the inner requests are never iterated.
+            self._send_json(_rpc_error(None, RPC_INVALID_REQUEST, "Invalid Request"))
+            return 200, length, "-"
         method = request.get("method")
+        if (
+            request.get("jsonrpc") != "2.0"
+            or not isinstance(method, str)
+            or not _usable_rpc_id(request.get("id"))
+        ):
+            # Anything that is not a valid JSON-RPC 2.0 Request is Invalid
+            # Request. A usable id is echoed; an unusable or absent one is
+            # reported as null, which is what _rpc_id already does.
+            rpc_id = _rpc_id(request.get("id"))
+            self._send_json(_rpc_error(rpc_id, RPC_INVALID_REQUEST, "Invalid Request"))
+            return 200, length, "-"
+        rpc_id = _rpc_id(request.get("id"))
         if method in ("GetTask", "CancelTask"):
             # The relay creates no tasks, so there is never one to return.
             self._send_json(

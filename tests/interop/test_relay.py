@@ -485,6 +485,42 @@ def test_jsonrpc_envelope_errors(start_relay):
     assert body["id"] == 5
     assert body["error"]["code"] == -32601
     assert "result" not in body
+    # Valid JSON that is not a Request is Invalid Request, never a parse error:
+    # an empty array, a batch array (no batch support: the inner request is
+    # never processed), and a scalar number.
+    not_requests = (
+        [],
+        [{"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {}}],
+        5,
+        "a string",
+        True,
+        None,
+    )
+    for payload in not_requests:
+        status, body = _jsonrpc_post(relay.url, payload)
+        assert status == 200
+        assert body["jsonrpc"] == "2.0"
+        assert body["error"]["code"] == -32600
+        assert body["id"] is None
+        assert "result" not in body
+    # An object that is not a JSON-RPC 2.0 Request is Invalid Request too.
+    # A usable id is echoed, an unusable one becomes null.
+    invalid_requests = (
+        ({"id": 1, "method": "SendMessage", "params": {}}, 1),  # jsonrpc missing
+        ({"jsonrpc": "1.0", "id": 2, "method": "SendMessage"}, 2),  # wrong version
+        ({"jsonrpc": "2.0", "id": 8, "method": 123}, 8),  # non-string method
+        ({"jsonrpc": "2.0", "id": 9}, 9),  # method missing
+        ({"jsonrpc": "2.0", "id": True, "method": "SendMessage"}, None),  # bool id
+        ({"jsonrpc": "2.0", "id": {"a": 1}, "method": "SendMessage"}, None),
+        ({"jsonrpc": "2.0", "id": [1], "method": "SendMessage"}, None),
+    )
+    for payload, expected_id in invalid_requests:
+        status, body = _jsonrpc_post(relay.url, payload)
+        assert status == 200
+        assert body["jsonrpc"] == "2.0"
+        assert body["error"]["code"] == -32600
+        assert body["id"] == expected_id
+        assert "result" not in body
     # Parts must be exactly one data part carrying the packet.
     bad_parts = (
         [],

@@ -159,7 +159,9 @@ part returns `-32602`. Nothing later happens if an earlier step refuses.
 3. Parse JSON, then the library version check. On `POST /a2a/message`, invalid
    JSON is HTTP **400** with reason `invalid json`, exactly as the library does
    it. On `POST /a2a/v1`, a body that is not valid JSON is a JSON-RPC error
-   `-32700` (HTTP 200).
+   `-32700` (HTTP 200). Valid JSON that is not a JSON-RPC 2.0 Request
+   (including a batch array; this entry has no batch support) is `-32600`
+   (`Invalid Request`), with `id: null` when the id is unusable.
 4. **Signature attribution** with the configured key set (see above). No match:
    nothing is stored. On `POST /a2a/message` this is HTTP 200 with reason
    `signature verification failed`. On `POST /a2a/v1` the same Absorption
@@ -173,7 +175,14 @@ part returns `-32602`. Nothing later happens if an earlier step refuses.
    it in the `SendMessage` Message (HTTP 200).
 6. **Global volume cap** on accepted writes. Over budget: HTTP **429**, reason
    starting with `rate_limit: global_volume`, dropped and not stored. Only an
-   accepted (soon to be quarantined) write consumes this budget.
+   accepted (soon to be quarantined) write consumes this budget. On
+   `POST /a2a/message` this is a bare Absorption Result. On `POST /a2a/v1`,
+   because the JSON-RPC request has already been parsed, the same Result is
+   wrapped in the `SendMessage` Message envelope, still with HTTP 429.
+   Clients must treat the HTTP 429 status as the signal: the official Python
+   A2A SDK discards the body for any non-2xx response that does not carry a
+   known A2A JSON-RPC error code, so the Message envelope is not visible to
+   that client.
 7. **Store in the quarantine directory only**, atomically: a temp file in the
    same directory, then `os.replace`. The file name is `<packet id>.json` (a
    random id when the packet id is missing or not a plain safe token), holding
@@ -190,7 +199,12 @@ part returns `-32602`. Nothing later happens if an earlier step refuses.
    `https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04`.
    The JSON-RPC `result` must not contain `task`. Steps 1–2 (HTTP 413 / 429
    before the body is read) still return the same bare Absorption Result as
-   `POST /a2a/message` on both write paths.
+   `POST /a2a/message` on both write paths, because no JSON-RPC `id` is
+   available yet. That is distinct from the post-parse global-volume 429 in
+   step 6, which on `/a2a/v1` carries the Message envelope. In both 429
+   cases, clients must treat the HTTP status as the signal; the official
+   Python A2A SDK discards the body for any non-2xx response that does not
+   carry a known A2A JSON-RPC error code.
 
 ## Quarantine layout
 
@@ -284,33 +298,48 @@ owns the edge - and it never SSHes anywhere.
 
 ## Nginx in front
 
-Proxy the write paths and `/health` to the relay, and nothing else. Exact-match
-`location =` blocks do **not** inherit `limit_req` / `limit_conn` from
-`server` or `location /`; write those directives **inside** each write-path
-location. Use the zone names already defined in the `http` block on the host
-(the names below are examples). Do **not** hang `/.well-known/agent-card.json`
-now; the application still returns 404 for that path, and a reverse proxy
-should serve a card only after acceptance.
+Proxy the write paths and `/health` to the relay, and nothing else. Write
+`limit_req`, `limit_conn`, `limit_req_status 429`, and `limit_conn_status 429`
+explicitly **inside** each write-path location so those limits are not
+overridden or missed (a same-named directive in the location would replace an
+inherited one). The zone names below (`relay_req`, `relay_conn`) are the ones
+defined in the host's `relay-zones.conf`. Do **not** hang
+`/.well-known/agent-card.json` now; the application still returns 404 for that
+path, and a reverse proxy should serve a card only after acceptance.
 
 ```nginx
 location = /a2a/message {
     proxy_pass http://127.0.0.1:8020;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    proxy_send_timeout    15s;
+    proxy_read_timeout    15s;
     client_max_body_size 1m;
-    limit_req zone=a2a burst=10 nodelay;
-    limit_conn a2aconn 8;
+    limit_req zone=relay_req burst=10 nodelay;
+    limit_conn relay_conn 20;
     limit_req_status 429;
     limit_conn_status 429;
 }
 
 location = /a2a/v1 {
     proxy_pass http://127.0.0.1:8020;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    proxy_send_timeout    15s;
+    proxy_read_timeout    15s;
     client_max_body_size 1m;
-    limit_req zone=a2a burst=10 nodelay;
-    limit_conn a2aconn 8;
+    limit_req zone=relay_req burst=10 nodelay;
+    limit_conn relay_conn 20;
     limit_req_status 429;
     limit_conn_status 429;
 }
@@ -349,9 +378,11 @@ python -m pytest -q tests/interop/test_relay.py
 - [ ] Bind stays `127.0.0.1:8020`; the proxy terminates TLS.
 - [ ] `location = /health`, `location = /a2a/message`, and
       `location = /a2a/v1` proxy to `http://127.0.0.1:8020`. On the two write
-      paths, `limit_req`, `limit_conn`, `limit_req_status 429`, and
-      `limit_conn_status 429` are written **inside** the exact-match location
-      (exact-match locations do not inherit them from `server` or
-      `location /`). Do not hang `/.well-known/agent-card.json` now.
+      paths, `limit_req zone=relay_req burst=10 nodelay`,
+      `limit_conn relay_conn 20`, `limit_req_status 429`, and
+      `limit_conn_status 429` are written **inside** the location (these are
+      the zone names defined in the host's `relay-zones.conf`; write them
+      explicitly so they are not overridden or missed). Do not hang
+      `/.well-known/agent-card.json` now.
 - [ ] `A2A_EXPERIENCE_DIR` does not point at the quarantine directory.
 - [ ] Quarantine is reviewed by a human before anything else reads it.

@@ -89,7 +89,7 @@ Do not wrap an Absorption Result as a `Task` or as an artifact, and do not map `
 
 Because this mapping does not create a task, `GetTask` and `CancelTask` return `TaskNotFoundError` (JSON-RPC code `-32001`).
 
-The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is this mapping's live write path. The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
+The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the relay's implementation of this mapping (not callable until installed). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
 
 **Request**
 
