@@ -283,9 +283,9 @@ material only in the keys file (`0600`, owner `a2a-relay`).
 `deploy/install-relay.sh` is meant to run **on the server**:
 
 ```sh
-sudo ./install-relay.sh                      # installs ai-oriented-a2a==0.4.7 (once released)
-sudo ./install-relay.sh 0.4.7
-sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.7-py3-none-any.whl
+sudo ./install-relay.sh                      # installs ai-oriented-a2a==0.4.8 (once released)
+sudo ./install-relay.sh 0.4.8
+sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.8-py3-none-any.whl
 ```
 
 It creates the `a2a-relay` system user, creates `/opt/a2a-relay/venv` and
