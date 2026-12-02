@@ -6,7 +6,7 @@ Status: non-normative. This document maps ai-oriented-a2a v0.4 messages onto A2A
 
 This mapping covers Experience Packets and Absorption Results: how to carry each v0.4 JSON object, unchanged, inside an A2A `Message` data part, and how the MCP bridge tools correspond to those protocol actions.
 
-Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A. The public demo relay's `POST /a2a/v1` is this mapping's live entry once that version is installed on `relay.modelfar.fun`; until then it is not externally callable.
+Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A. The public demo relay's `POST /a2a/v1` is this mapping's documented live entry at `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0), which is the SendMessage endpoint described by the live Agent Card. This document does not claim which library version the live host is running.
 
 Peer discovery remains address-only ([SPEC.md](../SPEC.md) §4): a peer is reached by a configured endpoint. The MCP bridge is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as [`io.github.robotmarvin0706/ai-oriented-a2a`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robotmarvin0706%2Fai-oriented-a2a/versions/latest); that listing is only a distribution channel for the bridge package. It is not peer discovery and is not a trust signal.
 
@@ -18,7 +18,7 @@ The v0.4 extension URI is:
 https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04
 ```
 
-If an Agent Card is published later and supports this mapping, it would declare the extension under `capabilities.extensions[]` as an `AgentExtension`:
+The public demo Agent Card at `https://relay.modelfar.fun/.well-known/agent-card.json` declares this extension under `capabilities.extensions[]` as an `AgentExtension`:
 
 ```json
 {
@@ -33,7 +33,7 @@ If an Agent Card is published later and supports this mapping, it would declare 
 
 `required` is `false` so an A2A client that does not understand this extension can still interact. A breaking change to the v0.4 wire format (for example a move to v0.5) uses a new extension URI; this URI is specific to wire version 0.4.
 
-This repository does not publish an Agent Card. A static template lives at `deploy/agent-card.json`; serving it at `https://relay.modelfar.fun/.well-known/agent-card.json` is a later operations step. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
+Since 2026-12-02 that card has been served by Nginx as a static JSON file whose content matches `deploy/agent-card.json` in this repository. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0). It is not a registry. Public demo. Content is untrusted. Not for production. The card is served from the relay's own domain at `/.well-known/agent-card.json`, the `supportedInterfaces[].url` is that callable endpoint, and the interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
 
 ## Experience Packet to A2A
 
@@ -91,7 +91,7 @@ Because this mapping does not create a task, `GetTask` and `CancelTask` return `
 
 The A2A protocol version of this entry is `1.0`, read from the `A2A-Version` HTTP header: a missing header is treated as `1.0`, `1.0` and any `1.0.x` patch value are accepted as the same 1.0 line (spec §3.6: patch numbers MUST NOT be considered when negotiating), and anything else returns JSON-RPC error `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error, not an Absorption Result). The native Experience Packet entry `POST /a2a/message` does not read this header; its `version` field stays the packet version (`0.3` / `0.4`).
 
-The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the relay's implementation of this mapping (not callable until installed). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
+The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the relay's implementation of this mapping. The documented URL is `https://relay.modelfar.fun/a2a/v1`, the SendMessage endpoint described by the live Agent Card. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
 
 **Request**
 
@@ -175,7 +175,7 @@ The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the
 
 `messageId` and `contextId` in these examples are A2A transport identifiers, not v0.4 fields.
 
-A `GetTask` or `CancelTask` call under this mapping is sent to the same relay `POST /a2a/v1` entry (documented URL `https://relay.modelfar.fun/a2a/v1`; not externally usable until this version is installed on that host):
+A `GetTask` or `CancelTask` call under this mapping is sent to the same relay `POST /a2a/v1` entry (documented URL `https://relay.modelfar.fun/a2a/v1`):
 
 ```json
 {
@@ -225,7 +225,7 @@ The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` 
 ## What this mapping does not do
 
 - It does not define a registry. Peer discovery remains address-only. An MCP registry listing is only a distribution channel for the bridge package, not a way to find peers and not a trust signal.
-- It does not provide an Agent Card. A card, if any, is provided later by a relay domain. A static template lives at `deploy/agent-card.json`; serving it at `https://relay.modelfar.fun/.well-known/agent-card.json` is a later operations step.
+- It does not itself mint an Agent Card. The public demo relay's Agent Card has been served since 2026-12-02 at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The card describes only that one relay endpoint and is not a registry. Public demo. Content is untrusted. Not for production.
 - It does not define new v0.4 message types or change the v0.4 wire format.
 - It does not bring the A2A task lifecycle into v0.4. Absorption Results are not tasks, artifacts, or A2A task states.
 - Interoperability testing is limited to the official Python package `a2a-sdk` 1.4.0 (`JsonRpcTransport`) against a local relay `POST /a2a/v1`: `SendMessage` of a signed Experience Packet whose integer fields the SDK rewrites to doubles, HMAC verification of that write, acceptance of `A2A-Version` on the 1.0 line, and a reply Message that carries `contextId`. This mapping does not claim testing of other language SDKs, of streaming, of the HTTP+JSON `/message:send` binding, of gRPC, or of the live host.

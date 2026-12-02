@@ -9,8 +9,9 @@ then only **quarantines** the packet on disk. It never absorbs a packet into a
 live corpus. Since 0.4.7 it also enforces a wall-clock request_timeout (default
 15 seconds) from accept to reply, so a client that keeps trickling bytes is cut
 off. The documented URL for the JSON-RPC entry is
-`https://relay.modelfar.fun/a2a/v1`; that path is not callable on the live host
-until this version is installed there.
+`https://relay.modelfar.fun/a2a/v1`, which is the SendMessage endpoint
+described by the live Agent Card. This document does not claim which
+library version the live host is running.
 
 > **Public demo. Content is untrusted. Not for production.**
 
@@ -27,19 +28,22 @@ trustworthy.
 - `POST /a2a/v1` is the A2A v1.0 JSON-RPC entry. It accepts `SendMessage`
   (the Absorption Result is returned in a Message data part; the relay does
   not create tasks), and `GetTask` / `CancelTask` return `TaskNotFoundError`
-  (`-32001`). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That
-  URL is not live until this version is installed on `relay.modelfar.fun`.
+  (`-32001`). The documented URL is `https://relay.modelfar.fun/a2a/v1`, the
+  SendMessage endpoint described by the live Agent Card.
   Do not use `POST /message:send` as the live path. This entry speaks A2A
   `1.0`: the `A2A-Version` HTTP header is read here, a missing header means
   `1.0`, `1.0` and any `1.0.x` patch value (spec §3.6: patch numbers MUST NOT
   be considered when negotiating) are accepted, and anything else gets
   `-32009` `VersionNotSupportedError`. `POST /a2a/message` does not read it.
-- No Agent Card from the application: `GET /.well-known/agent-card.json`
-  returns **404**. There is no stub card behind it. The application itself
-  still only serves the write paths and `/health`. A static template lives
-  at `deploy/agent-card.json` and is meant to be served by Nginx after the
-  live SendMessage path has been accepted on the host. Do not hang
-  `/.well-known/agent-card.json` until then.
+- The application itself still has no Agent Card: `GET /.well-known/agent-card.json`
+  on the relay process returns **404**. There is no stub card behind it. The
+  application itself still only serves the write paths and `/health`. Since
+  2026-12-02 Nginx serves a static JSON file at
+  `https://relay.modelfar.fun/.well-known/agent-card.json` whose content
+  matches `deploy/agent-card.json` in this repository. The card describes
+  only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1`
+  (JSON-RPC, A2A protocol 1.0). It is not a registry. Public demo. Content
+  is untrusted. Not for production.
 - No homepage: `GET /` returns **404**.
 - `examples/network_dual_end.py` is **not** the public relay. It is a local
   demo that prints packet contents and uses a non-threaded `HTTPServer`. Do not
@@ -65,9 +69,9 @@ explicitly.
 | Path | Method | Behaviour |
 | --- | --- | --- |
 | `/a2a/message` | POST | Bare v0.4 packet write path. Same wire contract as the library. |
-| `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Reads the `A2A-Version` header: missing means `1.0`, `1.0` and `1.0.x` are accepted, anything else is `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error). Documented URL: `https://relay.modelfar.fun/a2a/v1` (not callable on the live host until this version is installed). |
+| `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Reads the `A2A-Version` header: missing means `1.0`, `1.0` and `1.0.x` are accepted, anything else is `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error). Documented URL: `https://relay.modelfar.fun/a2a/v1` (the SendMessage endpoint described by the live Agent Card). |
 | `/health` | GET | Key-free, no-write liveness: HTTP 200, `Content-Type: text/plain; charset=utf-8`, body `ok\n`. No key required, quarantine untouched, no body parsed. |
-| anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. A static template is in `deploy/agent-card.json`; it is not hung on the domain yet. |
+| anything else | any | **404** from the application. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. On the public domain, since 2026-12-02, Nginx serves a static copy of `deploy/agent-card.json` at `https://relay.modelfar.fun/.well-known/agent-card.json`. |
 
 `GET /health` never counts against the per-IP write budget, because that budget
 only counts write requests on `POST /a2a/message` and `POST /a2a/v1`. Both
@@ -335,11 +339,11 @@ Proxy the write paths and `/health` to the relay, and nothing else. Write
 explicitly **inside** each write-path location so those limits are not
 overridden or missed (a same-named directive in the location would replace an
 inherited one). The zone names below (`relay_req`, `relay_conn`) are the ones
-defined in the host's `relay-zones.conf`. Do **not** hang
-`/.well-known/agent-card.json` until the live SendMessage path has been
-accepted on the host. The application itself still returns 404 for that
-path and only serves the write paths and `/health`. The static template is
-`deploy/agent-card.json`. When it is hung later, use an exact-match
+defined in the host's `relay-zones.conf`. Since 2026-12-02 Nginx serves
+the Agent Card at `https://relay.modelfar.fun/.well-known/agent-card.json`
+as a static JSON file whose content matches `deploy/agent-card.json`.
+The application itself still returns 404 for that path and only serves the
+write paths and `/health`. Keep an exact-match
 `location = /.well-known/agent-card.json`, point `alias` (or root) at that
 file, set `Content-Type: application/json`, and write the same limits
 (`limit_req`, `limit_conn`, `limit_req_status 429`, `limit_conn_status 429`,
@@ -396,7 +400,9 @@ relay will only reject with HTTP 413.
 ## Tests
 
 `tests/interop/test_relay.py` covers `POST /a2a/message`, `POST /a2a/v1`,
-`GET /health`, the 404s (including `GET /.well-known/agent-card.json`),
+`GET /health`, the 404s from the application itself (including
+`GET /.well-known/agent-card.json`; on the public domain that path is
+served by Nginx, not by the application),
 attribution, content policy, the shared per-IP and global limits, the 413, the
 quarantine-only write, the log line and the server knobs. It binds
 `127.0.0.1` with `--port 0` and uses temporary directories; nothing is written
@@ -420,10 +426,9 @@ python -m pytest -q tests/interop/test_relay.py
       `limit_conn relay_conn 20`, `limit_req_status 429`, and
       `limit_conn_status 429` are written **inside** the location (these are
       the zone names defined in the host's `relay-zones.conf`; write them
-      explicitly so they are not overridden or missed). Do not hang
-      `/.well-known/agent-card.json` until the live SendMessage path on
-      `https://relay.modelfar.fun/a2a/v1` has been accepted. The static
-      template is `deploy/agent-card.json`. When it is hung, use
+      explicitly so they are not overridden or missed). Since 2026-12-02 Nginx
+      serves `https://relay.modelfar.fun/.well-known/agent-card.json` as a
+      static copy of `deploy/agent-card.json`. Keep
       `location = /.well-known/agent-card.json`, `alias` (or root) pointing
       at that file, `Content-Type: application/json`, and the same
       `limit_req` / `limit_conn` / `limit_req_status 429` /

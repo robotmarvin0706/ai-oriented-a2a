@@ -9,9 +9,15 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Changed
+
+- Docs now record that, since 2026-12-02, the public demo Agent Card is served at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0) and is not a registry. Public demo. Content is untrusted. Not for production.
+
 ## [0.4.9] - 2026-12-02
 
 Release built from tag `v0.4.9`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch: HMAC verification now accepts finite integral JSON floats (so a write through official `a2a-sdk` 1.4.0 `JsonRpcTransport` still verifies), `POST /a2a/v1` honours the `A2A-Version` header and always sets `contextId` on reply Messages, and a limited official-SDK interop test is in the suite.
+
+Published to PyPI on 2026-12-02, built from tag `v0.4.9`, as `ai-oriented-a2a` 0.4.9 and `ai-oriented-a2a-mcp` 0.4.9.
 
 ### Fixed
 
