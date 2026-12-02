@@ -104,6 +104,18 @@ def _packet(packet_id=None):
     return packet
 
 
+def _packet_with_n(packet_id, n=3600):
+    """``_packet(packet_id)`` with an integer ``content.repro`` field pair.
+
+    ``content`` is free-form in the schema, so these fields sign as integers
+    (``3600``) and an official SDK / protobuf ``Value`` round trip may hand
+    them to the relay as ``3600.0``.
+    """
+    packet = _packet(packet_id)
+    packet["content"]["repro"] = {"n": n, "seed": n}
+    return packet
+
+
 def _inject_packet():
     return json.loads(INJECT_PACKET.read_text())
 
@@ -588,6 +600,152 @@ def test_jsonrpc_global_volume_429_keeps_envelope_and_status(start_relay):
     assert data["status"] == "rejected"
     assert data["reason"].startswith("rate_limit: global_volume")
     assert [p.name for p in relay.packet_files()] == ["pkt-rpc-vol-1.json"]
+
+
+# ---------------------------------------------------------------------------
+# Integral floats on the verify path (both write paths)
+# ---------------------------------------------------------------------------
+
+
+def _float_repro(packet, value):
+    """A copy of ``packet`` whose ``content.repro`` fields are ``value``."""
+    out = json.loads(json.dumps(packet))
+    out["content"]["repro"] = {"n": value, "seed": value}
+    return out
+
+
+def test_integral_float_repro_is_accepted_on_both_write_paths(start_relay):
+    relay = start_relay()
+    signed = sign_message(_packet_with_n("pkt-float-bare"), WRITER_A_KEY)
+    repro = signed["content"]["repro"]
+    assert (repro["n"], repro["seed"]) == (3600, 3600)
+    assert all(isinstance(value, int) and not isinstance(value, bool) for value in repro.values())
+    status, reply = _post(relay.url, _float_repro(signed, 3600.0))
+    assert status == 200
+    assert reply["status"] == "isolated"
+    assert reply["reason"].startswith(relay_mod.QUARANTINE_REASON_PREFIX)
+    assert relay_mod.SIGNATURE_FAILED_REASON not in reply["reason"]
+
+    signed = sign_message(_packet_with_n("pkt-float-rpc"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(relay.url, _send_message_rpc(_float_repro(signed, 3600.0)))
+    assert status == 200
+    assert "error" not in body
+    data = _reply_data(body)
+    assert data["status"] == "isolated"
+    assert data["reason"].startswith(relay_mod.QUARANTINE_REASON_PREFIX)
+    assert [p.name for p in relay.packet_files()] == ["pkt-float-bare.json", "pkt-float-rpc.json"]
+
+
+def test_integer_repro_is_still_accepted_on_both_write_paths(start_relay):
+    relay = start_relay()
+    status, reply = _post(relay.url, sign_message(_packet_with_n("pkt-int-bare"), WRITER_A_KEY))
+    assert status == 200
+    assert reply["status"] == "isolated"
+
+    packet = sign_message(_packet_with_n("pkt-int-rpc"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet))
+    assert status == 200
+    assert "error" not in body
+    assert _reply_data(body)["status"] == "isolated"
+    assert [p.name for p in relay.packet_files()] == ["pkt-int-bare.json", "pkt-int-rpc.json"]
+
+
+def test_non_integral_float_repro_fails_on_both_write_paths(start_relay):
+    relay = start_relay()
+    signed = sign_message(_packet_with_n("pkt-half-bare"), WRITER_A_KEY)
+    status, reply = _post(relay.url, _float_repro(signed, 3600.5))
+    assert status == 200
+    assert reply["status"] == "rejected"
+    assert reply["reason"] == relay_mod.SIGNATURE_FAILED_REASON
+
+    signed = sign_message(_packet_with_n("pkt-half-rpc"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(relay.url, _send_message_rpc(_float_repro(signed, 3600.5)))
+    assert status == 200
+    assert "error" not in body
+    data = _reply_data(body)
+    assert data["status"] == "rejected"
+    assert data["reason"] == relay_mod.SIGNATURE_FAILED_REASON
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+# ---------------------------------------------------------------------------
+# A2A-Version on POST /a2a/v1
+# ---------------------------------------------------------------------------
+
+GET_TASK = {"jsonrpc": "2.0", "id": 3, "method": "GetTask", "params": {"id": "task-1"}}
+
+
+def test_a2a_version_absent_and_accepted_values_are_unchanged(start_relay):
+    relay = start_relay()
+    assert relay_mod.RPC_VERSION_NOT_SUPPORTED == -32009
+    for headers in (None, {"A2A-Version": "1.0"}, {"A2A-Version": "1.0.0"}):
+        status, body = _jsonrpc_post(relay.url, GET_TASK, headers=headers)
+        assert status == 200
+        assert body["id"] == 3
+        assert body["error"]["code"] == -32001
+        assert "result" not in body
+    packet = sign_message(_packet("pkt-ver-ok"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(packet), headers={"A2A-Version": "1.0"}
+    )
+    assert status == 200
+    assert "error" not in body
+    assert _reply_data(body)["status"] == "isolated"
+    assert [p.name for p in relay.packet_files()] == ["pkt-ver-ok.json"]
+
+
+@pytest.mark.parametrize("value", ["9.9", "", "foo", "v1.0"])
+def test_a2a_version_unsupported_is_32009_on_get_task(start_relay, value):
+    relay = start_relay()
+    status, body = _jsonrpc_post(relay.url, GET_TASK, headers={"A2A-Version": value})
+    assert status == 200
+    assert body["jsonrpc"] == "2.0"
+    assert body["id"] == 3
+    assert body["error"]["code"] == -32009
+    assert "VersionNotSupportedError" in body["error"]["message"]
+    assert "result" not in body
+    assert "packet_ref" not in body
+    assert "status" not in body
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_a2a_version_unsupported_rejects_signed_send_message(start_relay):
+    relay = start_relay()
+    packet = sign_message(_packet("pkt-ver-bad"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(packet, rpc_id=11), headers={"A2A-Version": "9.9"}
+    )
+    assert status == 200
+    assert body["jsonrpc"] == "2.0"
+    assert body["id"] == 11
+    assert body["error"]["code"] == -32009
+    assert "VersionNotSupportedError" in body["error"]["message"]
+    assert "result" not in body
+    # A JSON-RPC error, never an Absorption Result.
+    assert "packet_ref" not in body
+    assert "status" not in body
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_a2a_version_header_does_not_replace_parse_error(start_relay):
+    relay = start_relay()
+    status, body = _jsonrpc_post(relay.url, b"{not json", headers={"A2A-Version": "9.9"})
+    assert status == 200
+    assert body["error"]["code"] == -32700
+    assert relay.packet_files() == []
+    assert relay.journal() == []
+
+
+def test_a2a_version_header_is_ignored_on_the_bare_message_path(start_relay):
+    relay = start_relay()
+    packet = sign_message(_packet("pkt-ver-bare"), WRITER_A_KEY)
+    status, reply = _post(relay.url, packet, headers={"A2A-Version": "9.9"})
+    assert status == 200
+    assert reply["status"] == "isolated"
+    assert [p.name for p in relay.packet_files()] == ["pkt-ver-bare.json"]
 
 
 # ---------------------------------------------------------------------------

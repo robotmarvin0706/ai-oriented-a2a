@@ -24,6 +24,7 @@ Prefer an optional signature over the canonical JSON of the message body.
 - Recommended: Ed25519 or HMAC-SHA256.
 - Signature covers the entire payload except the signature field itself.
 - The reference implementation's canonical form is the UTF-8 encoding of `json.dumps(body, separators=(",", ":"), sort_keys=True, ensure_ascii=False)`, where `body` excludes `signature`. This is a concrete, testable choice; `ensure_ascii=False` differs from Python's `json.dumps` default.
+- Because official `a2a-sdk` transports can turn a signed integer such as `3600` into the double `3600.0` through a protobuf `Value`, a verifier MUST accept both the original canonical bytes and the integral-float-normalized form, comparing the signature against the digest of the raw body and against the digest of a copy in which finite integral floats become integers; the signing canonical bytes for integers stay `3600`, and booleans and non-integral floats are not touched.
 - Receivers that do not implement verification MAY ignore the field; they SHOULD log the absence when accepting packets from unknown peers.
 - The `signature` object (`alg`, `value`) is OPTIONAL in the published schemas, as are `nonce` and `timestamp`.
 
