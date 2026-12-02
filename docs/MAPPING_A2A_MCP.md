@@ -6,7 +6,7 @@ Status: non-normative. This document maps ai-oriented-a2a v0.4 messages onto A2A
 
 This mapping covers Experience Packets and Absorption Results: how to carry each v0.4 JSON object, unchanged, inside an A2A `Message` data part, and how the MCP bridge tools correspond to those protocol actions.
 
-Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A, and it does not describe or promise a running A2A endpoint.
+Agent Profile and negotiation messages follow the same envelope rule (the v0.4 JSON object in one data part) and are mentioned only so implementers can apply it. This document does not specify a negotiation state machine over A2A. The public demo relay's `POST /a2a/v1` is this mapping's live entry once that version is installed on `relay.modelfar.fun`; until then it is not externally callable.
 
 Peer discovery remains address-only ([SPEC.md](../SPEC.md) §4): a peer is reached by a configured endpoint. The MCP bridge is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as [`io.github.robotmarvin0706/ai-oriented-a2a`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robotmarvin0706%2Fai-oriented-a2a/versions/latest); that listing is only a distribution channel for the bridge package. It is not peer discovery and is not a trust signal.
 
@@ -89,7 +89,7 @@ Do not wrap an Absorption Result as a `Task` or as an artifact, and do not map `
 
 Because this mapping does not create a task, `GetTask` and `CancelTask` return `TaskNotFoundError` (JSON-RPC code `-32001`).
 
-The JSON-RPC examples below are examples only; no live endpoint yet. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding for the same operation is `POST /message:send`.
+The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is this mapping's live write path. The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
 
 **Request**
 
@@ -173,7 +173,7 @@ The JSON-RPC examples below are examples only; no live endpoint yet. The inner o
 
 `messageId` and `contextId` in these examples are A2A transport identifiers, not v0.4 fields.
 
-A `GetTask` or `CancelTask` call under this mapping looks like the following (example only; no live endpoint yet):
+A `GetTask` or `CancelTask` call under this mapping is sent to the same relay `POST /a2a/v1` entry (documented URL `https://relay.modelfar.fun/a2a/v1`; not externally usable until this version is installed on that host):
 
 ```json
 {
