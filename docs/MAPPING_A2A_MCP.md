@@ -33,7 +33,7 @@ If an Agent Card is published later and supports this mapping, it would declare 
 
 `required` is `false` so an A2A client that does not understand this extension can still interact. A breaking change to the v0.4 wire format (for example a move to v0.5) uses a new extension URI; this URI is specific to wire version 0.4.
 
-This repository does not publish an Agent Card. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
+This repository does not publish an Agent Card. A static template lives at `deploy/agent-card.json`; serving it at `https://relay.modelfar.fun/.well-known/agent-card.json` is a later operations step. When a card is published later, it is served from the agent's own domain at `/.well-known/agent-card.json`, each `supportedInterfaces[].url` is a callable endpoint, and each interface's `protocolVersion` is `"1.0"` (Major.Minor of the A2A protocol, not a specification document revision). Clients that want the extension enabled declare the URI in the `A2A-Extensions` HTTP header or the equivalent metadata.
 
 ## Experience Packet to A2A
 
@@ -223,7 +223,7 @@ The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` 
 ## What this mapping does not do
 
 - It does not define a registry. Peer discovery remains address-only. An MCP registry listing is only a distribution channel for the bridge package, not a way to find peers and not a trust signal.
-- It does not provide an Agent Card. A card, if any, is provided later by a relay domain.
+- It does not provide an Agent Card. A card, if any, is provided later by a relay domain. A static template lives at `deploy/agent-card.json`; serving it at `https://relay.modelfar.fun/.well-known/agent-card.json` is a later operations step.
 - It does not define new v0.4 message types or change the v0.4 wire format.
 - It does not bring the A2A task lifecycle into v0.4. Absorption Results are not tasks, artifacts, or A2A task states.
 - It does not claim interoperability testing against any A2A SDK. No such testing has been done.
