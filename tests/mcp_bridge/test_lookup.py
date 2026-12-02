@@ -59,6 +59,76 @@ def test_load_corpus_reads_the_synthetic_packets():
     assert all(isinstance(p.get("id"), str) for p in packets)
 
 
+def test_corpus_dirs_lists_both_checkout_defaults(monkeypatch):
+    monkeypatch.delenv(lookup.CORPUS_ENV, raising=False)
+    assert list(lookup.DEFAULT_CORPORA) == [lookup.DEFAULT_CORPUS, lookup.SEED_CORPUS]
+    assert lookup.corpus_dirs() == [lookup.DEFAULT_CORPUS, lookup.SEED_CORPUS]
+
+
+def test_env_override_is_still_a_single_directory(monkeypatch, tmp_path):
+    monkeypatch.setenv(lookup.CORPUS_ENV, str(tmp_path))
+    assert lookup.corpus_dirs() == [tmp_path]
+    out = lookup.query_packets("retry")
+    assert out["corpus"]["dirs"] == [{"dir": str(tmp_path), "packets": 0}]
+    assert out["corpus"]["packets"] == 0
+
+
+def test_default_load_covers_both_corpora(monkeypatch):
+    monkeypatch.delenv(lookup.CORPUS_ENV, raising=False)
+    packets, unreadable, per_directory = lookup.load_corpora(lookup.corpus_dirs())
+    assert unreadable == []
+    assert len(packets) >= 28
+    ids = [packet["id"] for packet in packets]
+    assert len(ids) == len(set(ids))
+    assert [entry["dir"] for entry in per_directory] == [
+        str(lookup.DEFAULT_CORPUS),
+        str(lookup.SEED_CORPUS),
+    ]
+    assert per_directory[0]["packets"] == 8
+    assert per_directory[1]["packets"] == len(list(lookup.SEED_CORPUS.glob("*.json")))
+    assert sum(entry["packets"] for entry in per_directory) == len(packets)
+
+
+def test_the_default_corpus_blocks_nothing(monkeypatch):
+    monkeypatch.delenv(lookup.CORPUS_ENV, raising=False)
+    packets, _, _ = lookup.load_corpora(lookup.corpus_dirs())
+    allowed, blocked = lookup._blocked(packets)
+    assert blocked == [] and len(allowed) == len(packets)
+
+
+def test_a_duplicate_id_across_directories_is_a_corpus_error(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    _write(first, _packet("pkt-dup", {"note": "one"}))
+    _write(second, _packet("pkt-dup", {"note": "two"}))
+    with pytest.raises(lookup.CorpusError) as excinfo:
+        lookup.load_corpora([first, second])
+    assert "pkt-dup" in str(excinfo.value)
+
+
+def test_reply_lists_every_corpus_directory(monkeypatch):
+    monkeypatch.delenv(lookup.CORPUS_ENV, raising=False)
+    out = lookup.query_packets("tool call timeout")
+    corpus = out["corpus"]
+    assert corpus["unreadable"] == []
+    assert [entry["dir"] for entry in corpus["dirs"]] == [
+        str(directory) for directory in lookup.corpus_dirs()
+    ]
+    assert sum(entry["packets"] for entry in corpus["dirs"]) == corpus["packets"]
+    assert corpus["packets"] >= 28
+
+
+def test_an_explicit_directory_reports_a_single_entry():
+    out = lookup.query_packets("timeout", directory=CORPUS)
+    assert out["corpus"] == {
+        "dirs": [{"dir": str(CORPUS), "packets": 8}],
+        "packets": 8,
+        "unreadable": [],
+    }
+
+
 def test_query_ranks_relevant_packets_first():
     out = lookup.query_packets("tool call timeout retry backoff", directory=CORPUS)
     assert out["items"], out
@@ -80,9 +150,26 @@ def test_empty_query_returns_every_allowed_packet_in_id_order(tmp_path):
     assert [item["id"] for item in out["items"]] == ["pkt-a", "pkt-b"]
 
 
+def test_counter_examples_are_counted_but_never_offered(monkeypatch):
+    monkeypatch.delenv(lookup.CORPUS_ENV, raising=False)
+    packets, _, _ = lookup.load_corpora(lookup.corpus_dirs())
+    counter_ids = {packet["id"] for packet in packets if lookup.is_counter_example(packet)}
+    assert counter_ids, "the seed corpus ships counter-examples"
+    out = lookup.query_packets("", limit=100, max_tokens=100000)
+    offered = {item["id"] for item in out["items"]}
+    assert offered & counter_ids == set()
+    assert out["corpus"]["packets"] == len(packets)
+
+
+def test_the_shipped_counter_example_is_kept_out_of_the_timeout_corpus_items():
+    packets, _ = lookup.load_corpus(CORPUS)
+    assert "pkt-synth-timeout-004" in {packet["id"] for packet in packets}
+    out = lookup.query_packets("", directory=CORPUS, limit=100)
+    assert "pkt-synth-timeout-004" not in {item["id"] for item in out["items"]}
+    assert out["corpus"]["packets"] == 8
+
+
 # --- SPEC §2.1: the content check runs before everything else -----------------------
-
-
 def test_directive_packets_are_blocked_and_their_content_is_never_returned():
     out = lookup.query_packets("timeout retry", directory=INJECTION)
     assert out["items"] == []

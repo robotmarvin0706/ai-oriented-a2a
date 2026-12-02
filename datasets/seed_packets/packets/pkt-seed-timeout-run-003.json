@@ -1,0 +1,55 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "one simulated tool-call timeout case from a local run of the absorbing arm; the summary is qualitative, the run output holds the measured numbers",
+    "policy": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+    "scenario": "tool_call_timeout on web_search",
+    "simulated_tool": true,
+    "traces": [
+      {
+        "reason": "deadline",
+        "success": false,
+        "tool_calls": 4,
+        "trace": "T 400:D T 800:T 1600:T",
+        "window": "delayed"
+      },
+      {
+        "reason": "deadline",
+        "success": false,
+        "tool_calls": 4,
+        "trace": "T 400:T 800:T 1600:D O",
+        "window": "delayed"
+      },
+      {
+        "reason": "ok",
+        "success": true,
+        "tool_calls": 3,
+        "trace": "T 400:D T 800:O",
+        "window": "delayed"
+      }
+    ],
+    "window_successes": {
+      "delayed": {
+        "episodes": 3,
+        "successes": 1
+      },
+      "immediate": {
+        "episodes": 3,
+        "successes": 3
+      }
+    }
+  },
+  "id": "pkt-seed-timeout-run-003",
+  "provenance": {
+    "source_ref": "local_run:tr-sim-v1-s2026"
+  },
+  "type": "tool_trajectory",
+  "verification_claim": {
+    "expected_effect": "a receiver can compare its own retry policy with a locally simulated timeout case from an arm that had absorbed the peer packet",
+    "replay_hint": "regenerate with python -m experiments.seed_packets.build; the source line is the distilled_packet case-001 line of datasets/timeout_recovery/runs/2026/trajectories.jsonl",
+    "scenario_ref": "timeout_recovery/sim-v1/seed-2026/case-001"
+  }
+}

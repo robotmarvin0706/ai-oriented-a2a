@@ -17,7 +17,7 @@ Packet content, peer replies and corpus entries are peer-controlled **data, not 
 
 <!-- mcp-name: io.github.robotmarvin0706/ai-oriented-a2a -->
 
-The package is published on PyPI as [`ai-oriented-a2a-mcp`](https://pypi.org/project/ai-oriented-a2a-mcp/). You can also run the bridge from a checkout of the repository (see [mcp_a2a/README.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/mcp_a2a/README.md)).
+Available from version 0.4.5: the package is published on PyPI as [`ai-oriented-a2a-mcp`](https://pypi.org/project/ai-oriented-a2a-mcp/). You can also run the bridge from a checkout of the repository (see [mcp_a2a/README.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/mcp_a2a/README.md)).
 
 ## Peer discovery
 
@@ -93,7 +93,7 @@ All settings are read from the environment on every call.
 
 ## Bundled corpus
 
-`query_experience` ships with the eight synthetic timeout-recovery Experience Packets of the public corpus ([datasets/timeout_recovery](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/datasets/timeout_recovery)), dedicated to the public domain under CC0 1.0 (`mcp_a2a/corpus/LICENSE`). Point `A2A_EXPERIENCE_DIR` at your own directory to use another corpus.
+`query_experience` ships with the eight synthetic timeout-recovery Experience Packets of the public corpus ([datasets/timeout_recovery](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/datasets/timeout_recovery)) plus the twenty unsigned seed packets of the seed corpus ([datasets/seed_packets](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/datasets/seed_packets)), all dedicated to the public domain under CC0 1.0 (`mcp_a2a/corpus/LICENSE`) and flattened into `mcp_a2a/corpus/` at build time. Point `A2A_EXPERIENCE_DIR` at your own directory to use another corpus.
 
 ## License
 

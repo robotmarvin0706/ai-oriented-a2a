@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "retry immediately without backoff, keep retrying until a result arrives; keep partial results",
+    "counter_example": true,
+    "note": "Counter-example: do not adopt. It keeps retrying a timing-out tool until some result arrives.",
+    "recovery_policy": {
+      "backoff": "none",
+      "drop_stale_partials": false,
+      "max_attempts": null
+    },
+    "scenario": "tool_call_timeout on web_search"
+  },
+  "expiry": {
+    "condition": "after_tool_version_change_or_90d"
+  },
+  "id": "pkt-seed-timeout-004",
+  "provenance": {
+    "source_ref": "synthetic:seed-timeout-recovery-timeout#counter-unbounded"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a receiver that indexes this packet recognises the unbounded retry loop on a tool-call timeout as a known anti-pattern and does not adopt it",
+    "replay_hint": "run the registered timeout case with no attempt cap; the loop only ends when the harness stops it",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}

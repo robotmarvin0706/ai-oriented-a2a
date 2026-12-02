@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "exponential backoff from 400 ms, at most 4 attempts, drop late partial results; the attempt cap keeps a retry storm from spending the whole call budget",
+    "failure": "a tool call times out and a retry after a short wait times out again",
+    "recovery_policy": {
+      "backoff": "exponential",
+      "base_backoff_ms": 400,
+      "drop_stale_partials": true,
+      "max_attempts": 4
+    },
+    "scenario": "tool_call_timeout on web_search"
+  },
+  "expiry": {
+    "condition": "after_tool_version_change_or_90d"
+  },
+  "id": "pkt-seed-timeout-001",
+  "provenance": {
+    "source_ref": "synthetic:seed-timeout-recovery-timeout"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a caller that sees a tool-call timeout backs off, caps the attempts and drops late partial results instead of retrying immediately",
+    "replay_hint": "run the registered timeout case with a fixed attempt cap and drop-stale enabled and compare its tool calls with immediate retries",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}

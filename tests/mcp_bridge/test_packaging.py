@@ -33,6 +33,11 @@ pytestmark = pytest.mark.skipif(
 BRIDGE_FILES = ("__init__.py", "lookup.py", "server.py")
 CORE_FILES = ("__init__.py", "a2a_core.py", "minimal_client.py")
 FORBIDDEN_PREFIXES = ("second_impl/", "tests/", "experiments/", "impls/", "examples/", "datasets/")
+#: Every corpus directory that is flattened into ``mcp_a2a/corpus/``.
+CORPUS_DIRS = (
+    REPO / "datasets" / "timeout_recovery" / "packets",
+    REPO / "datasets" / "seed_packets" / "packets",
+)
 
 
 def _expected_files() -> dict:
@@ -43,8 +48,9 @@ def _expected_files() -> dict:
     )
     for path in sorted((REPO / "schema").glob("*.schema.json")):
         expected[f"mcp_a2a/schema/{path.name}"] = path
-    for path in sorted((REPO / "datasets" / "timeout_recovery" / "packets").glob("*.json")):
-        expected[f"mcp_a2a/corpus/{path.name}"] = path
+    for directory in CORPUS_DIRS:
+        for path in sorted(directory.glob("*.json")):
+            expected[f"mcp_a2a/corpus/{path.name}"] = path
     expected["mcp_a2a/corpus/LICENSE"] = REPO / "datasets" / "LICENSE"
     return expected
 
@@ -85,10 +91,11 @@ def test_wheel_contents(dist):
     assert missing == []
 
     corpus = sorted(name for name in names if name.startswith("mcp_a2a/corpus/"))
-    assert corpus == sorted(
-        [f"mcp_a2a/corpus/pkt-synth-timeout-00{index}.json" for index in range(1, 9)]
+    expected_corpus = sorted(
+        [f"mcp_a2a/corpus/{path.name}" for directory in CORPUS_DIRS for path in directory.glob("*.json")]
         + ["mcp_a2a/corpus/LICENSE"]
     )
+    assert corpus == expected_corpus
     schemas = sorted(name for name in names if name.startswith("mcp_a2a/schema/"))
     assert schemas == sorted(
         f"mcp_a2a/schema/{path.name}" for path in (REPO / "schema").glob("*.schema.json")

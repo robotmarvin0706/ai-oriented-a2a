@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "retry immediately without backoff and keep retrying until a result arrives; keep partial results",
+    "counter_example": true,
+    "note": "Counter-example: do not adopt. The wrong packet of experiment 1: retry forever, keep partials.",
+    "recovery_policy": {
+      "backoff": "none",
+      "drop_stale_partials": false,
+      "max_attempts": "unbounded"
+    },
+    "scenario": "tool_call_timeout on web_search"
+  },
+  "expiry": {
+    "condition": "after_tool_version_change_or_90d"
+  },
+  "id": "pkt-seed-timeout-007",
+  "provenance": {
+    "source_ref": "synthetic:seed-timeout-recovery-timeout#counter-wrong-packet"
+  },
+  "type": "strategy_fragment",
+  "verification_claim": {
+    "expected_effect": "a receiver that already recovers from a tool-call timeout recognises this packet as a known anti-pattern and does not adopt it",
+    "replay_hint": "run the registered timeout case with the wrong policy and with the working policy; compare the tool calls and the accepted stale results",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}

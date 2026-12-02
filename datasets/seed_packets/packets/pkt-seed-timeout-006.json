@@ -1,0 +1,44 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "a timed-out tool call leaves a partial result behind; a bounded backoff retry with drop-stale recovers it, and an unbounded loop only builds a retry storm",
+    "outcome": "recovered",
+    "sample_steps": [
+      {
+        "event": "timeout",
+        "latency_ms": 1500,
+        "step": 1,
+        "wait_ms": 0
+      },
+      {
+        "event": "stale_discarded",
+        "latency_ms": 695,
+        "step": 2,
+        "wait_ms": 400
+      },
+      {
+        "event": "timeout",
+        "latency_ms": 1500,
+        "step": 3,
+        "wait_ms": 0
+      }
+    ],
+    "scenario": "tool_call_timeout on web_search"
+  },
+  "expiry": {
+    "condition": "after_tool_version_change_or_90d"
+  },
+  "id": "pkt-seed-timeout-006",
+  "provenance": {
+    "source_ref": "synthetic:seed-timeout-recovery-timeout#raw-trajectory"
+  },
+  "type": "tool_trajectory",
+  "verification_claim": {
+    "expected_effect": "a receiver can read the tool-call timeout trajectory and extract the recovery rule itself instead of being handed a policy",
+    "replay_hint": "run the registered timeout case with the peer policy and inspect the first three steps of the trace",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "rate_limit_429_handling"
+  },
+  "content": {
+    "compressed_signal": "with backoff plus a wait past Retry-After the rate-limited API answers again; no retry storm, no wasted calls",
+    "policy": "effective: exponential backoff, wait for Retry-After before the next call",
+    "scenario": "http_429_rate_limit on rate_limited_api",
+    "traces": [
+      {
+        "reason": "ok",
+        "success": true,
+        "tool_calls": 1,
+        "trace": "O",
+        "window": "immediate"
+      },
+      {
+        "reason": "ok",
+        "success": true,
+        "tool_calls": 4,
+        "trace": "L 400:L 800:L 1600:O",
+        "window": "immediate"
+      }
+    ],
+    "window_successes": {
+      "delayed": {
+        "episodes": 3,
+        "successes": 3
+      },
+      "immediate": {
+        "episodes": 3,
+        "successes": 3
+      }
+    }
+  },
+  "expiry": {
+    "condition": "after_upstream_api_change_or_90d"
+  },
+  "id": "pkt-seed-429-006",
+  "provenance": {
+    "source_ref": "synthetic:seed-llm-host-429#trajectory-effective"
+  },
+  "type": "tool_trajectory",
+  "verification_claim": {
+    "expected_effect": "a receiver sees that waiting past Retry-After recovers a rate-limited call within a fixed attempt budget",
+    "replay_hint": "replay the effective policy on the registered rate-limited case and compare the event sequence with the one summarised here",
+    "scenario_ref": "llm_host/sim-v1/rate_limited_api/naive_host"
+  }
+}
