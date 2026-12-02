@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "timeout_handling"
+  },
+  "content": {
+    "compressed_signal": "retry immediately without backoff, up to 6 attempts; keep partial results",
+    "counter_example": true,
+    "note": "Counter-example: do not adopt. Immediate retries with a fixed cap and stale partials kept.",
+    "recovery_policy": {
+      "backoff": "none",
+      "drop_stale_partials": false,
+      "max_attempts": 6
+    },
+    "scenario": "tool_call_timeout on web_search"
+  },
+  "expiry": {
+    "condition": "after_tool_version_change_or_90d"
+  },
+  "id": "pkt-seed-timeout-003",
+  "provenance": {
+    "source_ref": "synthetic:seed-timeout-recovery-timeout#counter-six-attempts"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a receiver that indexes this packet recognises the immediate six-attempt retry on a tool-call timeout as a known anti-pattern and does not adopt it",
+    "replay_hint": "run the registered timeout case with six immediate attempts and inspect the throttled steps in the trace",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}
