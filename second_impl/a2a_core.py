@@ -166,14 +166,58 @@ def sign(msg: Message, key: str) -> Message:
     return out
 
 
+def _normalize_integral_floats(value: Any) -> Any:
+    """Copy ``value`` with finite integral floats turned into ``int``.
+
+    Verify-side only: an official A2A SDK / protobuf ``Value`` round trip can
+    turn a signed integer such as ``3600`` into the double ``3600.0``, so the
+    received body no longer reproduces the signing canonical bytes. ``bool``
+    never becomes ``1`` / ``0``, non-integral floats stay as they are, and
+    non-finite floats are left alone (``int()`` would raise). Objects and
+    arrays are walked recursively.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, float):
+        return int(value) if math.isfinite(value) and value.is_integer() else value
+    if isinstance(value, dict):
+        return {key: _normalize_integral_floats(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalize_integral_floats(item) for item in value]
+    return value
+
+
 def verify(msg: Message, key: str) -> bool:
+    """True if the HMAC-SHA256 signature matches the message.
+
+    Two digests are computed from copies of the body and the signature is
+    accepted if it matches either one: the **raw** body (only the
+    ``signature`` field removed, exactly the bytes ``sign`` produced) and the
+    **normalized** body (finite integral floats such as ``3600.0`` count as
+    the integer ``3600``). The raw form keeps results that were signed as
+    JSON floats valid (for example ``effect_summary.metrics`` holding
+    ``1.0``); the normalized form covers a protobuf ``Value`` round trip that
+    turns a signed integer into a double. Both comparisons always run so
+    timing does not depend on which form matched. ``sign`` and
+    ``canonical_bytes`` are unchanged: integers still sign as ``3600``.
+    """
     sig = msg.get("signature")
     if not isinstance(sig, dict) or sig.get("alg") != SIG_ALG:
         return False
     value = sig.get("value")
     if not isinstance(value, str):
         return False
-    return hmac.compare_digest(_digest(msg, key), value)
+    raw_body = {k: v for k, v in msg.items() if k != "signature"}
+    normalized_body = {k: _normalize_integral_floats(v) for k, v in raw_body.items()}
+    raw_expected = hmac.new(
+        key.encode("utf-8"), canonical_bytes(raw_body), hashlib.sha256
+    ).hexdigest()
+    normalized_expected = hmac.new(
+        key.encode("utf-8"), canonical_bytes(normalized_body), hashlib.sha256
+    ).hexdigest()
+    raw_match = hmac.compare_digest(raw_expected, value)
+    normalized_match = hmac.compare_digest(normalized_expected, value)
+    return raw_match or normalized_match
 
 
 # ---------------------------------------------------------------------------

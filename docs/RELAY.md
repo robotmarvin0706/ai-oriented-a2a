@@ -29,7 +29,10 @@ trustworthy.
   not create tasks), and `GetTask` / `CancelTask` return `TaskNotFoundError`
   (`-32001`). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That
   URL is not live until this version is installed on `relay.modelfar.fun`.
-  Do not use `POST /message:send` as the live path.
+  Do not use `POST /message:send` as the live path. This entry speaks A2A
+  `1.0`: the `A2A-Version` HTTP header is read here, a missing header means
+  `1.0`, `1.0.0` (the same 1.0 line) is accepted, and any other value gets
+  `-32009` `VersionNotSupportedError`. `POST /a2a/message` does not read it.
 - No Agent Card from the application: `GET /.well-known/agent-card.json`
   returns **404**. There is no stub card behind it. The application itself
   still only serves the write paths and `/health`. A static template lives
@@ -61,7 +64,7 @@ explicitly.
 | Path | Method | Behaviour |
 | --- | --- | --- |
 | `/a2a/message` | POST | Bare v0.4 packet write path. Same wire contract as the library. |
-| `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Documented URL: `https://relay.modelfar.fun/a2a/v1` (not callable on the live host until this version is installed). |
+| `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Reads the `A2A-Version` header: missing means `1.0`, `1.0` and `1.0.x` are accepted, anything else is `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error). Documented URL: `https://relay.modelfar.fun/a2a/v1` (not callable on the live host until this version is installed). |
 | `/health` | GET | Key-free, no-write liveness: HTTP 200, `Content-Type: text/plain; charset=utf-8`, body `ok\n`. No key required, quarantine untouched, no body parsed. |
 | anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. A static template is in `deploy/agent-card.json`; it is not hung on the domain yet. |
 
@@ -149,6 +152,12 @@ from step 3; `GetTask` and `CancelTask` return JSON-RPC error `-32001`
 (`TaskNotFoundError`) with no `task`; other methods return `-32601`; a body
 that is not valid JSON returns `-32700`; `parts` that is not exactly one data
 part returns `-32602`. Nothing later happens if an earlier step refuses.
+`POST /a2a/v1` also negotiates the A2A protocol version from the
+`A2A-Version` HTTP header (checked after the body parses, so invalid JSON is
+still `-32700`): a missing header means `1.0`, `1.0` and `1.0.x` patch values
+are accepted as the same 1.0 line, and any other value is JSON-RPC error
+`-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error, not an
+Absorption Result). Native `POST /a2a/message` does not read this header.
 
 1. **Library body cap** - the request must carry a valid `Content-Length` of at
    most 1 MiB. A missing, invalid, or too-large length gets HTTP **413** and a

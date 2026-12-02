@@ -9,6 +9,14 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Fixed
+
+- HMAC verification now tolerates finite integral floats. `verify_message` (and therefore `check_incoming` and the relay's key attribution) recomputes the digest over a copy of the body in which floats mathematically equal to an integer (`3600.0`, `-3600.0`, `0.0`) count as that integer, walking nested objects and arrays. This exists because the official `a2a-sdk` 1.4.0 `JsonRpcTransport` carries the packet through a protobuf `Value`, which turns a signed integer `3600` into `3600.0`, and such a write used to fail with `signature verification failed`. The verifier accepts both forms: the digest of the raw body (exactly the bytes that were signed) and the digest of the integral-float-normalized copy, so a result that was signed with JSON floats (for example `1.0` in `effect_summary.metrics`) still verifies, while a body signed as an integer and received as a double verifies through the normalized digest. Both comparisons always run and the result is combined, so verification timing does not depend on which form matched. The scope is verification only: `canonical()` and `sign_message` are unchanged, so integers still sign as `3600` and already-signed packets keep verifying. Non-integral floats (`3600.5`) are left alone, JSON booleans are never rewritten to `1` / `0` (as Python's `bool` is an `int` subclass), non-finite floats (`NaN`, `Infinity`, `-Infinity`) are kept as they are, and the caller's message object is never mutated. `second_impl/a2a_core.verify` applies the same verify-side rule; its `sign` and `canonical_bytes` are unchanged.
+
+### Added
+
+- `POST /a2a/v1` now honours the A2A protocol version from the `A2A-Version` HTTP header. A missing header is treated as `1.0` (a locked decision for this entry), `1.0` and `1.0.x` patch values are accepted as the same 1.0 line (A2A v1.0 specification §3.6 says patch numbers MUST NOT be considered when negotiating), and any other value returns JSON-RPC error `-32009` `VersionNotSupportedError` at HTTP 200, echoing the request id when it is usable and carrying no `result` key. This is a JSON-RPC error, not an Absorption Result and not a 404. The version header is read only after the body parses, so invalid JSON still returns `-32700`, and native `POST /a2a/message` does not read the header at all. This lands before an Agent Card declares `protocolVersion` `"1.0"`; `GET /.well-known/agent-card.json` still returns 404. The wire protocol is unchanged (v0.4).
+
 ## [0.4.8] - 2026-12-02
 
 Release built from tag `v0.4.8`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch: it adds the unsigned seed corpus, the relay's A2A v1.0 JSON-RPC `SendMessage` entry at `POST /a2a/v1`, and a static Agent Card template that is not hung on the domain yet.

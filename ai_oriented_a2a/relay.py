@@ -428,6 +428,37 @@ RPC_INVALID_PARAMS = -32602
 RPC_METHOD_NOT_FOUND = -32601
 RPC_TASK_NOT_FOUND = -32001
 RPC_TASK_NOT_FOUND_MESSAGE = "Task not found"
+RPC_VERSION_NOT_SUPPORTED = -32009
+RPC_VERSION_NOT_SUPPORTED_MESSAGE = "VersionNotSupportedError"
+
+# The A2A protocol version of the POST /a2a/v1 entry, read from the
+# A2A-Version HTTP header. A missing header means 1.0 (locked decision for
+# this entry); 1.0.x patch values are the same 1.0 line, because A2A v1.0
+# specification §3.6 says patch numbers MUST NOT be considered when
+# negotiating. Native POST /a2a/message does not read this header.
+A2A_VERSION_HEADER = "A2A-Version"
+A2A_VERSION = "1.0"
+A2A_VERSION_MAJOR_MINOR = (1, 0)
+A2A_VERSION_PATTERN = re.compile(r"^\d+\.\d+(\.\d+)?$")
+
+
+def _a2a_version_supported(raw: Optional[str]) -> bool:
+    """True when an ``A2A-Version`` header value is on the 1.0 line.
+
+    ``None`` (header absent) is 1.0. ``"1.0"`` and ``"1.0.x"`` are accepted;
+    an empty or whitespace-only value, a leading ``v``, and any other major or
+    minor line are not. Values are matched as sent: no stripping.
+    """
+    if raw is None:
+        return True
+    if not isinstance(raw, str) or not A2A_VERSION_PATTERN.fullmatch(raw):
+        return False
+    parts = raw.split(".")
+    # A segment this long is not a version anyone implements, and int() would
+    # raise past CPython's 4300-digit limit (a 500 instead of -32009).
+    if any(len(part) > 9 for part in parts):
+        return False
+    return (int(parts[0]), int(parts[1])) == A2A_VERSION_MAJOR_MINOR
 
 
 def _usable_rpc_id(raw: Any) -> bool:
@@ -694,6 +725,19 @@ class RelayRequestHandler(A2ARequestHandler):
         except Exception:
             # Only JSON that cannot be parsed at all is a parse error.
             self._send_json(_rpc_error(rpc_id, RPC_PARSE_ERROR, "Parse error"))
+            return 200, length, "-"
+        # A2A-Version is checked on this entry only, and only after the body
+        # parsed: invalid JSON stays -32700 even with an unusable header.
+        if not _a2a_version_supported(self.headers.get(A2A_VERSION_HEADER)):
+            # A JSON-RPC error, not an Absorption Result and not a 404. A
+            # usable id is echoed even if the rest of the request is invalid;
+            # a non-object body has no id to echo.
+            rpc_id = _rpc_id(request.get("id")) if isinstance(request, dict) else None
+            self._send_json(
+                _rpc_error(
+                    rpc_id, RPC_VERSION_NOT_SUPPORTED, RPC_VERSION_NOT_SUPPORTED_MESSAGE
+                )
+            )
             return 200, length, "-"
         if not isinstance(request, dict):
             # Parsed fine but not a Request: arrays (a batch included), scalars,

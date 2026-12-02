@@ -89,6 +89,8 @@ Do not wrap an Absorption Result as a `Task` or as an artifact, and do not map `
 
 Because this mapping does not create a task, `GetTask` and `CancelTask` return `TaskNotFoundError` (JSON-RPC code `-32001`).
 
+The A2A protocol version of this entry is `1.0`, read from the `A2A-Version` HTTP header: a missing header is treated as `1.0`, `1.0.0` is accepted as the same 1.0 line, and any unsupported value returns JSON-RPC error `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error, not an Absorption Result). The native Experience Packet entry `POST /a2a/message` does not read this header; its `version` field stays the packet version (`0.3` / `0.4`).
+
 The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the relay's implementation of this mapping (not callable until installed). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
 
 **Request**
