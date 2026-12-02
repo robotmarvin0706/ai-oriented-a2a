@@ -41,7 +41,10 @@ def canonical(obj: Dict[str, Any]) -> bytes:
     field; other fields (including ``version``, ``nonce``, and ``timestamp``)
     are included. ``sort_keys=True`` applies recursively. Integer Unix
     seconds are recommended for ``timestamp`` so float formatting does not
-    affect the digest.
+    affect the digest. The canonical bytes for an integer are unchanged; a
+    verifier MUST instead normalize finite integral floats to integers before
+    the digest comparison (``verify_message`` does this), because official
+    A2A SDK / protobuf ``Value`` transports can turn ``3600`` into ``3600.0``.
     """
     return json.dumps(
         obj, separators=(",", ":"), sort_keys=True, ensure_ascii=False
@@ -56,16 +59,65 @@ def sign_message(msg: Dict[str, Any], key: str) -> Dict[str, Any]:
     return out
 
 
+def _normalize_integral_floats(value: Any) -> Any:
+    """Copy ``value`` with finite integral floats turned into ``int``.
+
+    Used on the verify path only, so the digest can be recomputed from a body
+    that an official A2A SDK / protobuf ``Value`` round trip may have changed:
+    a signed integer such as ``3600`` can come back as the double ``3600.0``.
+    ``bool`` is left alone (``True`` is an ``int`` subclass in Python), so JSON
+    ``true`` / ``false`` never become ``1`` / ``0``. Non-integral floats
+    (``3600.5``) and non-finite floats (``NaN``, ``Infinity``, ``-Infinity``,
+    where ``int()`` would raise) are kept as they are. Objects and arrays are
+    walked recursively; dict keys are never touched.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, float):
+        return int(value) if math.isfinite(value) and value.is_integer() else value
+    if isinstance(value, dict):
+        return {key: _normalize_integral_floats(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_normalize_integral_floats(item) for item in value]
+    return value
+
+
 def verify_message(msg: Dict[str, Any], key: str) -> bool:
+    """True if ``msg["signature"]`` verifies the HMAC-SHA256 over ``msg``.
+
+    Two digests are computed from *copies* of the body and the signature is
+    accepted if it matches either one:
+
+    * the **raw** body, with only the ``signature`` field removed (bytes
+      identical to what ``sign_message`` signed), and
+    * the **normalized** body, in which finite integral floats such as
+      ``3600.0`` are treated as the integer ``3600`` (see
+      ``_normalize_integral_floats``).
+
+    The raw form keeps messages that were *signed* as JSON floats valid, for
+    example an Absorption Result whose ``effect_summary.metrics`` hold Python
+    floats such as ``1.0``. The normalized form covers the other direction,
+    where an official A2A SDK / protobuf ``Value`` transport turns a signed
+    integer ``3600`` into ``3600.0``. Both comparisons always run (the result
+    is combined, never short-circuited) so timing does not reveal which form
+    matched. ``canonical`` and ``sign_message`` are unchanged, and the
+    caller's object is never mutated.
+    """
     sig_obj = msg.get("signature")
     if not isinstance(sig_obj, dict) or sig_obj.get("alg") != "hmac-sha256":
         return False
-    body = {k: v for k, v in msg.items() if k != "signature"}
-    expected = hmac.new(key.encode(), canonical(body), hashlib.sha256).hexdigest()
     value = sig_obj.get("value", "")
     if not isinstance(value, str):
         return False
-    return hmac.compare_digest(expected, value)
+    raw_body = {k: v for k, v in msg.items() if k != "signature"}
+    normalized_body = {k: _normalize_integral_floats(v) for k, v in raw_body.items()}
+    raw_expected = hmac.new(key.encode(), canonical(raw_body), hashlib.sha256).hexdigest()
+    normalized_expected = hmac.new(
+        key.encode(), canonical(normalized_body), hashlib.sha256
+    ).hexdigest()
+    raw_match = hmac.compare_digest(raw_expected, value)
+    normalized_match = hmac.compare_digest(normalized_expected, value)
+    return raw_match or normalized_match
 
 
 def packet_ref_of(msg: Optional[Dict[str, Any]]) -> str:
