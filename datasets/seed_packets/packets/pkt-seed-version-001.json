@@ -1,0 +1,33 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "tool_version_drift"
+  },
+  "content": {
+    "compressed_signal": "exponential backoff from 400 ms, at most 4 attempts, drop late partial results",
+    "drift_note": "published against tool version v1; expires as soon as the tool reports another version",
+    "recovery_policy": {
+      "backoff": "exponential",
+      "base_backoff_ms": 400,
+      "drop_stale_partials": true,
+      "max_attempts": 4
+    },
+    "scenario": "tool_call_timeout on web_search",
+    "tool_version": "v1"
+  },
+  "expiry": {
+    "convention": "tool-version/0",
+    "tool": "web_search",
+    "tool_version_neq": "v1"
+  },
+  "id": "pkt-seed-version-001",
+  "provenance": {
+    "source_ref": "synthetic:seed-expiry-version#p1"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a caller following this packet retries a timed-out tool with exponential backoff and drops stale partial results while the tool reports v1",
+    "replay_hint": "run the version timeline with a detected v2 shift and compare the policy the feed publishes before and after the shift",
+    "scenario_ref": "timeout_recovery/sim-v1/naive_host"
+  }
+}
