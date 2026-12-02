@@ -9,7 +9,9 @@ verify, non-integral floats (``3600.5``) do not, and JSON booleans are never
 turned into ``1`` / ``0``.
 
 No official SDK / ``JsonRpcTransport`` interop test lives here: the SDK is not
-a required dependency, and these unit tests pin the same behaviour.
+a required dependency, and these unit tests pin the same behaviour. The real
+SDK round trip lives in ``tests/interop/test_official_a2a_sdk.py`` (needs the
+``official-a2a`` extra).
 """
 
 from __future__ import annotations
@@ -242,7 +244,7 @@ def test_second_impl_sign_float_repro_verifies_raw_form():
     assert core.check_incoming(signed, sign_key=KEY) is None
 
 
-def test_float_signed_body_verifies_after_protobuf_int_rewrite():
+def test_body_signed_as_1_0_does_not_verify_when_rewritten_to_2_0():
     """Raw form only: a float-signed body must not gain a false match."""
     signed = sign_message({"id": "p-float", "metrics": {"absorbed": 1.0}}, KEY)
     assert '"absorbed":1.0' in canonical(_body(signed)).decode()

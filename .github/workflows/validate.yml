@@ -11,6 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Require core docs
         run: |
           test -s README.md
@@ -110,7 +115,7 @@ jobs:
 
       - name: Run interop tests
         run: |
-          pip install -e ".[schema]" pytest -q
+          pip install -e ".[schema,official-a2a]" pytest -q
           python3 -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"
           pytest tests/interop/ tests/conformance/ tests/experiments/ -q
 

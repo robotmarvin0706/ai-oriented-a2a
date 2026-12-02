@@ -31,7 +31,8 @@ trustworthy.
   URL is not live until this version is installed on `relay.modelfar.fun`.
   Do not use `POST /message:send` as the live path. This entry speaks A2A
   `1.0`: the `A2A-Version` HTTP header is read here, a missing header means
-  `1.0`, `1.0.0` (the same 1.0 line) is accepted, and any other value gets
+  `1.0`, `1.0` and any `1.0.x` patch value (spec §3.6: patch numbers MUST NOT
+  be considered when negotiating) are accepted, and anything else gets
   `-32009` `VersionNotSupportedError`. `POST /a2a/message` does not read it.
 - No Agent Card from the application: `GET /.well-known/agent-card.json`
   returns **404**. There is no stub card behind it. The application itself
@@ -209,6 +210,17 @@ Absorption Result). Native `POST /a2a/message` does not read this header.
    the message `role` is `ROLE_AGENT`, the data part holds the Absorption
    Result with `mediaType` `application/json`, and `extensions` includes
    `https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04`.
+   A reply `Message` always sets `contextId`: a non-empty string
+   `params.message.contextId` is echoed exactly as sent (no case or format
+   change), and when it is missing, empty, or not a string the relay generates
+   a fresh lowercase hex UUID per request via `str(uuid.uuid4())`
+   (`33333333-3333-3333-3333-333333333333` shape). There is no context store
+   and no reuse across requests; `messageId` is always newly generated and
+   never copied from the request. This applies to every SendMessage reply
+   `Message` — successful isolation, signature failure, content-policy
+   rejection, and the post-parse global-volume 429. JSON-RPC errors carry no
+   `contextId`, and neither does the bare `POST /a2a/message` Absorption
+   Result.
    The JSON-RPC `result` must not contain `task`. Steps 1–2 (HTTP 413 / 429
    before the body is read) still return the same bare Absorption Result as
    `POST /a2a/message` on both write paths, because no JSON-RPC `id` is
