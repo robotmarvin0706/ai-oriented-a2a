@@ -84,7 +84,7 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 
 ## Public demo relay
 
-`a2a-relay` (`ai_oriented_a2a.relay`) is the small public demo front door added for 0.4.6: it accepts `POST /a2a/message`, attributes each packet to one of the configured writer keys by HMAC-SHA256 verification, applies the content policy, caps traffic, and stores accepted packets only in a quarantine directory for review. It has no Agent Card and no `SendMessage`; `GET /health` is the only other path. Since 0.4.7 it also enforces a wall-clock request_timeout (default 15 seconds) from accept to reply, so a client that keeps trickling bytes is cut off. See [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md).
+`a2a-relay` (`ai_oriented_a2a.relay`) is the small public demo front door added for 0.4.6: it accepts a bare v0.4 packet at `POST /a2a/message` and A2A v1.0 JSON-RPC `SendMessage` at `POST /a2a/v1`, attributes each packet to one of the configured writer keys by HMAC-SHA256 verification, applies the content policy, caps traffic, and stores accepted packets only in a quarantine directory for review. The application still has no Agent Card (`GET /.well-known/agent-card.json` remains 404). The documented URL for the JSON-RPC entry is `https://relay.modelfar.fun/a2a/v1`; that path is not callable on the live host until this version is installed there. `GET /health` is the liveness path. Since 0.4.7 it also enforces a wall-clock request_timeout (default 15 seconds) from accept to reply, so a client that keeps trickling bytes is cut off. See [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md).
 
 Public demo. Content is untrusted. Not for production.
 
