@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-02
+
+Release built from tag `v0.4.8`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch: it adds the unsigned seed corpus, the relay's A2A v1.0 JSON-RPC `SendMessage` entry at `POST /a2a/v1`, and a static Agent Card template that is not hung on the domain yet.
+
 ### Added
 
 - A static Agent Card template at `deploy/agent-card.json`. The application still does not serve an Agent Card, and the file is not hung on the domain yet.
@@ -303,7 +307,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.8...HEAD
+[0.4.8]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.4...v0.4.5
