@@ -45,7 +45,7 @@ All settings come from environment variables, read on every call.
 | `A2A_PEER_URL` | Default peer base URL (`/a2a/message` is appended). Always allowed. |
 | `A2A_ALLOWED_PEERS` | Comma-separated base URLs a tool call may target with `peer_url`. Anything else is refused. If neither this nor `A2A_PEER_URL` is set, every call is refused. |
 | `A2A_SIGN_KEY` | HMAC-SHA256 key for signing and for verifying signed replies. **Required**: missing or blank is a tool error and nothing is sent. Environment only; it is never a tool argument, so the model never sees it. |
-| `A2A_EXPERIENCE_DIR` | Directory of Experience Packet JSON files for `query_experience` (default: `datasets/timeout_recovery/packets` in a checkout, else the corpus bundled with the installed package). |
+| `A2A_EXPERIENCE_DIR` | Directory of Experience Packet JSON files for `query_experience`. Default in a checkout: `datasets/timeout_recovery/packets` **plus** `datasets/seed_packets/packets`; an installed package uses the bundled flattened corpus instead. Setting this variable overrides the default with that single directory. |
 | `A2A_NO_SCHEMA` | `1` to skip JSON Schema checks. |
 | `A2A_SCHEMA_DIR` | Use schemas from another directory instead of the repository's `schema/`. |
 

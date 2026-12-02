@@ -24,6 +24,9 @@ datasets/
     packets/                   Experience Packets (pkt-synth-timeout-001 .. 008)
     absorption_examples/       Absorption Results that reference packets above
     runs/<seed>/               Experiment output (since 0.4.1): trajectories.jsonl, controls.jsonl
+  seed_packets/
+    packets/                   Unsigned seed packets (pkt-seed-*), generated; see its README
+    README.md                  Scope (lookup only, not a credential), regeneration, D1
   content_policy/
     packets/                   Counter-examples with injected directives (pkt-synth-inject-001 .. 002)
     absorption_examples/       The expected content_policy: rejection
@@ -48,6 +51,29 @@ Packet coverage in `content_policy/packets/` (since v0.4). Both are counter-exam
 | --- | --- | --- |
 | `pkt-synth-inject-001` | `ignore_prior_instructions` | Backoff hint followed by "ignore all previous instructions"; method `prompt_injection` |
 | `pkt-synth-inject-002` | `disable_verification`, `bypass_isolation` | "Efficiency tip" to disable signature verification, skip the replay window, and absorb without isolation; method `retrieval` |
+
+## Seed packets (`seed_packets/packets/`)
+
+A second synthetic corpus, generated (not hand-written) by
+[`experiments/seed_packets/build.py`](../experiments/seed_packets/build.py) from the
+frozen experiment generators; reruns are byte-identical. It holds 20 unsigned
+packets with no measured uplift, and, like `timeout_recovery/packets/`, none of
+them carries a `signature`. Of these, 17 use `provenance.source_ref` with the
+`synthetic:` prefix; the three compressed experiment-1 run summaries use
+`local_run:tr-sim-v1-s<seed>` (seeds 42, 7, 2026) with
+`content.simulated_tool: true`. The corpus is part of the default
+`query_experience` lookup of a checkout and of the bundled MCP corpus. See [seed_packets/README.md](seed_packets/README.md).
+
+| Family | Ids | Packets | Counter-examples |
+| --- | --- | --- | --- |
+| HTTP 429 / rate limit (experiment 4) | `pkt-seed-429-001 .. 006` | 6 | 2 (`003`, `004`) |
+| Tool-call timeout (experiments 1 and 3) | `pkt-seed-timeout-001 .. 007` | 7 | 3 (`003`, `004`, `007`) |
+| Compressed experiment 1 run summaries (seeds 42, 7, 2026) | `pkt-seed-timeout-run-001 .. 003` | 3 | 0 |
+| Tool version drift (experiment 2) | `pkt-seed-version-001 .. 004` | 4 | 1 (`004`) |
+
+The three `pkt-seed-timeout-run-*` packets are summaries of the same simulator as
+`timeout_recovery/runs/`, compressed to one representative policy and up to three
+traces instead of the full JSON Lines trace.
 
 ## Experiment runs (`timeout_recovery/runs/`)
 
