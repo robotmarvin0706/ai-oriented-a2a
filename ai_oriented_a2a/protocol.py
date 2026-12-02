@@ -41,10 +41,14 @@ def canonical(obj: Dict[str, Any]) -> bytes:
     field; other fields (including ``version``, ``nonce``, and ``timestamp``)
     are included. ``sort_keys=True`` applies recursively. Integer Unix
     seconds are recommended for ``timestamp`` so float formatting does not
-    affect the digest. The canonical bytes for an integer are unchanged; a
-    verifier MUST instead normalize finite integral floats to integers before
-    the digest comparison (``verify_message`` does this), because official
-    A2A SDK / protobuf ``Value`` transports can turn ``3600`` into ``3600.0``.
+    affect the digest. Integers and floats stay distinct here: ``3600`` and
+    ``3600.0`` canonicalize differently. The verify path therefore accepts
+    *two* digests (see ``verify_message``): the raw canonical digest of the
+    body exactly as received, and the canonical digest of the same body after
+    finite integral floats are normalized to integers. That dual-digest rule
+    is what keeps a message signed with an integer ``3600`` verifiable after
+    an official A2A SDK / protobuf ``Value`` transport rewrites it to
+    ``3600.0``, while still accepting bodies that were signed as JSON floats.
     """
     return json.dumps(
         obj, separators=(",", ":"), sort_keys=True, ensure_ascii=False

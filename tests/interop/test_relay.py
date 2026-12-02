@@ -18,6 +18,7 @@ import importlib
 import importlib.metadata
 import json
 import logging
+import re
 import subprocess
 import sys
 import threading
@@ -157,20 +158,25 @@ def _jsonrpc_post(url, payload, headers=None):
         return err.code, json.loads(err.read().decode())
 
 
-def _send_message_rpc(packet, rpc_id=1):
-    """A ``SendMessage`` request whose parts hold ``packet`` in one data part."""
+def _send_message_rpc(packet, rpc_id=1, context_id=None):
+    """A ``SendMessage`` request whose parts hold ``packet`` in one data part.
+
+    ``context_id`` is only set when the caller provides one, so a call without
+    it really omits ``contextId``.
+    """
+    message = {
+        "messageId": f"msg-{rpc_id}",
+        "role": "ROLE_USER",
+        "extensions": [relay_mod.MAPPING_EXTENSION_URI],
+        "parts": [{"data": packet, "mediaType": "application/json"}],
+    }
+    if context_id is not None:
+        message["contextId"] = context_id
     return {
         "jsonrpc": "2.0",
         "id": rpc_id,
         "method": "SendMessage",
-        "params": {
-            "message": {
-                "messageId": f"msg-{rpc_id}",
-                "role": "ROLE_USER",
-                "extensions": [relay_mod.MAPPING_EXTENSION_URI],
-                "parts": [{"data": packet, "mediaType": "application/json"}],
-            }
-        },
+        "params": {"message": message},
     }
 
 
@@ -184,6 +190,11 @@ def _reply_data(body):
     parts = _reply_message(body)["parts"]
     assert len(parts) == 1
     return parts[0]["data"]
+
+
+UUID4_TEXT = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -433,14 +444,21 @@ def test_jsonrpc_signed_send_message_is_quarantined_only(start_relay, tmp_path, 
 
 def test_jsonrpc_send_message_rejects_bad_or_missing_signature(start_relay):
     relay = start_relay()
-    for rpc_id, packet in (
-        (1, _packet("pkt-rpc-unsigned")),
-        (2, sign_message(_packet("pkt-rpc-unknown"), "some-other-key")),
+    for rpc_id, packet, context_id in (
+        (1, _packet("pkt-rpc-unsigned"), "Ctx-Sig-Missing"),
+        (2, sign_message(_packet("pkt-rpc-unknown"), "some-other-key"), None),
     ):
-        status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet, rpc_id=rpc_id))
+        status, body = _jsonrpc_post(
+            relay.url, _send_message_rpc(packet, rpc_id=rpc_id, context_id=context_id)
+        )
         assert status == 200
         assert "error" not in body
         assert "task" not in body["result"]
+        reply = _reply_message(body)
+        if context_id is None:
+            assert UUID4_TEXT.match(reply["contextId"])
+        else:
+            assert reply["contextId"] == context_id
         data = _reply_data(body)
         assert data["status"] == "rejected"
         assert data["reason"] == relay_mod.SIGNATURE_FAILED_REASON
@@ -461,6 +479,8 @@ def test_jsonrpc_task_methods_report_no_task(start_relay, method):
     assert "result" not in body
     assert set(body["error"]) == {"code", "message"}
     dumped = json.dumps(body)
+    # JSON-RPC errors carry no reply Message, so no contextId is invented here.
+    assert "contextId" not in dumped
     assert "taskId" not in dumped
     assert "artifact" not in dumped
     assert relay.packet_files() == []
@@ -479,6 +499,69 @@ def test_jsonrpc_content_policy_reply_and_no_store(start_relay):
     assert data["reason"].startswith("content_policy:")
     assert relay.packet_files() == []
     assert relay.journal() == []
+
+
+def test_jsonrpc_reply_message_echoes_request_context_id(start_relay):
+    """A non-empty string ``contextId`` comes back unchanged, not reformatted."""
+    relay = start_relay()
+    packet = sign_message(_packet("pkt-ctx-echo"), WRITER_A_KEY)
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(packet, rpc_id=21, context_id="Ctx-Echo-1")
+    )
+    assert status == 200
+    assert "error" not in body
+    message = _reply_message(body)
+    assert message["contextId"] == "Ctx-Echo-1"
+    assert message["role"] == "ROLE_AGENT"
+    assert _reply_data(body)["status"] == "isolated"
+    # messageId is freshly generated and is never the request messageId.
+    assert message["messageId"].startswith("pkt-")
+    assert message["messageId"] != "msg-21"
+    assert [p.name for p in relay.packet_files()] == ["pkt-ctx-echo.json"]
+
+
+def test_jsonrpc_reply_message_generates_a_fresh_context_id(start_relay):
+    """A missing, empty, or non-string ``contextId`` becomes a new UUID."""
+    relay = start_relay()
+    generated = []
+    for rpc_id, packet_id in ((31, "pkt-ctx-gen-1"), (32, "pkt-ctx-gen-2")):
+        packet = sign_message(_packet(packet_id), WRITER_A_KEY)
+        status, body = _jsonrpc_post(relay.url, _send_message_rpc(packet, rpc_id=rpc_id))
+        assert status == 200
+        value = _reply_message(body)["contextId"]
+        assert isinstance(value, str) and value
+        assert UUID4_TEXT.match(value)
+        generated.append(value)
+    # A new value per request: no reuse and no context store.
+    assert generated[0] != generated[1]
+    for rpc_id, unusable in ((33, ""), (34, 7)):
+        packet = sign_message(_packet(f"pkt-ctx-bad-{rpc_id}"), WRITER_A_KEY)
+        status, body = _jsonrpc_post(
+            relay.url, _send_message_rpc(packet, rpc_id=rpc_id, context_id=unusable)
+        )
+        assert status == 200
+        assert UUID4_TEXT.match(_reply_message(body)["contextId"])
+
+
+def test_jsonrpc_content_policy_reply_carries_context_id(start_relay):
+    """A content-policy rejection goes through the same reply Message builder."""
+    relay = start_relay()
+    packet = sign_message(_inject_packet(), WRITER_A_KEY)
+    status, body = _jsonrpc_post(
+        relay.url, _send_message_rpc(packet, rpc_id=41, context_id="Ctx-Policy")
+    )
+    assert status == 200
+    assert _reply_message(body)["contextId"] == "Ctx-Policy"
+    assert _reply_data(body)["reason"].startswith("content_policy:")
+
+
+def test_native_message_path_reply_has_no_context_id(start_relay):
+    """The bare ``POST /a2a/message`` reply stays an Absorption Result."""
+    relay = start_relay()
+    status, reply = _post(relay.url, sign_message(_packet("pkt-bare-ctx"), WRITER_A_KEY))
+    assert status == 200
+    assert reply["status"] == "isolated"
+    assert "contextId" not in json.dumps(reply)
 
 
 def test_jsonrpc_envelope_errors(start_relay):
@@ -592,10 +675,14 @@ def test_jsonrpc_global_volume_429_keeps_envelope_and_status(start_relay):
     assert _reply_data(body)["status"] == "isolated"
 
     status, body = _jsonrpc_post(
-        relay.url, _send_message_rpc(sign_message(_packet("pkt-rpc-vol-2"), WRITER_A_KEY))
+        relay.url,
+        _send_message_rpc(
+            sign_message(_packet("pkt-rpc-vol-2"), WRITER_A_KEY), context_id="Ctx-Vol"
+        ),
     )
     assert status == 429
     assert body["jsonrpc"] == "2.0"
+    assert _reply_message(body)["contextId"] == "Ctx-Vol"
     data = _reply_data(body)
     assert data["status"] == "rejected"
     assert data["reason"].startswith("rate_limit: global_volume")
@@ -679,7 +766,12 @@ GET_TASK = {"jsonrpc": "2.0", "id": 3, "method": "GetTask", "params": {"id": "ta
 def test_a2a_version_absent_and_accepted_values_are_unchanged(start_relay):
     relay = start_relay()
     assert relay_mod.RPC_VERSION_NOT_SUPPORTED == -32009
-    for headers in (None, {"A2A-Version": "1.0"}, {"A2A-Version": "1.0.0"}):
+    for headers in (
+        None,
+        {"A2A-Version": "1.0"},
+        {"A2A-Version": "1.0.0"},
+        {"A2A-Version": "1.0.1"},
+    ):
         status, body = _jsonrpc_post(relay.url, GET_TASK, headers=headers)
         assert status == 200
         assert body["id"] == 3
@@ -695,7 +787,7 @@ def test_a2a_version_absent_and_accepted_values_are_unchanged(start_relay):
     assert [p.name for p in relay.packet_files()] == ["pkt-ver-ok.json"]
 
 
-@pytest.mark.parametrize("value", ["9.9", "", "foo", "v1.0"])
+@pytest.mark.parametrize("value", ["9.9", "", "foo", "v1.0", "1.1", "0.3"])
 def test_a2a_version_unsupported_is_32009_on_get_task(start_relay, value):
     relay = start_relay()
     status, body = _jsonrpc_post(relay.url, GET_TASK, headers={"A2A-Version": value})

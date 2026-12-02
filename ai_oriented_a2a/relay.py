@@ -437,7 +437,6 @@ RPC_VERSION_NOT_SUPPORTED_MESSAGE = "VersionNotSupportedError"
 # specification §3.6 says patch numbers MUST NOT be considered when
 # negotiating. Native POST /a2a/message does not read this header.
 A2A_VERSION_HEADER = "A2A-Version"
-A2A_VERSION = "1.0"
 A2A_VERSION_MAJOR_MINOR = (1, 0)
 A2A_VERSION_PATTERN = re.compile(r"^\d+\.\d+(\.\d+)?$")
 
@@ -505,10 +504,28 @@ def _send_message_packet(params: Any) -> Optional[Dict[str, Any]]:
     return packet
 
 
-def _agent_message(result: Mapping[str, Any]) -> Dict[str, Any]:
+def _message_context_id(params: Any) -> str:
+    """The ``contextId`` for a SendMessage reply Message.
+
+    A non-empty string ``params.message.contextId`` is echoed as-is; anything
+    else (absent, empty, not a string, params not an object) becomes a fresh
+    lowercase hex UUID. The relay keeps no context store: the value is only
+    echoed or generated per reply.
+    """
+    if isinstance(params, dict):
+        message = params.get("message")
+        if isinstance(message, dict):
+            raw = message.get("contextId")
+            if isinstance(raw, str) and raw:
+                return raw
+    return str(uuid.uuid4())
+
+
+def _agent_message(result: Mapping[str, Any], context_id: str) -> Dict[str, Any]:
     """Wrap an Absorption Result as one A2A reply Message (no task, no artifact)."""
     return {
         "messageId": new_id(),
+        "contextId": context_id,
         "role": "ROLE_AGENT",
         "extensions": [MAPPING_EXTENSION_URI],
         "parts": [{"data": dict(result), "mediaType": "application/json"}],
@@ -771,10 +788,17 @@ class RelayRequestHandler(A2ARequestHandler):
         if packet is None:
             self._send_json(_rpc_error(rpc_id, RPC_INVALID_PARAMS, "Invalid params"))
             return 200, length, "-"
+        # Every SendMessage reply Message carries a contextId: echo the
+        # request's non-empty string, else generate one per request.
+        context_id = _message_context_id(request.get("params"))
         result, status, length, key_id, sign_key = self._process_packet(packet, length, ip)
         # Sign the Absorption Result, never the JSON-RPC envelope or the Message.
         data = sign_message(dict(result), sign_key) if sign_key else dict(result)
-        envelope = {"jsonrpc": "2.0", "id": rpc_id, "result": {"message": _agent_message(data)}}
+        envelope = {
+            "jsonrpc": "2.0",
+            "id": rpc_id,
+            "result": {"message": _agent_message(data, context_id)},
+        }
         # The status is passed through so a global-volume 429 is visible in the
         # access log and to the client; every other rejection is HTTP 200.
         self._send_json(envelope, status)
