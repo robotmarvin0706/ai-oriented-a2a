@@ -6,7 +6,7 @@ Not the Google A2A task/agent-card stack — this repo is about sharing compress
 - Library version on `main`: 0.4.7 (protocol v0.4).
 - Keywords: experience packet, absorption, proposal_id, peer negotiation, trajectory_replay
 
-Protocol for AI-to-AI capability growth: first-class Experience Packet exchange, constraint negotiation, proposal_id, no mandatory human mediation. Peer discovery is endpoint-based: peers are configured directly by endpoint, and no registry is needed. Separately, the MCP bridge is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as [`io.github.robotmarvin0706/ai-oriented-a2a`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robotmarvin0706%2Fai-oriented-a2a/versions/0.4.6) so that MCP hosts can find and install it; that listing is distribution, not peer discovery. See SPEC.md and examples/experience-packet.json.
+Protocol for AI-to-AI capability growth: first-class Experience Packet exchange, constraint negotiation, proposal_id, no mandatory human mediation. Peer discovery is endpoint-based: peers are configured directly by endpoint, and no registry is needed. Separately, the MCP bridge is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as [`io.github.robotmarvin0706/ai-oriented-a2a`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.robotmarvin0706%2Fai-oriented-a2a/versions/latest) so that MCP hosts can find and install it; that listing is distribution, not peer discovery. See SPEC.md and examples/experience-packet.json.
 
 ## Goals
 
@@ -83,7 +83,7 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 
 ## Public demo relay
 
-`a2a-relay` (`ai_oriented_a2a.relay`) is the small public demo front door added for 0.4.6: it accepts `POST /a2a/message`, attributes each packet to one of the configured writer keys by HMAC-SHA256 verification, applies the content policy, caps traffic, and stores accepted packets only in a quarantine directory for review. It has no Agent Card and no `SendMessage`; `GET /health` is the only other path. See [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md).
+`a2a-relay` (`ai_oriented_a2a.relay`) is the small public demo front door added for 0.4.6: it accepts `POST /a2a/message`, attributes each packet to one of the configured writer keys by HMAC-SHA256 verification, applies the content policy, caps traffic, and stores accepted packets only in a quarantine directory for review. It has no Agent Card and no `SendMessage`; `GET /health` is the only other path. Since 0.4.7 it also enforces a wall-clock request_timeout (default 15 seconds) from accept to reply, so a client that keeps trickling bytes is cut off. See [docs/RELAY.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/RELAY.md).
 
 Public demo. Content is untrusted. Not for production.
 
