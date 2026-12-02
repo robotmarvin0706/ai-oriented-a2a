@@ -11,14 +11,14 @@ Modes (the test prints which one it used):
 - ``wheels-built`` (default): both wheels are built from this checkout into a
   temp dir, ``python -m build --wheel --outdir <tmp> packaging/mcp`` and the
   same for the repository root. The bridge depends on
-  ``ai-oriented-a2a==0.4.8``, which is not on the index before the release, so
+  ``ai-oriented-a2a==0.4.9``, which is not on the index before the release, so
   an overrides file ``ai-oriented-a2a @ file://<root wheel>`` is passed to
   every ``uvx`` call as ``--overrides``: the run exercises the checkout's core
   library, not an index copy.
 - ``wheel-file``: ``A2A_FRESH_WHEEL`` is an existing file, so ``uvx`` runs
   ``--from <wheel>`` and nothing is built.
 - ``spec``: ``A2A_FRESH_WHEEL`` is not a file, so it is a package spec such as
-  ``ai-oriented-a2a-mcp==0.4.8`` for a release check against TestPyPI or PyPI;
+  ``ai-oriented-a2a-mcp==0.4.9`` for a release check against TestPyPI or PyPI;
   ``A2A_FRESH_INDEX_URL`` adds ``--index-url <url> --extra-index-url
   https://pypi.org/simple`` so the dependencies still resolve.
 
@@ -71,7 +71,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 
-BRIDGE_VERSION = "0.4.8"
+BRIDGE_VERSION = "0.4.9"
 BRIDGE_SPEC = f"ai-oriented-a2a-mcp=={BRIDGE_VERSION}"
 #: Console script of the distribution, started by the one config line.
 SCRIPT = "ai-oriented-a2a-mcp"
