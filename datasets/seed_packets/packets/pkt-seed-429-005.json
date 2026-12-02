@@ -1,0 +1,50 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "rate_limit_429_handling"
+  },
+  "content": {
+    "compressed_signal": "immediate retries on a rate-limited API stay rate limited (event L); the window only clears after Retry-After",
+    "policy": "naive: retry immediately, at most 3 attempts",
+    "scenario": "http_429_rate_limit on rate_limited_api",
+    "traces": [
+      {
+        "reason": "max_attempts",
+        "success": false,
+        "tool_calls": 3,
+        "trace": "L L L",
+        "window": "immediate"
+      },
+      {
+        "reason": "ok",
+        "success": true,
+        "tool_calls": 1,
+        "trace": "O",
+        "window": "immediate"
+      }
+    ],
+    "window_successes": {
+      "delayed": {
+        "episodes": 3,
+        "successes": 0
+      },
+      "immediate": {
+        "episodes": 3,
+        "successes": 1
+      }
+    }
+  },
+  "expiry": {
+    "condition": "after_upstream_api_change_or_90d"
+  },
+  "id": "pkt-seed-429-005",
+  "provenance": {
+    "source_ref": "synthetic:seed-llm-host-429#trajectory-naive"
+  },
+  "type": "tool_trajectory",
+  "verification_claim": {
+    "expected_effect": "a receiver comparing this summary with its own retry loop recognises that immediate retries keep a rate-limited API at HTTP 429",
+    "replay_hint": "replay the naive policy on the registered rate-limited case and compare the event sequence with the one summarised here",
+    "scenario_ref": "llm_host/sim-v1/rate_limited_api/naive_host"
+  }
+}
