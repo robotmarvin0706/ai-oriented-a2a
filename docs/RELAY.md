@@ -31,8 +31,11 @@ trustworthy.
   URL is not live until this version is installed on `relay.modelfar.fun`.
   Do not use `POST /message:send` as the live path.
 - No Agent Card from the application: `GET /.well-known/agent-card.json`
-  returns **404**. There is no stub card behind it. A reverse proxy may hang a
-  card after acceptance; do not hang `/.well-known/agent-card.json` now.
+  returns **404**. There is no stub card behind it. The application itself
+  still only serves the write paths and `/health`. A static template lives
+  at `deploy/agent-card.json` and is meant to be served by Nginx after the
+  live SendMessage path has been accepted on the host. Do not hang
+  `/.well-known/agent-card.json` until then.
 - No homepage: `GET /` returns **404**.
 - `examples/network_dual_end.py` is **not** the public relay. It is a local
   demo that prints packet contents and uses a non-threaded `HTTPServer`. Do not
@@ -60,7 +63,7 @@ explicitly.
 | `/a2a/message` | POST | Bare v0.4 packet write path. Same wire contract as the library. |
 | `/a2a/v1` | POST | A2A v1.0 JSON-RPC write path. Methods: `SendMessage` (Absorption Result in a Message data part; no `task`), `GetTask` and `CancelTask` (`TaskNotFoundError`, `-32001`). Documented URL: `https://relay.modelfar.fun/a2a/v1` (not callable on the live host until this version is installed). |
 | `/health` | GET | Key-free, no-write liveness: HTTP 200, `Content-Type: text/plain; charset=utf-8`, body `ok\n`. No key required, quarantine untouched, no body parsed. |
-| anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. |
+| anything else | any | **404**. Includes `GET /` and `GET /.well-known/agent-card.json`. The application itself does not serve an Agent Card. A static template is in `deploy/agent-card.json`; it is not hung on the domain yet. |
 
 `GET /health` never counts against the per-IP write budget, because that budget
 only counts write requests on `POST /a2a/message` and `POST /a2a/v1`. Both
@@ -304,8 +307,14 @@ explicitly **inside** each write-path location so those limits are not
 overridden or missed (a same-named directive in the location would replace an
 inherited one). The zone names below (`relay_req`, `relay_conn`) are the ones
 defined in the host's `relay-zones.conf`. Do **not** hang
-`/.well-known/agent-card.json` now; the application still returns 404 for that
-path, and a reverse proxy should serve a card only after acceptance.
+`/.well-known/agent-card.json` until the live SendMessage path has been
+accepted on the host. The application itself still returns 404 for that
+path and only serves the write paths and `/health`. The static template is
+`deploy/agent-card.json`. When it is hung later, use an exact-match
+`location = /.well-known/agent-card.json`, point `alias` (or root) at that
+file, set `Content-Type: application/json`, and write the same limits
+(`limit_req`, `limit_conn`, `limit_req_status 429`, `limit_conn_status 429`,
+same zone names as the write paths) **inside** that location.
 
 ```nginx
 location = /a2a/message {
@@ -383,6 +392,13 @@ python -m pytest -q tests/interop/test_relay.py
       `limit_conn_status 429` are written **inside** the location (these are
       the zone names defined in the host's `relay-zones.conf`; write them
       explicitly so they are not overridden or missed). Do not hang
-      `/.well-known/agent-card.json` now.
+      `/.well-known/agent-card.json` until the live SendMessage path on
+      `https://relay.modelfar.fun/a2a/v1` has been accepted. The static
+      template is `deploy/agent-card.json`. When it is hung, use
+      `location = /.well-known/agent-card.json`, `alias` (or root) pointing
+      at that file, `Content-Type: application/json`, and the same
+      `limit_req` / `limit_conn` / `limit_req_status 429` /
+      `limit_conn_status 429` written **inside** that location (same zone
+      names as the write paths).
 - [ ] `A2A_EXPERIENCE_DIR` does not point at the quarantine directory.
 - [ ] Quarantine is reviewed by a human before anything else reads it.
