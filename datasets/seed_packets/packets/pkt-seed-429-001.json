@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "rate_limit_429_handling"
+  },
+  "content": {
+    "compressed_signal": "exponential backoff from 400 ms, at most 4 attempts, wait for Retry-After to pass before the next call; a retry before the Retry-After deadline only extends the rate limit",
+    "recovery_policy": {
+      "backoff": "exponential",
+      "base_backoff_ms": 400,
+      "drop_stale_partials": true,
+      "max_attempts": 4
+    },
+    "scenario": "http_429_rate_limit on rate_limited_api",
+    "status": "HTTP 429 Too Many Requests from a rate-limited API"
+  },
+  "expiry": {
+    "condition": "after_upstream_api_change_or_90d"
+  },
+  "id": "pkt-seed-429-001",
+  "provenance": {
+    "source_ref": "synthetic:seed-llm-host-429"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a caller that is rate limited waits for Retry-After before the next call and stops retrying an API that answers HTTP 429",
+    "replay_hint": "run the rate-limited tool once with a policy that waits for Retry-After and once with immediate retries; compare the tool calls needed to reach a success",
+    "scenario_ref": "llm_host/sim-v1/rate_limited_api/naive_host"
+  }
+}

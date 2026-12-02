@@ -1,0 +1,30 @@
+{
+  "absorption": {
+    "method": "retrieval",
+    "target": "rate_limit_429_handling"
+  },
+  "content": {
+    "compressed_signal": "retry immediately without backoff, up to 6 attempts, without waiting for Retry-After",
+    "counter_example": true,
+    "note": "Counter-example: do not adopt. Retrying a rate-limited API without waiting for Retry-After.",
+    "recovery_policy": {
+      "backoff": "none",
+      "drop_stale_partials": false,
+      "max_attempts": 6
+    },
+    "scenario": "http_429_rate_limit on rate_limited_api"
+  },
+  "expiry": {
+    "condition": "after_upstream_api_change_or_90d"
+  },
+  "id": "pkt-seed-429-003",
+  "provenance": {
+    "source_ref": "synthetic:seed-llm-host-429#counter-six-attempts"
+  },
+  "type": "failure_mode",
+  "verification_claim": {
+    "expected_effect": "a receiver that indexes this packet recognises the fixed six-attempt immediate retry on HTTP 429 as a known anti-pattern and does not adopt it",
+    "replay_hint": "run the rate-limited tool with six immediate attempts and count the HTTP 429 answers before the run ends",
+    "scenario_ref": "llm_host/sim-v1/rate_limited_api/naive_host"
+  }
+}
