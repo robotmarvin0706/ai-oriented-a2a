@@ -1,0 +1,39 @@
+{
+  "name": "AI-Oriented A2A public demo relay",
+  "description": "Public demo relay for AI-Oriented A2A. This card describes only this one relay endpoint; it is not a general registry. Public demo. Content is untrusted. Not for production.",
+  "supportedInterfaces": [
+    {
+      "url": "https://relay.modelfar.fun/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "version": "0.4.7",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/MAPPING_A2A_MCP.md#extension-uri-v04",
+        "description": "Carries AI-oriented A2A v0.4 Experience Packets and Absorption Results as JSON data parts.",
+        "required": false,
+        "params": {
+          "wireVersion": "0.4"
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "submit-experience-packet",
+      "name": "Submit Experience Packet",
+      "description": "Accepts an Experience Packet and returns an Absorption Result. Accepted writes go to a quarantine directory and do not enter the default corpus until reviewed."
+    }
+  ]
+}
