@@ -26,7 +26,8 @@ BRIDGE_FILES = ("__init__.py", "lookup.py", "server.py")
 CORE_FILES = ("__init__.py", "a2a_core.py", "minimal_client.py")
 #: JSON Schemas from ``schema/``.
 SCHEMA_GLOB = "*.schema.json"
-#: The CC0 timeout-recovery corpus; ``lookup`` only globs ``*.json``.
+#: The CC0 corpus directories (timeout recovery plus seed packets); ``lookup``
+#: only globs ``*.json``, and both are flattened into ``mcp_a2a/corpus/``.
 CORPUS_GLOB = "*.json"
 
 
@@ -83,6 +84,7 @@ class CustomBuildHook(BuildHookInterface):
             ("second_impl", "mcp_a2a/_second_impl", CORE_FILES, None),
             ("schema", "mcp_a2a/schema", (), SCHEMA_GLOB),
             ("datasets/timeout_recovery/packets", "mcp_a2a/corpus", (), CORPUS_GLOB),
+            ("datasets/seed_packets/packets", "mcp_a2a/corpus", (), CORPUS_GLOB),
             ("datasets", "mcp_a2a/corpus", ("LICENSE",), None),
         ]
 

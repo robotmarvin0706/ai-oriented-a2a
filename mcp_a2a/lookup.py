@@ -1,11 +1,12 @@
 """Local Experience Packet lookup for the MCP bridge (no network).
 
 ``mcp_a2a.server.query_experience`` asks this module for experience relevant to
-a failure. The corpus is a directory of JSON Experience Packets (one packet per
-``*.json`` file), the same shape as ``datasets/``; nothing is fetched from a
-peer, so a lookup needs no peer URL and no signature. The directory is
-``A2A_EXPERIENCE_DIR``, else the checkout default, else the corpus bundled with
-the installed package.
+a failure. The corpus is one or more directories of JSON Experience Packets (one
+packet per ``*.json`` file), the same shape as ``datasets/``; nothing is fetched
+from a peer, so a lookup needs no peer URL and no signature. The directories are
+``A2A_EXPERIENCE_DIR`` (a single directory that replaces the defaults), else the
+checkout defaults (the timeout-recovery packets and the seed packets), else the
+corpus bundled with the installed package.
 
 Safety (SPEC §2.1, the reason this module is separate and tested without the
 MCP SDK):
@@ -39,6 +40,14 @@ CORPUS_ENV = "A2A_EXPERIENCE_DIR"
 #: ``mcp_a2a/corpus/`` and uses it when this directory is absent.
 DEFAULT_CORPUS = Path(__file__).resolve().parent.parent / "datasets" / "timeout_recovery" / "packets"
 
+#: Second default corpus inside a checkout: the generated (unsigned) seed
+#: packets. It is loaded together with :data:`DEFAULT_CORPUS`; packet ids must
+#: not collide.
+SEED_CORPUS = Path(__file__).resolve().parent.parent / "datasets" / "seed_packets" / "packets"
+
+#: Every default corpus directory of a checkout, in load order.
+DEFAULT_CORPORA = (DEFAULT_CORPUS, SEED_CORPUS)
+
 #: Corpus bundled inside the installed ``ai-oriented-a2a-mcp`` wheel.
 PACKAGED_CORPUS = Path(__file__).resolve().parent / "corpus"
 
@@ -71,6 +80,27 @@ def corpus_dir(environ: Optional[Dict[str, str]] = None) -> Path:
         return DEFAULT_CORPUS
     if PACKAGED_CORPUS.is_dir():
         return PACKAGED_CORPUS
+    raise CorpusError(
+        f"no experience corpus: set {CORPUS_ENV} to a directory of Experience Packet JSON files"
+    )
+
+
+def corpus_dirs(environ: Optional[Dict[str, str]] = None) -> List[Path]:
+    """Every directory a lookup reads when no directory is passed.
+
+    ``A2A_EXPERIENCE_DIR`` replaces the defaults with that single directory; a
+    checkout contributes every default directory that exists; an installed
+    wheel contributes its packaged corpus, which already holds every packet.
+    """
+    env = os.environ if environ is None else environ
+    configured = (env.get(CORPUS_ENV) or "").strip()
+    if configured:
+        return [Path(configured).expanduser()]
+    checkout = [directory for directory in DEFAULT_CORPORA if directory.is_dir()]
+    if checkout:
+        return checkout
+    if PACKAGED_CORPUS.is_dir():
+        return [PACKAGED_CORPUS]
     raise CorpusError(
         f"no experience corpus: set {CORPUS_ENV} to a directory of Experience Packet JSON files"
     )
@@ -144,6 +174,39 @@ def load_corpus(directory: Path) -> Tuple[List[Dict[str, Any]], List[str]]:
     return packets, unreadable
 
 
+def load_corpora(
+    directories: Sequence[Path],
+) -> Tuple[List[Dict[str, Any]], List[str], List[Dict[str, Any]]]:
+    """Load every directory in order.
+
+    Returns ``(packets, unreadable, per_directory)`` where ``per_directory``
+    holds one ``{"dir": ..., "packets": n}`` entry per directory. A packet id
+    that appears twice is a ``CorpusError``: the answer must not depend on which
+    directory happened to be read last.
+    """
+    packets: List[Dict[str, Any]] = []
+    unreadable: List[str] = []
+    per_directory: List[Dict[str, Any]] = []
+    seen: Dict[str, Path] = {}
+    for directory in directories:
+        found, bad = load_corpus(directory)
+        per_directory.append({"dir": str(directory), "packets": len(found)})
+        unreadable.extend(bad)
+        for packet in found:
+            pid = packet["id"]
+            if pid in seen:
+                raise CorpusError(f"duplicate packet id {pid!r} in {directory} and {seen[pid]}")
+            seen[pid] = directory
+            packets.append(packet)
+    return packets, unreadable, per_directory
+
+
+def is_counter_example(packet: Dict[str, Any]) -> bool:
+    """A packet marked ``content.counter_example: true`` teaches what not to do."""
+    content = packet.get("content")
+    return isinstance(content, dict) and content.get("counter_example") is True
+
+
 def _blocked(packets: Iterable[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Split into (allowed, blocked) by the SPEC §2.1 content check.
 
@@ -208,9 +271,15 @@ def query_packets(
         raise CorpusError("limit must be >= 1")
     if max_tokens < 1:
         raise CorpusError("max_tokens must be >= 1")
-    target = directory if directory is not None else corpus_dir(environ)
-    packets, unreadable = load_corpus(target)
+    if directory is not None:
+        targets = [directory]
+    else:
+        targets = corpus_dirs(environ)
+    packets, unreadable, per_directory = load_corpora(targets)
     allowed, blocked = _blocked(packets)
+    # Counter-examples teach what not to do; they stay in the corpus (and in
+    # the counts) but are never offered as advice.
+    allowed = [packet for packet in allowed if not is_counter_example(packet)]
 
     query_tokens = _tokens(query)
     ranked: List[Tuple[int, int, str, Dict[str, Any]]] = []
@@ -238,7 +307,11 @@ def query_packets(
     return {
         "query": query,
         "notice": UNTRUSTED_NOTICE,
-        "corpus": {"dir": str(target), "packets": len(packets), "unreadable": unreadable},
+        "corpus": {
+            "dirs": per_directory,
+            "packets": len(packets),
+            "unreadable": unreadable,
+        },
         "items": items,
         "blocked": blocked,
         "truncated": truncated,
@@ -249,11 +322,16 @@ def query_packets(
 __all__ = [
     "CORPUS_ENV",
     "DEFAULT_CORPUS",
+    "DEFAULT_CORPORA",
     "CorpusError",
+    "SEED_CORPUS",
     "UNTRUSTED_NOTICE",
     "approx_tokens",
     "corpus_dir",
+    "corpus_dirs",
+    "is_counter_example",
     "load_corpus",
+    "load_corpora",
     "query_packets",
     "score",
 ]
