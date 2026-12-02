@@ -74,7 +74,7 @@ These fields belong to the A2A transport envelope or the `SendMessage` request. 
 | A2A field | Role in this mapping |
 | --- | --- |
 | `messageId` | Identifier of the A2A `Message`, created by the message creator. |
-| `contextId` | A2A interaction context. A server `Message` may carry one. |
+| `contextId` | A2A interaction context. The relay always sets `contextId` on SendMessage reply Messages: it echoes a non-empty string `params.message.contextId` as-is, and otherwise generates a fresh lowercase hex UUID (`str(uuid.uuid4())`) per request. There is no context store and no reuse. |
 | `taskId`, `referenceTaskIds` | A2A task references. This mapping does not create tasks. |
 | `role` | A2A sender role. It does not change [SPEC.md](../SPEC.md) §2.1. |
 | `parts`, `mediaType`, `extensions` | Envelope that carries the v0.4 object. |
@@ -89,7 +89,7 @@ Do not wrap an Absorption Result as a `Task` or as an artifact, and do not map `
 
 Because this mapping does not create a task, `GetTask` and `CancelTask` return `TaskNotFoundError` (JSON-RPC code `-32001`).
 
-The A2A protocol version of this entry is `1.0`, read from the `A2A-Version` HTTP header: a missing header is treated as `1.0`, `1.0.0` is accepted as the same 1.0 line, and any unsupported value returns JSON-RPC error `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error, not an Absorption Result). The native Experience Packet entry `POST /a2a/message` does not read this header; its `version` field stays the packet version (`0.3` / `0.4`).
+The A2A protocol version of this entry is `1.0`, read from the `A2A-Version` HTTP header: a missing header is treated as `1.0`, `1.0` and any `1.0.x` patch value are accepted as the same 1.0 line (spec §3.6: patch numbers MUST NOT be considered when negotiating), and anything else returns JSON-RPC error `-32009` `VersionNotSupportedError` (HTTP 200, JSON-RPC error, not an Absorption Result). The native Experience Packet entry `POST /a2a/message` does not read this header; its `version` field stays the packet version (`0.3` / `0.4`).
 
 The JSON-RPC examples below match the relay's `POST /a2a/v1` entry, which is the relay's implementation of this mapping (not callable until installed). The documented URL is `https://relay.modelfar.fun/a2a/v1`. That path is not externally usable until this version is installed on `relay.modelfar.fun`; do not treat it as already callable on the live host. The inner objects follow `examples/experience-packet-with-security.json` and `examples/absorption-result-absorbed.json`. The HTTP+JSON binding `POST /message:send` remains an illustration only; it is not the live path.
 
@@ -228,4 +228,4 @@ The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` 
 - It does not provide an Agent Card. A card, if any, is provided later by a relay domain. A static template lives at `deploy/agent-card.json`; serving it at `https://relay.modelfar.fun/.well-known/agent-card.json` is a later operations step.
 - It does not define new v0.4 message types or change the v0.4 wire format.
 - It does not bring the A2A task lifecycle into v0.4. Absorption Results are not tasks, artifacts, or A2A task states.
-- It does not claim interoperability testing against any A2A SDK. No such testing has been done.
+- Interoperability testing is limited to the official Python package `a2a-sdk` 1.4.0 (`JsonRpcTransport`) against a local relay `POST /a2a/v1`: `SendMessage` of a signed Experience Packet whose integer fields the SDK rewrites to doubles, HMAC verification of that write, acceptance of `A2A-Version` on the 1.0 line, and a reply Message that carries `contextId`. This mapping does not claim testing of other language SDKs, of streaming, of the HTTP+JSON `/message:send` binding, of gRPC, or of the live host.
