@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-02
+
+Release built from tag `v0.4.9`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch: HMAC verification now accepts finite integral JSON floats (so a write through official `a2a-sdk` 1.4.0 `JsonRpcTransport` still verifies), `POST /a2a/v1` honours the `A2A-Version` header and always sets `contextId` on reply Messages, and a limited official-SDK interop test is in the suite.
+
 ### Fixed
 
 - HMAC verification now tolerates finite integral floats. `verify_message` (and therefore `check_incoming` and the relay's key attribution) recomputes the digest over a copy of the body in which floats mathematically equal to an integer (`3600.0`, `-3600.0`, `0.0`) count as that integer, walking nested objects and arrays. This exists because the official `a2a-sdk` 1.4.0 `JsonRpcTransport` carries the packet through a protobuf `Value`, which turns a signed integer `3600` into `3600.0`, and such a write used to fail with `signature verification failed`. The verifier accepts both forms: the digest of the raw body (exactly the bytes that were signed) and the digest of the integral-float-normalized copy, so a result that was signed with JSON floats (for example `1.0` in `effect_summary.metrics`) still verifies, while a body signed as an integer and received as a double verifies through the normalized digest. Both comparisons always run and the result is combined, so verification timing does not depend on which form matched. The scope is verification only: `canonical()` and `sign_message` are unchanged, so integers still sign as `3600` and already-signed packets keep verifying. Non-integral floats (`3600.5`) are left alone, JSON booleans are never rewritten to `1` / `0` (as Python's `bool` is an `int` subclass), non-finite floats (`NaN`, `Infinity`, `-Infinity`) are kept as they are, and the caller's message object is never mutated. `second_impl/a2a_core.verify` applies the same verify-side rule; its `sign` and `canonical_bytes` are unchanged.
@@ -19,6 +23,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 - SendMessage reply Messages on `POST /a2a/v1` now always set `contextId`: a non-empty `params.message.contextId` from the request is echoed as-is, otherwise each request gets a generated lowercase hex UUID (`str(uuid.uuid4())`). JSON-RPC errors and native `POST /a2a/message` do not carry this field. There is no context store: the value is reflected or generated per request and never looked up.
 - A test-only extra `official-a2a` pins `a2a-sdk==1.4.0` (Python >=3.10). `tests/interop/test_official_a2a_sdk.py` sends a signed packet with integer fields through the official `JsonRpcTransport` to a local `POST /a2a/v1` and checks HMAC verification of that write, acceptance of an `A2A-Version` header on the 1.0 line, and `contextId` echo. It is not a runtime dependency of the core package or of the MCP bridge. It is not a claim about other language SDKs, streaming, the HTTP+JSON `/message:send` binding, gRPC, or the live host.
 - [docs/MAPPING_A2A_MCP.md](docs/MAPPING_A2A_MCP.md) no longer says that no A2A SDK interop testing has been done; the wording now matches the limited test above.
+
+### Changed
+
+- `deploy/install-relay.sh` now defaults `PIP_INDEX_URL` to official PyPI (`https://pypi.org/simple`) when the caller has not already set it, and exports that value so both venv pip invocations use it. The first 0.4.8 host install failed because root pip used a Tencent Cloud mirror that only had up to 0.4.7, so a plain `sudo ./install-relay.sh 0.4.8` could silently install a stale copy; the command that succeeded was `sudo env PIP_INDEX_URL=https://pypi.org/simple ./install-relay.sh 0.4.8`. Operators can still override by setting `PIP_INDEX_URL` themselves. This change does not upgrade the live host.
 
 ## [0.4.8] - 2026-12-02
 
@@ -318,7 +326,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.8...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.9...HEAD
+[0.4.9]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.5...v0.4.6

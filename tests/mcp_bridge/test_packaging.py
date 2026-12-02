@@ -121,7 +121,7 @@ def test_copied_files_are_byte_identical(dist):
 def test_entry_points_file(dist):
     wheel, _ = dist
     with zipfile.ZipFile(wheel) as archive:
-        entry_points = archive.read("ai_oriented_a2a_mcp-0.4.8.dist-info/entry_points.txt")
+        entry_points = archive.read("ai_oriented_a2a_mcp-0.4.9.dist-info/entry_points.txt")
     text = entry_points.decode("utf-8")
     assert "[console_scripts]" in text
     assert "ai-oriented-a2a-mcp = mcp_a2a.server:main" in text
@@ -130,15 +130,15 @@ def test_entry_points_file(dist):
 def test_metadata(dist):
     wheel, _ = dist
     with zipfile.ZipFile(wheel) as archive:
-        metadata = archive.read("ai_oriented_a2a_mcp-0.4.8.dist-info/METADATA").decode("utf-8")
+        metadata = archive.read("ai_oriented_a2a_mcp-0.4.9.dist-info/METADATA").decode("utf-8")
     lines = metadata.splitlines()
     assert "Metadata-Version: 2.4" in lines or any(
         line.startswith("Metadata-Version:") for line in lines
     )
     assert "Name: ai-oriented-a2a-mcp" in lines
-    assert "Version: 0.4.8" in lines
+    assert "Version: 0.4.9" in lines
     assert "Requires-Python: >=3.10" in lines
-    assert "Requires-Dist: ai-oriented-a2a==0.4.8" in lines
+    assert "Requires-Dist: ai-oriented-a2a==0.4.9" in lines
     mcp_requirement = [line for line in lines if line.startswith("Requires-Dist: mcp")]
     assert len(mcp_requirement) == 1
     assert "<3" in mcp_requirement[0] and ">=2" in mcp_requirement[0]
@@ -151,7 +151,7 @@ def test_sdist_contains_copied_files(dist):
     with tarfile.open(sdist) as archive:
         names = archive.getnames()
     root = names[0].split("/")[0]
-    assert root == "ai_oriented_a2a_mcp-0.4.8"
+    assert root == "ai_oriented_a2a_mcp-0.4.9"
     present = {name.split("/", 1)[1] for name in names if "/" in name}
     assert sorted(expected - present) == []
     assert [name for name in names if "__pycache__" in name or name.endswith(".pyc")] == []
