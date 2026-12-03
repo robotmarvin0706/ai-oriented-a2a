@@ -19,6 +19,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- `docs/PREREG_MULTI_MODEL.md` Amendment 1, merged before any experiment 5 model call, moves the §15 step 3 trial window from 2026-12-15–2026-12-21 to 2026-12-03–2026-12-06 (Asia/Shanghai), and the §15 step 4 main-run start from 2026-12-22 to 2026-12-07 (Asia/Shanghai). No other pre-registered rule is changed.
+
 - The experiment 5 runner now requires `--out` for the pilot and main phases. Omitting it exits with code 2 and tells the user to pass a persistent directory shared by the trial and the main run, so a missed flag cannot reset the CNY 100.00 cap after a reboot of `/tmp`. Replay is unchanged and may still use a temporary directory.
 
 - Docs now record that, since 2026-12-02, the public demo Agent Card is served at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0) and is not a registry. Public demo. Content is untrusted. Not for production.

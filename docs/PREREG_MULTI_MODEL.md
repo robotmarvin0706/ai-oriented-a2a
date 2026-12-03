@@ -20,6 +20,13 @@
 > merges this file into `main`. The rules below are frozen at that merge. They are not
 > edited after any data has been seen, including trial-run data.
 >
+> **Amendment 1.** Merged before any experiment 5 model call. Section 15
+> step 3: the trial window is 2026-12-03 to 2026-12-06 (Asia/Shanghai),
+> replacing 2026-12-15 to 2026-12-21 (Asia/Shanghai). Section 15 step 4:
+> the main run begins from 2026-12-07 (Asia/Shanghai), replacing
+> 2026-12-22 (Asia/Shanghai). No other rule is changed. This amendment
+> is also listed at the top of the results.
+>
 > **This is not a new headline and not a pooled estimate.** Each of the three models is
 > scored on its own with the decision table of
 > [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §12. The three scores are then compared
@@ -784,7 +791,7 @@ may leave that slot unscored.
    rule here cannot be implemented as written, an amendment pull request to this
    file is merged **before any run**, and the amendment is listed at the top of
    the results.
-3. **Trial, 2026-12-15 to 2026-12-21 (Asia/Shanghai).** Per model, seed 42, run
+3. **Trial, 2026-12-03 to 2026-12-06 (Asia/Shanghai)** (amended from 2026-12-15 to 2026-12-21; see Amendment 1). Per model, seed 42, run
    indices 100 and 101, both tools, 4 runs, including that model's divergence
    packets, to check that the pipeline runs against the endpoint and that V1, V2
    and the validity-gate counters compute. Trial runs count toward the CNY 100.00
@@ -793,7 +800,7 @@ may leave that slot unscored.
    peer, planning value or the gate. A bug found in the trial is fixed in code and
    recorded in the results. Trial data are not analysed as if they were the main
    run.
-4. **Main run, from 2026-12-22 (stage 3):** the 40 runs of §9.3 for each model, in
+4. **Main run, from 2026-12-07 (stage 3)** (amended from 2026-12-22; see Amendment 1): the 40 runs of §9.3 for each model, in
    the order of §13, all arms of §4.1, output to `/tmp` until the results are
    committed. Keys remain in the maintainer's environment and do not pass through
    any bot.
