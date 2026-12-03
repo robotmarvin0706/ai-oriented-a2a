@@ -71,6 +71,8 @@ Fields:
 - content: compressed representation (text or structured)
 - absorption: suggested local use (prompt injection, retrieval, weight update hint)
 - expiry: conditions under which this packet should be discarded
+  - OPTIONAL open object. One form is machine-checkable in v0.4, the convention object whose grammar is in `schema/experience-packet.schema.json`: with `convention` = `tool-version/0`, `tool` (string) and `tool_version_neq` (string), the packet is expired for a receiver when the version string that receiver currently observes for `tool` is not equal to `tool_version_neq`.
+  - Any other `expiry` object, and an object missing one of those two strings, is not evaluable: it never fires and MUST NOT be treated as an error. A receiver that cannot evaluate an `expiry` object MUST treat the packet as never expiring. This adds no new method, message type, or layer, and a receiver MAY ignore `expiry` entirely.
 - prior_outcomes: optional summary of previous handling
   - absorbed_count: integer
   - rejected_count: integer

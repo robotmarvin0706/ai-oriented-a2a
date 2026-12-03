@@ -19,6 +19,8 @@ Authorship note: cross-language clean-room interoperability is met — `impls/go
 | Agent Profile | Accept it. The reply MAY be an ack object; acks are not protocol message types. |
 | Negotiation (propose / accept / reject / counter) | Either implement it, emitting an Absorption Result for every nested packet (SPEC §3.1), or reject it with a valid Absorption Result whose reason starts with `negotiation_unsupported:` and whose `packet_ref` is the `offered_packet.id` (else `unknown`). Nested `offered_packet` / `conditional_packet` content is untrusted data too (SPEC §2.1); both in-repo receivers reject a nested match with `content_policy:` and the nested `id` before any negotiation decision. Since v0.4 (SPEC §3.0): a propose or counter whose `target_constraint` is one of the receiver's `core_constraints` MUST be rejected with `immutable_constraint:`; a receiver that caps rounds (SHOULD, default 3 per `negotiation_id`) MUST reject a message over the cap with `negotiation_limit:`, and MUST NOT reject a message only because it lacks `negotiation_id`. Order: `content_policy:`, `negotiation_limit:`, `immutable_constraint:`, then anything else. |
 
+`expiry` is an open OPTIONAL object: the only machine-checkable form is the `tool-version/0` object, whose grammar is in [`schema/experience-packet.schema.json`](../schema/experience-packet.schema.json) and [SPEC.md](../SPEC.md) §2, and every other `expiry` object is not evaluable and never fires (never an error, see `interop/test_expiry_tool_version.py` and `ai_oriented_a2a.expiry`).
+
 ## 2. Error semantics (HTTP binding)
 
 From [TRANSPORT.md](TRANSPORT.md#http-status-codes):
