@@ -28,7 +28,21 @@
       },
       "additionalProperties": false
     },
-    "expiry": { "type": "object" },
+    "expiry": {
+      "type": "object",
+      "description": "OPTIONAL open object (no additionalProperties restriction). Only one form is machine-checkable: when `convention` is \"tool-version/0\" and both `tool` and `tool_version_neq` are strings, the packet is expired for a receiver iff the version string that receiver currently observes for `tool` is not equal to `tool_version_neq`; otherwise it is valid. Any other object (or a missing or non-string field) is NOT evaluable: it never fires and MUST NOT be treated as an error. See SPEC.md section 2.",
+      "if": {
+        "required": ["convention"],
+        "properties": { "convention": { "const": "tool-version/0" } }
+      },
+      "then": {
+        "required": ["tool", "tool_version_neq"],
+        "properties": {
+          "tool": { "type": "string" },
+          "tool_version_neq": { "type": "string" }
+        }
+      }
+    },
     "prior_outcomes": {
       "type": "object",
       "properties": {
