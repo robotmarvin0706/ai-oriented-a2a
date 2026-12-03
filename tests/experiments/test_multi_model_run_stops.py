@@ -430,6 +430,82 @@ def test_the_cli_refuses_a_model_whose_turn_has_not_come(
     assert not (tmp_path / config.DEEPSEEK).exists()
 
 
+#: The live phases of §15: the trial and the main run must both name ``--out``.
+LIVE_CLI_PHASES = (mmr.PHASE_PILOT, mmr.PHASE_MAIN)
+
+
+@pytest.mark.parametrize("phase", LIVE_CLI_PHASES)
+def test_a_live_phase_refuses_a_missing_out_directory(
+        phase: str, monkeypatch: pytest.MonkeyPatch, capsys: Any):
+    """§13: a live phase without ``--out`` would write to a directory a reboot clears.
+
+    The refusal comes before the environment check and before any transport, ledger
+    or output file: the patch raises if ``HttpTransport`` is constructed at all.
+    """
+    monkeypatch.setenv(host_model.ENV_MODEL, config.QWEN)
+    monkeypatch.setenv(host_model.ENV_URL, FAKE_URL)
+    monkeypatch.setenv(host_model.ENV_KEY, FAKE_KEY)
+    monkeypatch.setattr(mmr, "HttpTransport", no_transport)
+    code = mmr.main(["--phase", phase, "--model", config.QWEN])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "--out" in captured.err
+    assert "persistent" in captured.err
+    assert "share" in captured.err
+    assert "ledger" in captured.err
+    assert phase in captured.err
+    assert FAKE_KEY not in captured.err
+    assert FAKE_KEY not in captured.out
+    assert FAKE_URL not in captured.err
+    assert FAKE_URL not in captured.out
+
+
+def test_a_live_phase_accepts_an_explicit_out_directory(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any):
+    """§13: with ``--out`` the command passes the new check and fails later, on the key.
+
+    The key is deleted, so the pinned-environment refusal of §4.3 is the message;
+    nothing in it may read as the ``--out`` refusal, which proves the check passed.
+    """
+    monkeypatch.setenv(host_model.ENV_MODEL, config.QWEN)
+    monkeypatch.setenv(host_model.ENV_URL, FAKE_URL)
+    monkeypatch.delenv(host_model.ENV_KEY, raising=False)
+    code = mmr.main(["--phase", mmr.PHASE_MAIN, "--model", config.QWEN,
+                     "--out", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert host_model.ENV_KEY in captured.err
+    assert "--out" not in captured.err
+    assert "persistent" not in captured.err
+    assert FAKE_KEY not in captured.err
+    assert FAKE_URL not in captured.err
+    assert not (tmp_path / config.QWEN).exists()
+
+
+def test_replay_still_accepts_a_missing_out_directory(
+        monkeypatch: pytest.MonkeyPatch, capsys: Any):
+    """§14: replay keeps its old default; it may write to a temporary directory."""
+    monkeypatch.setenv(host_model.ENV_MODEL, config.QWEN)
+    monkeypatch.setenv(host_model.ENV_URL, FAKE_URL)
+    monkeypatch.setenv(host_model.ENV_KEY, FAKE_KEY)
+    monkeypatch.setattr(mmr, "HttpTransport", no_transport)
+    code = mmr.main(["--phase", mmr.PHASE_REPLAY, "--model", config.QWEN])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "--calls-dir" in captured.err
+    assert "persistent" not in captured.err
+    assert FAKE_KEY not in captured.err
+    assert FAKE_URL not in captured.err
+
+
+def test_the_parser_does_not_bake_in_an_out_default():
+    """§13: ``--out`` has no parser-time default, so ``main`` can refuse a live phase."""
+    args = mmr.build_parser().parse_args(["--phase", "replay", "--model", config.QWEN])
+    assert args.out is None
+    assert mmr.build_parser().parse_args(
+        ["--phase", "main", "--model", config.QWEN, "--out", "/tmp/x"]).out == Path("/tmp/x")
+
+
 # ---------------------------------------------------------------------------
 # 8. No key, URL or header in any artifact or in the output (§14)
 # ---------------------------------------------------------------------------

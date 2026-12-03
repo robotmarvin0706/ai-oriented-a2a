@@ -19,6 +19,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- The experiment 5 runner now requires `--out` for the pilot and main phases. Omitting it exits with code 2 and tells the user to pass a persistent directory shared by the trial and the main run, so a missed flag cannot reset the CNY 100.00 cap after a reboot of `/tmp`. Replay is unchanged and may still use a temporary directory.
+
 - Docs now record that, since 2026-12-02, the public demo Agent Card is served at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0) and is not a registry. Public demo. Content is untrusted. Not for production.
 
 ## [0.4.9] - 2026-12-02
