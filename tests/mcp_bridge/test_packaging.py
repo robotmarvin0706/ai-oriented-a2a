@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
     reason="offline build tooling not installed (needs build and hatchling)",
 )
 
-BRIDGE_FILES = ("__init__.py", "lookup.py", "server.py")
+BRIDGE_FILES = ("__init__.py", "lookup.py", "receive.py", "server.py")
 CORE_FILES = ("__init__.py", "a2a_core.py", "minimal_client.py")
 FORBIDDEN_PREFIXES = ("second_impl/", "tests/", "experiments/", "impls/", "examples/", "datasets/")
 #: Every corpus directory that is flattened into ``mcp_a2a/corpus/``.
