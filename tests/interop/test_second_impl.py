@@ -168,6 +168,7 @@ EXAMPLE_KINDS = {
     "experience-packet-with-provenance.json": "experience-packet",
     "experience-packet-trajectory-replay.json": "experience-packet",
     "experience-packet-with-security.json": "experience-packet",
+    "experience-packet-with-ed25519.json": "experience-packet",
     "negotiation-propose.json": "negotiation",
     "negotiation-propose-conditional.json": "negotiation",
     "negotiation-accept.json": "negotiation",
@@ -245,6 +246,29 @@ def test_signature_failure_and_order():
 
 def test_signature_off_by_default():
     assert core.check_incoming(_packet(signature={"alg": "hmac-sha256", "value": "junk"})) is None
+
+
+def test_ed25519_packet_with_hmac_key_is_signature_verification_failed():
+    """An HMAC-only receiver rejects an Ed25519 packet with the exact reason.
+
+    The packet is a legal Experience Packet with an ``{"alg": "ed25519"}``
+    signature, so version, gate, and schema all pass and the signature check
+    is what rejects it. The secret key is the RFC 8032 section 7.1 TEST 1
+    public test vector already used in tests/interop/test_ed25519.py.
+    """
+    pytest.importorskip("nacl")
+    from ai_oriented_a2a.ed25519 import sign_ed25519
+
+    test1_secret = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+    signed = sign_ed25519(_packet(), test1_secret)
+    assert signed["signature"]["alg"] == "ed25519"
+    assert core.schema_problem(signed) is None
+
+    result = core.check_incoming(signed, sign_key="k")
+    assert result["status"] == "rejected"
+    assert result["reason"] == core.REASON_SIGNATURE
+    assert result["reason"] == "signature verification failed"
+    _assert_legal_rejection(result, "signature verification failed", signed["id"])
 
 
 # ---------------------------------------------------------------------------

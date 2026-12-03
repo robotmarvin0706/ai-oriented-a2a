@@ -61,6 +61,7 @@ jobs:
               "experience-packet-with-provenance.json": "schema/experience-packet.schema.json",
               "experience-packet-trajectory-replay.json": "schema/experience-packet.schema.json",
               "experience-packet-with-security.json": "schema/experience-packet.schema.json",
+              "experience-packet-with-ed25519.json": "schema/experience-packet.schema.json",
               "agent-profile-with-identity.json": "schema/agent-profile.schema.json",
               "negotiation-propose.json": "schema/negotiation.schema.json",
               "negotiation-propose-conditional.json": "schema/negotiation.schema.json",
@@ -115,7 +116,7 @@ jobs:
 
       - name: Run interop tests
         run: |
-          pip install -e ".[schema,official-a2a]" pytest -q
+          pip install -e ".[schema,official-a2a,ed25519]" pytest -q
           python3 -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"
           pytest tests/interop/ tests/conformance/ tests/experiments/ -q
 

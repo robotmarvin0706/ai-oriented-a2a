@@ -43,6 +43,11 @@ mcp = ['mcp>=2,<3; python_version >= "3.10"']
 # Official Python A2A SDK, used only by tests/interop/test_official_a2a_sdk.py.
 # Requires Python >= 3.10. Not a runtime dependency of the core package or of the MCP bridge.
 official-a2a = ['a2a-sdk==1.4.0; python_version >= "3.10"']
+# Optional RFC 8032 Ed25519 signatures (ai_oriented_a2a.ed25519, optional
+# ed25519_keys / ed25519_private_key on check_incoming and the transport).
+# Not required for HMAC or for the core package, and not part of the wire
+# schema; installs on Python 3.8+ with no environment marker.
+ed25519 = ["pynacl>=1.5,<2"]
 
 [project.urls]
 Homepage = "https://github.com/robotmarvin0706/ai-oriented-a2a"

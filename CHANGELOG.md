@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- Optional RFC 8032 Ed25519 signatures as the `ed25519` extra (`pynacl`), in `ai_oriented_a2a.ed25519` and as optional `ed25519_keys` / `ed25519_private_key` parameters on `check_incoming` and `ai_oriented_a2a.transport`. HMAC-SHA256, `canonical()` bytes, the wire protocol, and the published schemas are unchanged; an HMAC-only receiver still rejects an Ed25519 packet with `signature verification failed`. The extra is not a required dependency of the core package.
+
 - Experiment 5 runner (`experiments/multi_model/`) for the multi-model pre-registration `docs/PREREG_MULTI_MODEL.md` (#98): three pinned Model Studio ids run in the registered order, one shared CNY 100.00 ledger at the frozen USD prices and FX 6.7069, the three §5.5 divergence-packet classes with frozen reference answers, the §8.4 validity gate and §8.5 cross-model label, the §13 stop rules including the `glm-5.3` thinking-content halt (`enable_thinking: false` is still sent). It reuses `experiments/llm_host/` without editing it; experiment 4 replay is unchanged. Offline tests only; no model call was made.
 
 ### Fixed

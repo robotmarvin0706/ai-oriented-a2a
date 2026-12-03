@@ -17,7 +17,7 @@ import time
 import uuid
 from contextlib import nullcontext
 from datetime import datetime, timezone
-from typing import Any, ContextManager, Dict, Optional, Set, Tuple, Union
+from typing import Any, ContextManager, Dict, Iterable, Optional, Set, Tuple, Union
 
 RESERVED_PACKET_REF = "unknown"
 VERSION_PATTERN = re.compile(r"^\d+\.\d+(\.\d+)?$")
@@ -336,16 +336,36 @@ def check_incoming(
     replay_window: Optional[float] = None,
     seen: Optional[Union[SeenSet, ReplayCache]] = None,
     lock: Optional[Any] = None,
+    *,
+    ed25519_keys: Optional[Union[str, Iterable[str]]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Return a rejected Absorption Result if checks fail, else None.
 
-    Check order is fixed: version first, then signature (only if
-    ``sign_key`` is passed), then replay (only if ``replay_window`` is
-    passed). Default leaves signature and replay off. When a replay
-    window is enabled, both ``nonce`` and ``timestamp`` are required.
-    The reserved packet_ref ``"unknown"`` is used for early failures
-    that have no usable id; it MUST NOT be used for a successful
-    absorption.
+    Check order is fixed: version first, then signature (only if a key is
+    passed), then replay (only if ``replay_window`` is passed). Default
+    leaves signature and replay off. When a replay window is enabled, both
+    ``nonce`` and ``timestamp`` are required. The reserved packet_ref
+    ``"unknown"`` is used for early failures that have no usable id; it MUST
+    NOT be used for a successful absorption.
+
+    Signature keys:
+
+    * ``sign_key`` is the HMAC-SHA256 key (``verify_message``, unchanged).
+    * ``ed25519_keys`` (keyword-only) is one trusted Ed25519 public key as 64
+      hex characters or an iterable of them, verified with
+      ``ai_oriented_a2a.ed25519.verify_ed25519_any``. That module needs the
+      optional ``ed25519`` extra; it is imported lazily, only in the branches
+      that use it, so an HMAC-only caller never needs PyNaCl.
+    * Only ``ed25519_keys``: the packet must carry a valid Ed25519 signature;
+      an HMAC packet is rejected (``alg`` is not ``ed25519``).
+    * Both: the signature ``alg`` decides. ``hmac-sha256`` packets use
+      ``sign_key``, ``ed25519`` packets use ``ed25519_keys``, and any other
+      or missing ``alg`` fails. An HMAC packet is never checked as Ed25519
+      and vice versa.
+    * Neither (the default): no signature check at all.
+
+    Any signature failure is the exact reason ``signature verification
+    failed``.
 
     ``seen`` is the sliding window of ``(nonce, timestamp)`` keys: a plain
     set or a ``ReplayCache``. The caller MUST pass and reuse the same one
@@ -357,7 +377,26 @@ def check_incoming(
     version_reason = version_rejection(msg)
     if version_reason:
         return reject_result(msg, version_reason)
-    if sign_key:
+    if ed25519_keys:
+        signature = msg.get("signature")
+        alg = signature.get("alg") if isinstance(signature, dict) else None
+        if alg == "ed25519":  # same value as ai_oriented_a2a.ed25519.ALG
+            from .ed25519 import verify_ed25519_any
+
+            verified = verify_ed25519_any(msg, ed25519_keys)
+        elif sign_key and alg == "hmac-sha256":
+            verified = verify_message(msg, sign_key)
+        elif sign_key:
+            # Unknown or missing alg: no path may verify it.
+            verified = False
+        else:
+            # Ed25519-only receiver: an HMAC packet fails here (alg mismatch).
+            from .ed25519 import verify_ed25519_any
+
+            verified = verify_ed25519_any(msg, ed25519_keys)
+        if not verified:
+            return reject_result(msg, "signature verification failed")
+    elif sign_key:
         if not verify_message(msg, sign_key):
             return reject_result(msg, "signature verification failed")
     if replay_window is not None:

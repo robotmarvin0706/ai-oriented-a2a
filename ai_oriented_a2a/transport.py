@@ -6,8 +6,15 @@ Import it explicitly; it is not re-exported from the top-level package, so
     from ai_oriented_a2a.transport import send_message, make_server, serve
 
 Client: ``send_message(url, message, *, timeout=30.0, sign_key=None,
-add_replay_fields=False)`` POSTs one message to ``url + "/a2a/message"`` and
-returns the peer's JSON reply.
+add_replay_fields=False, ed25519_private_key=None)`` POSTs one message to
+``url + "/a2a/message"`` and returns the peer's JSON reply.
+
+Signing stays HMAC-SHA256 by default (``sign_key``); the optional Ed25519
+path needs the ``ed25519`` extra and is enabled only by passing
+``ed25519_private_key`` (client) or ``ed25519_keys`` (server). Passing both an
+HMAC key and an Ed25519 key to ``send_message`` raises ``ValueError``: one
+message carries one signature. When neither is passed, nothing is signed and
+no signature is checked.
 
 Server: subclass ``A2ARequestHandler`` and override ``handle_message``, or
 pass a callback to ``make_handler`` / ``make_server`` / ``serve``. The
@@ -69,7 +76,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Callable, Dict, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, Optional, Set, Tuple, Union
 
 from .protocol import (
     RESERVED_PACKET_REF,
@@ -135,12 +142,19 @@ def send_message(
     timeout: float = DEFAULT_TIMEOUT,
     sign_key: Optional[str] = None,
     add_replay_fields: bool = False,
+    ed25519_private_key: Optional[str] = None,
 ) -> Message:
     """POST ``message`` to ``url`` + ``/a2a/message`` and return the JSON reply.
 
     ``add_replay_fields`` attaches a fresh ``nonce`` and the current integer
     ``timestamp`` (needed when the peer has a replay window enabled).
     ``sign_key`` signs the message last (HMAC-SHA256 over canonical JSON).
+    ``ed25519_private_key`` (keyword-only, needs the ``ed25519`` extra) instead
+    signs the message last with RFC 8032 Ed25519 via ``sign_ed25519``; it signs
+    after the replay fields are attached, in the same position as ``sign_key``.
+    Passing both ``sign_key`` and ``ed25519_private_key`` raises ``ValueError``.
+    An Ed25519 reply from the peer is not verified here; that is the caller's
+    job, exactly as it already is for HMAC replies.
 
     An HTTP error status whose body is a JSON object (for example the 400
     ``invalid json`` Absorption Result) is returned like a normal reply.
@@ -148,12 +162,18 @@ def send_message(
     The reply is not validated; a peer's ``rejected`` result is a normal
     return value.
     """
+    if sign_key and ed25519_private_key:
+        raise ValueError("pass sign_key or ed25519_private_key, not both")
     if add_replay_fields:
         message = dict(message)
         message["nonce"] = new_id("nonce")
         message["timestamp"] = int(time.time())
     if sign_key:
         message = sign_message(message, sign_key)
+    elif ed25519_private_key:
+        from .ed25519 import sign_ed25519
+
+        message = sign_ed25519(message, ed25519_private_key)
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
         raise TransportError(f"unsupported scheme in {url!r}: only http and https are allowed")
     data = json.dumps(message).encode("utf-8")
@@ -230,17 +250,27 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
     """``POST /a2a/message`` handler. Override ``handle_message``.
 
     Configuration is read from class attributes so a subclass (or
-    ``make_handler``) can set it: ``sign_key`` enables signature
-    verification and signed replies, ``replay_window`` (seconds) enables the
-    replay window, and ``seen_nonces`` is the replay state shared by every
-    request on the server: a ``ReplayCache`` (set + lock). ``make_handler``
-    injects a fresh one. A subclass may also assign a bare set; it is wrapped
-    in a ``ReplayCache`` (same set object, one lock) on first use. When left
-    as ``None`` each handler class gets its own cache on first use; the base
+    ``make_handler``) can set it: ``sign_key`` enables HMAC-SHA256
+    verification and HMAC-signed replies, ``ed25519_keys`` (one trusted
+    Ed25519 public key as 64 hex characters, or an iterable of them) enables
+    Ed25519 request verification, ``ed25519_private_key`` signs replies with
+    Ed25519, ``replay_window`` (seconds) enables the replay window, and
+    ``seen_nonces`` is the replay state shared by every request on the
+    server: a ``ReplayCache`` (set + lock). ``make_handler`` injects a fresh
+    one. A subclass may also assign a bare set; it is wrapped in a
+    ``ReplayCache`` (same set object, one lock) on first use. When left as
+    ``None`` each handler class gets its own cache on first use; the base
     class never hands one mutable set to every subclass.
+
+    HMAC stays the default: with only ``sign_key`` set, an Ed25519 packet is
+    rejected with ``signature verification failed``, and replies are
+    HMAC-signed unless ``sign_key`` is unset and ``ed25519_private_key`` is
+    set. Both Ed25519 attributes need the optional ``ed25519`` extra.
     """
 
     sign_key: Optional[str] = None
+    ed25519_keys: Optional[Union[str, Iterable[str]]] = None
+    ed25519_private_key: Optional[str] = None
     replay_window: Optional[float] = None
     seen_nonces: Optional[Union[ReplayCache, Set[Tuple[str, str]]]] = None
 
@@ -284,6 +314,7 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
                 sign_key=self.sign_key,
                 replay_window=self.replay_window,
                 seen=self._replay_cache() if self.replay_window is not None else None,
+                ed25519_keys=self.ed25519_keys,
             )
             reply = rejected if rejected else guard_result(self.handle_message(msg))
             if not _is_legal_reply(reply):
@@ -322,6 +353,10 @@ class A2ARequestHandler(BaseHTTPRequestHandler):
     def _reply(self, payload: Message, status: int = 200) -> None:
         if self.sign_key:
             payload = sign_message(payload, self.sign_key)
+        elif self.ed25519_private_key:
+            from .ed25519 import sign_ed25519
+
+            payload = sign_ed25519(payload, self.ed25519_private_key)
         data = json.dumps(payload).encode()
         try:
             self.send_response(status)
@@ -354,11 +389,21 @@ def make_handler(
     *,
     sign_key: Optional[str] = None,
     replay_window: Optional[float] = None,
+    ed25519_keys: Optional[Union[str, Iterable[str]]] = None,
+    ed25519_private_key: Optional[str] = None,
 ) -> type:
     """Return an ``A2ARequestHandler`` subclass that calls ``on_message``.
 
     Each returned class has its own ``ReplayCache`` (replay set + lock),
     shared by every request the server handles.
+
+    ``sign_key`` (HMAC-SHA256) stays the default signing mode.
+    ``ed25519_keys`` and ``ed25519_private_key`` are assigned to the handler
+    class the same way and need the optional ``ed25519`` extra:
+    ``ed25519_keys`` is one trusted Ed25519 public key (64 hex characters) or
+    an iterable of them for request verification, ``ed25519_private_key`` is
+    the RFC 8032 seed (64 hex characters) used to sign replies when
+    ``sign_key`` is unset.
     """
     callback = on_message
 
@@ -371,6 +416,8 @@ def make_handler(
 
     _Handler.sign_key = sign_key
     _Handler.replay_window = replay_window
+    _Handler.ed25519_keys = ed25519_keys
+    _Handler.ed25519_private_key = ed25519_private_key
     _Handler.seen_nonces = ReplayCache()
     return _Handler
 
@@ -650,6 +697,8 @@ def make_server(
     read_timeout: float = DEFAULT_READ_TIMEOUT,
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
+    ed25519_keys: Optional[Union[str, Iterable[str]]] = None,
+    ed25519_private_key: Optional[str] = None,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a threaded server; ``port=0`` picks a free port.
 
@@ -670,8 +719,20 @@ def make_server(
     validated: the two timeouts must be numbers > 0 and ``max_threads`` must
     be an int >= 1, otherwise ``ValueError``. ``DEFAULT_TIMEOUT`` (30.0 s) is
     the *client* timeout of ``send_message`` and is a different knob.
+
+    ``sign_key`` keeps the HMAC-SHA256 behaviour. ``ed25519_keys`` (one
+    trusted Ed25519 public key as 64 hex characters, or an iterable of them)
+    and ``ed25519_private_key`` (RFC 8032 seed as 64 hex characters, used for
+    replies when ``sign_key`` is unset) are optional and forwarded to
+    ``make_handler``; both need the ``ed25519`` extra.
     """
-    handler = make_handler(on_message, sign_key=sign_key, replay_window=replay_window)
+    handler = make_handler(
+        on_message,
+        sign_key=sign_key,
+        replay_window=replay_window,
+        ed25519_keys=ed25519_keys,
+        ed25519_private_key=ed25519_private_key,
+    )
     return _ThreadingA2AServer(
         (host, port),
         handler,
@@ -691,6 +752,8 @@ def serve(
     read_timeout: float = DEFAULT_READ_TIMEOUT,
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
+    ed25519_keys: Optional[Union[str, Iterable[str]]] = None,
+    ed25519_private_key: Optional[str] = None,
 ) -> None:
     """Serve ``POST /a2a/message`` until interrupted (blocks).
 
@@ -699,7 +762,9 @@ def serve(
     connections (default 15.0 s), a wall-clock deadline per request starting at
     accept and covering header read, body read, and the reply write (default
     15.0 s), and a cap on running handler threads (default 32) with
-    drop-when-full behaviour.
+    drop-when-full behaviour. ``sign_key``, ``ed25519_keys``, and
+    ``ed25519_private_key`` are forwarded too and mean the same as in
+    ``make_server``.
     """
     server = make_server(
         on_message,
@@ -710,6 +775,8 @@ def serve(
         read_timeout=read_timeout,
         request_timeout=request_timeout,
         max_threads=max_threads,
+        ed25519_keys=ed25519_keys,
+        ed25519_private_key=ed25519_private_key,
     )
     try:
         server.serve_forever()
