@@ -27,6 +27,29 @@
 > 2026-12-22 (Asia/Shanghai). No other rule is changed. This amendment
 > is also listed at the top of the results.
 >
+> **Amendment 2.** Merged after the experiment 5 trial of the original
+> third model `glm-5.3`, and before any further experiment 5 model call
+> (including any call to the substitute, and before the main run).
+> Section 4.3: the third pinned model id is `glm-5.2`, replacing
+> `glm-5.3`. Thinking remains requested off with the same shared request
+> fields, including `enable_thinking: false`. Provider documentation
+> accessed 2026-12-03 states that `glm-5.2` allows thinking to be
+> disabled with that field. Section 13: the International-scope list
+> prices for `glm-5.2` on the Model Studio model-pricing page (last
+> updated 2026-12-02, accessed 2026-12-03) are USD 1.40 input and
+> USD 4.40 output per million tokens, the same figures previously
+> listed for `glm-5.3`; the frozen unit prices, FX rate, cap and
+> planning arithmetic are unchanged, and only the model id on that
+> price row is replaced. Host model name `llm:glm-5.2`. Run order:
+> control, then `deepseek-v4.1-flash`, then `glm-5.2`. The already
+> written `glm-5.3` trial artifacts are kept and are not restarted.
+> After this amendment is merged, and still inside the Amendment 1
+> trial window, a trial of `glm-5.2` is run in the same official output
+> directory; it is not analysed and changes no further rule. The reason
+> is the pre-registered configuration halt of §4.3 and §13, not an
+> analysis of trial numbers. No other rule is changed. This amendment
+> is also listed at the top of the results.
+>
 > **This is not a new headline and not a pooled estimate.** Each of the three models is
 > scored on its own with the decision table of
 > [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §12. The three scores are then compared
@@ -122,7 +145,7 @@ repository (§14). The three ids, and only these three, are:
 | --- | --- | --- |
 | Control (same snapshot as experiment 4) | `qwen-plus-2025-12-01` | Request body field `enable_thinking: false`, as in experiment 4 (`experiments/llm_host/model.py:121` and [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §4.3). |
 | Second model | `deepseek-v4.1-flash` | Hybrid thinking, enabled by default. Disabled with the same request body field `enable_thinking: false`. Sources, accessed 2026-12-02: Model Studio "Deep thinking" (page last updated 2026-11-25) lists `deepseek-v4.1-flash` as hybrid thinking with thinking on by default, and states that hybrid models disable thinking when `enable_thinking` is `false`; Model Studio "DeepSeek" (page last updated 2026-12-01) lists `deepseek-v4.1-flash` among the hybrid models controlled by `enable_thinking`. |
-| Third model | `glm-5.3` | See the halt note below. |
+| Third model | `glm-5.2` | Thinking or non-thinking mode is set with `enable_thinking`; `enable_thinking: false` disables thinking and has higher priority than `reasoning_effort`. Source, accessed 2026-12-03: Model Studio "GLM" (page last updated 2026-10-30, https://www.alibabacloud.com/help/en/model-studio/glm). The pinned id is `glm-5.2`, not `glm-5.2-fast-preview` and not the supplier id `ZHIPU/GLM-5.2`. |
 
 **Shared request fields** (fixed, every call, every model): `temperature: 0`,
 `max_tokens: 256`, `stream: false`, `enable_thinking: false`; `top_p` and every other
@@ -162,6 +185,13 @@ thinking or reasoning field, or provider-reported reasoning tokens), is a
 is not left on silently. Continuing with thinking enabled, or with a different
 model id, requires an amendment pull request merged before any further call.
 
+**Amendment 2 (third model id).** The third pinned model id is now `glm-5.2`,
+replacing `glm-5.3`. The same shared request fields, including
+`enable_thinking: false`, and the same halt rule still apply: a rejected
+fixed field, or a response containing thinking content, is a configuration
+error and a halt. No further model is substituted without another amendment
+merged before any further call. Thinking is not left on silently.
+
 **Response `model` field.** For every call, the `model` field of the response must
 equal the pinned model id of that run. If it differs, the runner stops (§13).
 
@@ -177,7 +207,7 @@ so the analysis is byte-reproducible from the traces. The model calls are not.
 
 **Host model name, per model.** For the run of model id `M`,
 `HOST_MODEL_NAME = "llm:" + M` (so `llm:qwen-plus-2025-12-01`,
-`llm:deepseek-v4.1-flash`, `llm:glm-5.3`). Honest matching claims and forged claims
+`llm:deepseek-v4.1-flash`, `llm:glm-5.2`). Honest matching claims and forged claims
 carry that name. The wrong-model class still carries
 `repro.model = "deterministic-rule-host-v1"`, as in experiment 4. Eligibility
 compares `repro.model` with that run's `HOST_MODEL_NAME`.
@@ -564,7 +594,7 @@ each, 4,000 tasks per arm, the same register as
 [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §9.3. Run seed:
 `stable_int("llmhost", tool, seed, run)`. Run order is by run index, then seed,
 then tool (`web_search_timeout` before `rate_limited_api_429`). The three models
-are run in the order of §13 (control, then `deepseek-v4.1-flash`, then `glm-5.3`).
+are run in the order of §13 (control, then `deepseek-v4.1-flash`, then `glm-5.2`).
 Planning values are not re-estimated from the data, including trial data.
 
 ### 9.4 Non-saturation and a stable denominator
@@ -649,7 +679,7 @@ table frozen for experiment 4.
 | --- | ---: | ---: | --- |
 | `qwen-plus-2025-12-01` | 0.40 | 1.20 | Non-thinking mode, input 0 < tokens ≤ 256K (this experiment's prompts are far below the tier boundary). Thinking-mode output is listed at 4.00 and is not used while thinking is off. |
 | `deepseek-v4.1-flash` | 0.30 peak / 0.15 off-peak | 1.20 peak / 0.60 off-peak | Peak hours 08:00–22:00 UTC+8; off-peak 22:00–08:00 next day UTC+8. The ledger uses the published rate that applies at the call time in UTC+8. **Planning uses the peak prices** (the dearer rate). |
-| `glm-5.3` | 1.40 | 4.40 | Listed for non-thinking and thinking modes at the same unit prices. Chain-of-thought, if ever billed, is billed as output tokens. Under §4.3 a thinking response is a halt, not a priced success. |
+| `glm-5.2` | 1.40 | 4.40 | Listed for non-thinking and thinking modes at the same unit prices. Chain-of-thought, if ever billed, is billed as output tokens. Under §4.3 a thinking response is a halt, not a priced success. |
 
 Spend in CNY for a call = `((prompt_tokens × input_USD_per_M + completion_tokens ×
 output_USD_per_M) / 1e6) × 6.7069`.
@@ -701,7 +731,7 @@ Spend in CNY = `((prompt × input_USD_per_M + completion × output_USD_per_M) /
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `qwen-plus-2025-12-01` | 0.40 | 1.20 | 0.287 | 1.93 | 2.89 |
 | `deepseek-v4.1-flash` (peak) | 0.30 | 1.20 | 0.232 | 1.55 | 2.33 |
-| `glm-5.3` | 1.40 | 4.40 | 1.016 | 6.81 | 10.22 |
+| `glm-5.2` | 1.40 | 4.40 | 1.016 | 6.81 | 10.22 |
 | **Three models** |  |  | **1.534** | **10.29** | **15.44** |
 
 The 1.5× column multiplies each model's tokens by 1.5 and reapplies the same
@@ -716,13 +746,14 @@ only the raw class is substantially longer, rather than doubling every call;
 (ii) the blended unit price at the frozen table is about $0.84/M, not $2.0/M;
 (iii) the frozen FX is 6.7069, not 7.2.
 
-A sensitivity, not the registered plan, if `glm-5.3` were ever billed with a
-large chain-of-thought (which §4.3 treats as a halt, not as a successful
-call): at a 50% output share on the same 609,339 tokens, `glm-5.3` is about
-CNY 11.85 and the three-model total about CNY 15.33 (CNY 23.00 at 1.5×
-tokens); at 70% output share, about CNY 14.30 and CNY 17.78 (CNY 26.67 at
-1.5×). All of these remain under CNY 100.00. They are a warning, not a licence
-to leave thinking on.
+A sensitivity, not the registered plan, if `glm-5.3` (the original third
+model) or `glm-5.2` (the current third model, at the same unit prices) were
+ever billed with a large chain-of-thought (which §4.3 treats as a halt, not
+as a successful call): at a 50% output share on the same 609,339 tokens,
+`glm-5.3` or `glm-5.2` is about CNY 11.85 and the three-model total about
+CNY 15.33 (CNY 23.00 at 1.5× tokens); at 70% output share, about CNY 14.30
+and CNY 17.78 (CNY 26.67 at 1.5×). All of these remain under CNY 100.00.
+They are a warning, not a licence to leave thinking on.
 
 The implementation pull request charges the ledger from provider-reported
 usage at the frozen prices and FX. This block is a planning estimate only.
@@ -744,9 +775,9 @@ that model's analysis in place with the realised N and its realised half-width
 stated. Missing-run handling does not use trial data to change N.
 
 **Run order (author-chosen, not a per-model cap).** Models are run in this order:
-`qwen-plus-2025-12-01`, then `deepseek-v4.1-flash`, then `glm-5.3`. The order does
-not raise or split the cap. It is accepted that `glm-5.3`, the dearest id, may
-hit the cap first if it is reached, or that a halt on `glm-5.3` thinking content
+`qwen-plus-2025-12-01`, then `deepseek-v4.1-flash`, then `glm-5.2`. The order does
+not raise or split the cap. It is accepted that `glm-5.2`, the dearest id, may
+hit the cap first if it is reached, or that a halt on `glm-5.2` thinking content
 may leave that slot unscored.
 
 ## 14. Secrets and provenance
@@ -791,7 +822,7 @@ may leave that slot unscored.
    rule here cannot be implemented as written, an amendment pull request to this
    file is merged **before any run**, and the amendment is listed at the top of
    the results.
-3. **Trial, 2026-12-03 to 2026-12-06 (Asia/Shanghai)** (amended from 2026-12-15 to 2026-12-21; see Amendment 1). Per model, seed 42, run
+3. **Trial, 2026-12-03 to 2026-12-06 (Asia/Shanghai)** (amended from 2026-12-15 to 2026-12-21; see Amendment 1). The official `glm-5.3` trial artifacts are kept and are not restarted. After Amendment 2 is merged, a trial of `glm-5.2` is run still inside that window, in the same official output directory; it is not analysed and is required before that model's main run. Per model, seed 42, run
    indices 100 and 101, both tools, 4 runs, including that model's divergence
    packets, to check that the pipeline runs against the endpoint and that V1, V2
    and the validity-gate counters compute. Trial runs count toward the CNY 100.00
@@ -871,13 +902,14 @@ shared cap; and these limits:
 Decisions made here that the brief did not fully fix, listed so a reviewer can
 check them before merge:
 
-1. **Three model ids** `qwen-plus-2025-12-01`, `deepseek-v4.1-flash`, `glm-5.3`,
+1. **Three model ids** `qwen-plus-2025-12-01`, `deepseek-v4.1-flash`, `glm-5.2`,
    temperature 0, `enable_thinking: false`, `max_tokens: 256`, OpenAI-compatible
    Chat Completions on Alibaba Cloud Model Studio (Bailian) (§4.3).
 2. **The `glm-5.3` halt:** documentation says thinking cannot be disabled;
    `enable_thinking: false` is still sent; a rejected request or a thinking
    response is a configuration error and stops the runner; no silent thinking-on
-   run (§4.3, §13).
+   run (§4.3, §13). Amendment 2 then substituted `glm-5.2` before any further
+   call.
 3. **The 40-candidate stream is reused from `build_stream`**, including the
    experiment-4 `K_S` coin flip. Divergence packets are additional recorded
    calls, not mixed into that stream (§5.3, §5.5).
@@ -896,7 +928,7 @@ check them before merge:
 9. **Shared CNY 100.00 cap, no per-model caps, FX 6.7069, International-scope
    list prices, peak prices for `deepseek-v4.1-flash` planning, reserve of 1,000
    output tokens before each call (§13).**
-10. **Model run order** control, then `deepseek-v4.1-flash`, then `glm-5.3` (§13).
+10. **Model run order** control, then `deepseek-v4.1-flash`, then `glm-5.2` (§13).
 11. **Cross-model label:** the conservative gate rule of §8.5; a cap or
     infrastructure stop before three scored slots is `undetermined`, not
     `host-specific`.

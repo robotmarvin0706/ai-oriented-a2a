@@ -29,7 +29,7 @@ replay and its published artifacts are unchanged.
 ## Running (maintainer only)
 
 Keys stay in the maintainer's environment (§14). One model per invocation, in
-the order `qwen-plus-2025-12-01`, `deepseek-v4.1-flash`, `glm-5.3`.
+the order `qwen-plus-2025-12-01`, `deepseek-v4.1-flash`, `glm-5.2`.
 
 `--out` must be a **persistent directory**. Do not use `/tmp`: a reboot drops
 the shared ledger, and the CNY 100.00 cap would be recomputed from zero (§13).
@@ -78,7 +78,7 @@ only and need no key.
 - **Cross-model label** (`cross_model.json`, §8.5), including the review
   rulings kept in this implementation:
   - A model whose main run is cut by the shared cap, or halted as a
-    configuration error (for example `glm-5.3` thinking content), is
+    configuration error (for example `glm-5.2` thinking content), is
     *unscored*. The cross-model label is then `undetermined`. The report must
     also note that the model's §12 label is R4 with reason `cost_cap_reached`
     (or `configuration_error` for a configuration halt).
