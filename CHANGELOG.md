@@ -19,6 +19,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- Document that experiment 5 official pilot and main artifacts live under a persistent `--out` and must not be hand-edited, and drop the stale "0.4.9 is not yet on PyPI" wording from the relay install docs.
+
 - `docs/PREREG_MULTI_MODEL.md` Amendment 2, merged after the official `glm-5.3` trial halt and before any further experiment 5 model call, replaces the third pinned model id `glm-5.3` with `glm-5.2`. Thinking remains requested off with `enable_thinking: false`. International-scope list prices for `glm-5.2` are USD 1.40 / 4.40 per million tokens, the same figures previously listed for `glm-5.3`; the frozen FX, cap and planning arithmetic are unchanged. The experiment 5 runner's pinned id and host name are updated to match. The existing `glm-5.3` trial artifacts are not restarted.
 
 - `docs/PREREG_MULTI_MODEL.md` Amendment 1, merged before any experiment 5 model call, moves the §15 step 3 trial window from 2026-12-15–2026-12-21 to 2026-12-03–2026-12-06 (Asia/Shanghai), and the §15 step 4 main-run start from 2026-12-22 to 2026-12-07 (Asia/Shanghai). No other pre-registered rule is changed.
