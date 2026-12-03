@@ -778,7 +778,12 @@ def secondary_status(out_dir: Any, ledger: Any, planned_calls: int = 40) -> Dict
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The argument parser of ``python3 -m experiments.multi_model.run`` (§9.3, §15)."""
+    """The argument parser of ``python3 -m experiments.multi_model.run`` (§9.3, §15).
+
+    ``--out`` has no parser-time default: ``main`` refuses a live phase (``pilot``,
+    ``main``) that omits it and applies ``DEFAULT_OUT`` only to replay and
+    ``cross-model``, which may still write to a temporary directory.
+    """
     parser = argparse.ArgumentParser(
         prog="python3 -m experiments.multi_model.run",
         description="Run loop, replay and cross-model label of experiment 5: one pinned "
@@ -788,8 +793,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="pilot, main, replay or cross-model")
     parser.add_argument("--model", default=None,
                         help="the pinned id to run; required for pilot, main and replay")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
-                        help="output directory (default " + str(DEFAULT_OUT) + ")")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="output directory; required for pilot and main (a persistent "
+                             "directory shared by the trial and the main run), optional for "
+                             "replay (default " + str(DEFAULT_OUT) + ")")
     parser.add_argument("--calls-dir", type=Path, default=None,
                         help="replay input: the phase directory of a live run")
     return parser
@@ -853,13 +860,30 @@ def _replay_command(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Entry point: live phases refuse to start without the pinned environment (§4.3, §14).
+    """Entry point: live phases refuse to start without ``--out`` or the pinned environment.
+
+    A live phase (``pilot``, ``main``) must name ``--out``: the directory has to be
+    persistent, because after a reboot a temporary directory would be gone and the
+    shared cap of section 13 would be recomputed from zero. The trial and the main
+    run share the same directory, so every call is charged to one ledger. Replay and
+    ``cross-model`` may omit ``--out`` and keep the ``DEFAULT_OUT`` default.
 
     No key, URL or header is ever printed: the messages name variables, models and
     paths only. The return code is 0 for a clean phase, 2 for a refusal and 3 for a
     phase that stopped (§13).
     """
     args = build_parser().parse_args(argv)
+    if args.phase in LIVE_PHASES and args.out is None:
+        print(
+            "refusing to start: --out is required for --phase " + args.phase
+            + "; it must be a persistent directory that a reboot does not clear, "
+            "because the trial and the main run share the same directory so that "
+            "every call is charged to one ledger (PREREG_MULTI_MODEL.md section 13)",
+            file=sys.stderr,
+        )
+        return 2
+    if args.out is None:
+        args.out = DEFAULT_OUT
     if args.phase == PHASE_CROSS:
         print(json.dumps(cross_model(args.out), ensure_ascii=False, indent=1, sort_keys=True))
         return 0

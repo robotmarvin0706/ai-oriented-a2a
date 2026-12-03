@@ -35,7 +35,11 @@ the order `qwen-plus-2025-12-01`, `deepseek-v4.1-flash`, `glm-5.3`.
 the shared ledger, and the CNY 100.00 cap would be recomputed from zero (§13).
 The trial (pilot) and the main run **must share the same `--out`**, so every
 call of the experiment is charged to one ledger. Choose a path that will still
-be there after a reboot, and pass it on every invocation:
+be there after a reboot, and pass it on every invocation.
+`--out` is required for `--phase pilot` and `--phase main`: omitting it
+exits with code 2 and tells you to pass a persistent directory that the
+trial and the main run share. Replay may still omit `--out` or write to a
+temporary directory (the default is `/tmp/multi_model`):
 
     export A2A_LH_LLM_URL=...      # not published
     export A2A_LH_LLM_MODEL=<pinned id of the model being run>
