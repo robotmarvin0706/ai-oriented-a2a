@@ -5,7 +5,7 @@ phase of each model, the arms, the replay, the restored constants); this file
 covers the paths that end a phase or a command early, as specified by
 ``docs/PREREG_MULTI_MODEL.md``:
 
-- §4.3 and §13: the glm-5.3 thinking-content halt stops the phase without
+- §4.3 and §13: the glm-5.2 thinking-content halt stops the phase without
   analysis, with discarded rows and no model substitution;
 - §13 item 1: the shared cap stops the phase, the summary reports the §12 row R4
   with the reason code ``cost_cap_reached``, and the model slot stays unscored;
@@ -81,7 +81,7 @@ TWO_TRIPLES: List[Tuple[str, int, int]] = [
 ]
 #: 40 structured calls and 6 divergence calls of one complete run (§5.5).
 CALLS_PER_TRIPLE = 46
-#: The 0-based index of the fifth call of a run (§4.3, the halt of glm-5.3).
+#: The 0-based index of the fifth call of a run (§4.3, the halt of glm-5.2).
 FIFTH_CALL = 4
 #: The retry ladder of experiment 4 §13, reused unchanged by experiment 5.
 RETRY_WAITS_S = [2, 4, 8]
@@ -182,10 +182,10 @@ def three_complete(tmp_path_factory: Any) -> Path:
 
 @pytest.fixture(scope="module")
 def glm_halted(tmp_path_factory: Any) -> SimpleNamespace:
-    """qwen and deepseek complete, then glm-5.3 halts on the fifth call of the run.
+    """qwen and deepseek complete, then glm-5.2 halts on the fifth call of the run.
 
     §4.3: a reply with thinking content is a configuration error, so the phase of
-    glm-5.3 stops without analysis and no model is substituted. The two earlier
+    glm-5.2 stops without analysis and no model is substituted. The two earlier
     models of the §9.3 order have complete main runs.
     """
     out = tmp_path_factory.mktemp("glm-halted")
@@ -217,7 +217,7 @@ def cost_capped(tmp_path_factory: Any) -> SimpleNamespace:
 
 
 # ---------------------------------------------------------------------------
-# 4. The glm-5.3 thinking halt: stop without analysis, no substitution (§4.3, §13)
+# 4. The glm-5.2 thinking halt: stop without analysis, no substitution (§4.3, §13)
 # ---------------------------------------------------------------------------
 
 
@@ -250,7 +250,7 @@ def test_glm_thinking_halt_stops_the_phase_without_analysis(glm_halted: SimpleNa
 
 
 def test_no_request_of_the_halted_phase_names_another_model(glm_halted: SimpleNamespace):
-    """§4.3: no substitution; every body sent is glm-5.3's, and the halt is the 5th."""
+    """§4.3: no substitution; every body sent is glm-5.2's, and the halt is the 5th."""
     bodies = glm_halted.transport.bodies
     assert len(bodies) == FIFTH_CALL + 1
     assert [payload_of(body)["model"] for body in bodies] == [config.GLM] * len(bodies)
