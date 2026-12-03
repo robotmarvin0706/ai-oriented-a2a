@@ -150,7 +150,7 @@ def body_of(model_id: str) -> bytes:
 
 
 # ---------------------------------------------------------------------------
-# §4.3: glm-5.3 also sends enable_thinking: false
+# §4.3: glm-5.2 also sends enable_thinking: false
 # ---------------------------------------------------------------------------
 
 
@@ -162,7 +162,7 @@ def test_glm_request_bytes_disable_thinking_and_name_the_pinned_model():
     assert len(fake.calls) == 1
     body = fake.calls[0]
     assert b'"enable_thinking":false' in body
-    assert b'"model":"glm-5.3"' in body
+    assert b'"model":"glm-5.2"' in body
     assert json.loads(body.decode("utf-8"))["enable_thinking"] is False
 
 

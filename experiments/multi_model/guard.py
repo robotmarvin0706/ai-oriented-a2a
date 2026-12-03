@@ -3,7 +3,7 @@
 The frozen rules implemented here are quoted from
 ``docs/PREREG_MULTI_MODEL.md``:
 
-- §4.3: "every request, including ``glm-5.3``, sends ``enable_thinking:
+- §4.3: "every request, including ``glm-5.2``, sends ``enable_thinking:
   false``"; "a request the endpoint rejects, or a response containing thinking
   content ('a non-empty ``reasoning_content`` field, any other thinking or
   reasoning field, or provider-reported reasoning tokens') is a configuration

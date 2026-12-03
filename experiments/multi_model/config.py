@@ -57,7 +57,7 @@ __all__ = [
 
 QWEN = "qwen-plus-2025-12-01"
 DEEPSEEK = "deepseek-v4.1-flash"
-GLM = "glm-5.3"
+GLM = "glm-5.2"
 
 #: Exactly these three, in run order; a fourth id or an alias is not accepted.
 MODELS: Tuple[str, ...] = (QWEN, DEEPSEEK, GLM)

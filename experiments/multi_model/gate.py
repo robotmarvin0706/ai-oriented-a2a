@@ -90,7 +90,7 @@ REASON_COST_CAP = "cost_cap_reached"
 REASON_INFRASTRUCTURE = "infrastructure"
 
 #: Reason for a slot left unscored by a §13 configuration-error halt (for
-#: instance glm-5.3 returning thinking content that PREREG_MULTI_MODEL.md §4.3
+#: instance glm-5.2 returning thinking content that PREREG_MULTI_MODEL.md §4.3
 #: forbids). §8.5 names only ``cost_cap_reached`` and ``infrastructure``
 #: because it lists the two stops that close the experiment early; a
 #: configuration error is a third stop of §13 ("no model is substituted").
@@ -249,7 +249,7 @@ def model_slot(
 
     ``stop_reason`` is the main phase's stop: ``None``, ``"cost_cap_reached"``
     (§13 shared cap) or ``"stop_runner"`` (the runner halted before analysis,
-    e.g. a §13 configuration error such as glm-5.3 thinking content, see
+    e.g. a §13 configuration error such as glm-5.2 thinking content, see
     ``experiments.multi_model.guard``). Any other value raises ``ValueError``.
     A model that never started has ``main_attempted_all`` false and
     ``stop_reason`` None.

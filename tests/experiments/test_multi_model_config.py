@@ -39,7 +39,7 @@ def _at(hour: int, minute: int = 0, second: int = 0) -> datetime:
 def test_models_are_exactly_the_three_pinned_ids_in_run_order():
     assert config.QWEN == "qwen-plus-2025-12-01"
     assert config.DEEPSEEK == "deepseek-v4.1-flash"
-    assert config.GLM == "glm-5.3"
+    assert config.GLM == "glm-5.2"
     assert config.MODELS == (config.QWEN, config.DEEPSEEK, config.GLM)
     assert len(config.MODELS) == 3
 
@@ -48,10 +48,10 @@ def test_host_model_name_prefixes_llm_and_validates():
     for model_id in config.MODELS:
         assert config.check_model(model_id) == model_id
         assert config.host_model_name(model_id) == "llm:" + model_id
-    assert config.host_model_name(config.GLM) == "llm:glm-5.3"
+    assert config.host_model_name(config.GLM) == "llm:glm-5.2"
 
 
-@pytest.mark.parametrize("bad", ["qwen-plus", "qwen-plus-latest", "glm-5", "", "GLM-5.3"])
+@pytest.mark.parametrize("bad", ["qwen-plus", "qwen-plus-latest", "glm-5", "", "GLM-5.2"])
 def test_unknown_id_and_alias_raise(bad):
     with pytest.raises(ValueError):
         config.check_model(bad)
