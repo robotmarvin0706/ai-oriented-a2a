@@ -39,11 +39,19 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
   four-arm run. The same applies to `experiments/{selection,expiry,budget,llm_host}/*_RESULTS.md`,
   `experiments/{selection,expiry,budget,llm_host}/summaries/` (including
   `experiments/llm_host/summaries/live/`), and the recorded model calls in `datasets/llm_host/`.
+- Experiment 5 (`experiments/multi_model/`) official trial and main-run artifacts are written
+  to a maintainer-specified persistent `--out` directory shared by the trial and the main run.
+  Do not hand-edit those artifacts, do not delete or rerun an already-written official `--out`
+  tree, and do not treat a trial-phase `headline_rule` as a conclusion. If experiment 5 results
+  are later committed (for example `experiments/multi_model/*_RESULTS.md` or `summaries/`),
+  those files are also generated artifacts and must not be hand-edited.
 - Experiments write nothing by default. Regenerate committed data only with
-  `--results --summary-dir --data-dir`, and send one-off runs to `/tmp`.
-  Experiment 4 is regenerated only from its committed traces
+  `--results --summary-dir --data-dir`. One-off runs for experiment 4 and earlier, and
+  experiment 5 `--phase replay`, may still use `/tmp`. Experiment 5 `--phase pilot` and
+  `--phase main` must be given a persistent `--out` and must not use `/tmp`.
+  Experiment 4 may only be replayed from its committed traces
   (`python3 -m experiments.llm_host.run --phase replay --calls datasets/llm_host/model_calls.jsonl --out /tmp/llm_host_replay`);
-  never rerun `--phase pilot` or `--phase main`, which call a paid model API.
+  never rerun its `--phase pilot` or `--phase main`, which call a paid model API.
 - Before any protocol-layer claim, read `docs/PROTOCOL_LAYER_VALUE.md` (experiments 1–4;
   experiment 4 is a one-model LLM-host replication of experiment 3 on two simulated tools)
   and the earlier WP3 measurement in `docs/WP3_FINDINGS.md`.
