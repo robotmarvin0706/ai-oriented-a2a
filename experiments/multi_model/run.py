@@ -594,7 +594,7 @@ def run_order_problem(out_dir: Any, model_id: str, phase: str) -> str:
     """``""`` when this model may start its phase, else the reason it may not (§9.3, §13).
 
     §9.3 fixes the run order (``qwen-plus-2025-12-01``, then
-    ``deepseek-v4.1-flash``, then ``glm-5.3``) and §13 says that after a stop no
+    ``deepseek-v4.1-flash``, then ``glm-5.2``) and §13 says that after a stop no
     run is resumed and no cap is raised. A model may therefore start when the
     shared ledger has not stopped, its own phase directory holds **no artifact
     file** at all (``status.json`` is written only at phase end, so a killed
@@ -715,7 +715,7 @@ def secondary_plan() -> List[Dict[str, Any]]:
     """The 20 planned secondary packets of §5.6, no call made.
 
     ``qwen-plus-2025-12-01`` writes the packet, the reader alternates between
-    ``deepseek-v4.1-flash`` (even ``j``) and ``glm-5.3`` (odd ``j``), ten packets
+    ``deepseek-v4.1-flash`` (even ``j``) and ``glm-5.2`` (odd ``j``), ten packets
     per tool. The packet itself comes from ``divergence.writer_packet`` on the
     disjoint writer stream, so nothing here touches a model.
     """
