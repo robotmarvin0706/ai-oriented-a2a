@@ -18,7 +18,7 @@ Optional security fields MAY be attached to that message (all OPTIONAL; see [SEC
 - `nonce`: opaque string
 - `timestamp`: Unix seconds (JSON number) or an ISO-8601 string **with a timezone**. Since library 0.3.2 the published schemas restrict the string form to `YYYY-MM-DDTHH:MM:SS`, an optional `.fff` or `.ffffff` fraction, and `Z` or `±HH:MM` (for example `2026-11-14T08:00:00Z`, `2026-11-14T16:00:00.123+08:00`). Numeric strings (`"1731480000"`), strings without a timezone, date-only strings, a space instead of `T`, lowercase `t`/`z`, and `+0800` fail schema validation. The pattern does not check calendar validity (for example `2026-02-30`); such a value passes the schema but fails timestamp parsing, which is a replay rejection when the window is on. The reference example sends integer Unix seconds.
 - Compatibility: the reference parser (`ai_oriented_a2a.parse_timestamp`) still treats a naive (no timezone) string as UTC when the message reaches the replay check without schema validation. This is compatibility behaviour only; strict receivers MAY reject such strings with a `schema_invalid:` reason.
-- `signature`: an object, not a bare string. The reference example uses HMAC-SHA256:
+- `signature`: an object, not a bare string. The reference example uses HMAC-SHA256 (the default). Optional RFC 8032 Ed25519 signatures are documented in [Optional Ed25519 signatures](#optional-ed25519-signatures) and need the `ed25519` extra; they do not change the HMAC path or the schemas:
 
 ```json
 {
@@ -54,6 +54,97 @@ Example Experience Packet as posted (illustrative; required packet fields omitte
 `version`, `nonce`, `timestamp`, and `signature` MAY all be omitted. When they are omitted and the receiver has not enabled the corresponding checks, the receiver MUST NOT reject an otherwise-valid message solely because these fields are absent. When a replay window **has** been enabled, both `nonce` and `timestamp` MUST be present and valid; missing either is a replay rejection (`reason` starts with `replay_or_stale:`).
 
 Canonical form for `signature.value` (HMAC-SHA256 in the reference implementation): UTF-8 bytes of `json.dumps(body, separators=(",", ":"), sort_keys=True, ensure_ascii=False)` where `body` is the message object with the `signature` field removed. Integer Unix seconds are recommended for `timestamp` so float formatting does not affect the digest. A complete, verifiable example (HMAC key `demo`) is `examples/experience-packet-with-security.json`. A verifier MUST accept both the original canonical bytes and the integral-float-normalized form: it recomputes the digest over the raw body and over a copy in which finite integral floats become integers (for example `3600.0` to `3600`), and accepts the signature if either matches. The canonical bytes for an integer are themselves unchanged, because official `a2a-sdk` transports can carry a signed integer through a protobuf `Value` and return it as a double; the raw form keeps messages that were signed with JSON floats (such as `1.0` in `effect_summary.metrics`) valid.
+
+## Optional Ed25519 signatures
+
+The reference implementation also accepts RFC 8032 Ed25519 signatures as an **optional extra**. It is not a required dependency of the core package, and it does not change the wire schema (`signature.alg` is already a non-empty string). HMAC-SHA256 behaviour, `canonical()` bytes, and the published schemas are unchanged.
+
+Install the extra and import the helpers explicitly (they are not re-exported from the top-level package):
+
+```bash
+pip install 'ai-oriented-a2a[ed25519]'
+```
+
+From a checkout: `pip install '.[ed25519]'`. Then:
+
+```python
+from ai_oriented_a2a.ed25519 import sign_ed25519, verify_ed25519, verify_ed25519_any
+```
+
+The extra depends on PyNaCl (`pynacl>=1.5,<2`) and installs on Python 3.8 and later. Without it, `import ai_oriented_a2a` and every HMAC helper keep working; calling an Ed25519 helper raises `Ed25519DependencyError` with the install hint above.
+
+### Encoding
+
+- `signature.alg` is `"ed25519"` (lowercase).
+- The signed bytes are `canonical(body)` with the `signature` field removed, the same bytes HMAC signs. The algorithm is pure RFC 8032 Ed25519 (no prehash). The sign side signs the original body only; it does not coerce integers to `3600.0` before signing.
+- `signature.value` is the 64-byte signature as 128 lowercase hexadecimal characters (the same hex style as HMAC-SHA256).
+- A public key is 32 bytes as 64 lowercase hexadecimal characters. A private key is the 32-byte RFC 8032 seed as 64 hexadecimal characters.
+- A verifier MUST apply the same dual-digest rule as HMAC: it checks the signature against the raw canonical bytes and against the integral-float-normalized form (finite integral floats such as `3600.0` become `3600`). Either match is enough; both comparisons always run. JSON booleans are never treated as integers, and the caller's object is never mutated.
+- A malformed `value` (not a string, wrong length, or not hexadecimal) or an `alg` other than `ed25519` MUST make verification return false; it MUST NOT raise.
+
+### How a receiver chooses a key
+
+The wire protocol has no sender address and no key id. A receiver that has enabled Ed25519 verification holds a set of trusted public keys and tries them one by one (`verify_ed25519_any`, or `check_incoming(..., ed25519_keys=...)`). It cannot select a key by the sender's address.
+
+Configuring a public key "per peer URL" applies only when a *sender* verifies a **reply** from that URL, using the public key the caller configured for that peer. The library does not ship a key directory. Identity discovery is not in v0.4; see [SECURITY.md](SECURITY.md).
+
+`check_incoming` keeps the existing HMAC `sign_key` argument. The new `ed25519_keys` parameter is keyword-only and defaults to `None`. When it is omitted, behaviour is unchanged. When both `sign_key` and `ed25519_keys` are passed, the packet's `signature.alg` selects the path: `hmac-sha256` uses the HMAC key, `ed25519` uses the public keys. An HMAC-only caller (only `sign_key` / `verify_message`) MUST NOT start accepting Ed25519 packets.
+
+The HTTP binding (`ai_oriented_a2a.transport`) adds optional `ed25519_private_key` (client signing, and server reply signing when HMAC is unset) and `ed25519_keys` (server verification). Existing `sign_key` stays HMAC. Passing both `sign_key` and `ed25519_private_key` to `send_message` is an error. The public relay (`relay.py`) is unchanged and stays HMAC-only.
+
+### HMAC-only receivers
+
+An HMAC-only receiver (`sign_key` / `verify_message`, or `second_impl`, which does not implement Ed25519) rejects an Ed25519 packet with the exact reason `signature verification failed`. That is expected: `verify_message` returns false when `alg` is not `hmac-sha256`. The failure still returns HTTP 200 and a valid rejected Absorption Result.
+
+### A complete, verifiable example
+
+The packet in `examples/experience-packet-with-ed25519.json` is a legal Experience Packet signed with the RFC 8032 §7.1 TEST 1 keypair (a public test vector, not a deployed key). The TEST 1 public key is:
+
+```
+d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
+```
+
+The published file contains only the signed packet, not the secret key. The secret is the 32-byte seed published in RFC 8032 §7.1 TEST 1, if you want to re-sign the same body. Verify the file with:
+
+```python
+import json
+from pathlib import Path
+from ai_oriented_a2a.ed25519 import verify_ed25519
+
+packet = json.loads(Path("examples/experience-packet-with-ed25519.json").read_text())
+public = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+assert verify_ed25519(packet, public)
+```
+
+The packet itself is:
+
+```json
+{
+  "id": "pkt-experience-7f3a",
+  "type": "failure_mode",
+  "content": {
+    "trigger": "tool_call_timeout on web_search",
+    "observed": "retry_loop exceeded 3 attempts without backoff",
+    "compressed_signal": "insert exponential backoff before third retry; discard partial results older than 30s"
+  },
+  "absorption": {
+    "method": "prompt_injection",
+    "target": "system_or_tool_instruction",
+    "hint": "prepend: 'On timeout, apply exponential backoff and drop results >30s old'"
+  },
+  "expiry": {
+    "condition": "after_local_absorption_or_24h",
+    "discard_if": "constraint_set no longer includes web_search"
+  },
+  "version": "0.4",
+  "nonce": "nonce-ab12cd34",
+  "timestamp": 1731480000,
+  "signature": {
+    "alg": "ed25519",
+    "value": "75ae1cc0135ed0a47d4febc0e3e16ab1b8489b137452c29c0b7808add01f8a9623f10528aebede4868eff4769b5112bd7ca9803ba7611786dbb73e4b97117c0b"
+  }
+}
+```
 
 ## Version check before schema validation
 
@@ -180,7 +271,7 @@ The reference implementation also uses `invalid json` (HTTP 400, see below), `un
 ## Security and replay protection (all OPTIONAL)
 
 - Signature, `nonce`, and `timestamp` are all optional on the wire, and are declared in the published schemas.
-- Passing a signing key enables signature verification; passing a replay-window parameter enables replay checks. The two MAY be enabled independently. The default (neither passed) leaves both off, so old peers still work.
+- Passing a signing key (`sign_key`) enables HMAC-SHA256 verification; passing `ed25519_keys` enables Ed25519 verification (needs the `ed25519` extra; see [Optional Ed25519 signatures](#optional-ed25519-signatures)); passing a replay-window parameter enables replay checks. The checks MAY be enabled independently. The default (none of them passed) leaves signature and replay off, so old peers still work.
 - When the corresponding check **is enabled**: the receiver SHOULD verify the signature and/or the time window; failure MUST return HTTP 200 and a valid rejected Absorption Result as specified above. When the replay window is enabled, both `nonce` and `timestamp` MUST be present and valid; missing either is a replay rejection.
 - When the corresponding check **is not enabled**: the receiver MUST NOT reject an otherwise-valid packet solely because these fields are absent, and MUST NOT apply the corresponding check even if the fields are present. `nonce` and `timestamp` remain optional on the wire while the window is off.
 - A receiver that has chosen a local policy of “require signature” (or require nonce) has enabled that check. [SECURITY.md](SECURITY.md) allows that local policy provided the receiver still emits an explicit Absorption Result.
@@ -205,7 +296,7 @@ The reference implementation also uses `invalid json` (HTTP 400, see below), `un
 
 ## First-edition minimal library boundary
 
-The first-edition installable library is the `ai_oriented_a2a` package (`pip install .` from a checkout). It is also packaged for PyPI as `ai-oriented-a2a` (`pip install ai-oriented-a2a`, import name `ai_oriented_a2a`). Core helpers include `canonical`, `sign_message`, `verify_message`, `check_replay`, `version_rejection`, `reject_result`, `packet_ref_of`, and the combined entry point `check_incoming(msg, sign_key=None, replay_window=None, seen=None)`. Signature verification and the replay window stay off unless the corresponding argument is passed. There is no central component in the package.
+The first-edition installable library is the `ai_oriented_a2a` package (`pip install .` from a checkout). It is also packaged for PyPI as `ai-oriented-a2a` (`pip install ai-oriented-a2a`, import name `ai_oriented_a2a`). Core helpers include `canonical`, `sign_message`, `verify_message`, `check_replay`, `version_rejection`, `reject_result`, `packet_ref_of`, and the combined entry point `check_incoming(msg, sign_key=None, replay_window=None, seen=None)`. HMAC signature verification and the replay window stay off unless the corresponding argument is passed. Optional Ed25519 verification is a separate keyword-only argument (`ed25519_keys`) and needs the `ed25519` extra. There is no central component in the package.
 
 Since 0.3.2 the HTTP binding ships as the submodule `ai_oriented_a2a.transport` (standard library only). It is not re-exported from the top-level package, so `import ai_oriented_a2a` does not load `http.server`; import it explicitly:
 
@@ -213,8 +304,8 @@ Since 0.3.2 the HTTP binding ships as the submodule `ai_oriented_a2a.transport` 
 from ai_oriented_a2a.transport import send_message, make_server, serve
 ```
 
-- `send_message(url, message, *, timeout=30.0, sign_key=None, add_replay_fields=False)` posts to `url` + `/a2a/message` and returns the JSON reply (also for HTTP error statuses with a JSON body). Network errors, timeouts, and non-JSON replies raise `TransportError`. Options are keyword-only.
-- `A2ARequestHandler` (override `handle_message`), `make_handler(on_message, *, sign_key=None, replay_window=None)`, `make_server(on_message, port=0, host="127.0.0.1", ...)`, and `serve(...)` implement the receiver side: 404 for other paths, 400 + Absorption Result for invalid JSON, `check_incoming` before the callback, the hard gate (`guard_result`) on the reply, signed replies when a key is set, 413 + `payload_too_large:` for a missing, invalid, or too-large `Content-Length` (`MAX_BODY_BYTES` = 1048576, checked before the body is read), and 500 + `internal_error:` if `check_incoming` or the callback raises. The replay window is one `ReplayCache` (seen set + `threading.Lock`) per handler class, injected by `make_handler` and shared by every request thread; `make_server` returns a `ThreadingHTTPServer` with a listen backlog of 128. `make_server` and `serve` also take three keyword-only limits: `read_timeout=15.0` (idle server read timeout on an accepted connection, between two successful reads of the headers or body), `request_timeout=15.0` (wall-clock deadline for the total request duration, starting at accept and covering the header read, the body read, and the reply write, so a client that keeps sending bytes slowly is still cut off), and `max_threads=32` (maximum handler threads running at once). The listen backlog of 128 is the kernel accept queue, not the thread cap; a connection that arrives when all handler threads are busy is dropped (the socket is closed and no extra thread is started), so a full server refuses new work instead of queueing it. All three limits are validated (both timeouts > 0, `max_threads` an int >= 1) and stay on by default; there is no unlimited switch, and none of them is the client `DEFAULT_TIMEOUT` (30 seconds) of `send_message`. The host callback still decides absorption.
+- `send_message(url, message, *, timeout=30.0, sign_key=None, add_replay_fields=False, ed25519_private_key=None)` posts to `url` + `/a2a/message` and returns the JSON reply (also for HTTP error statuses with a JSON body). Network errors, timeouts, and non-JSON replies raise `TransportError`. Options are keyword-only. `sign_key` stays HMAC-SHA256; `ed25519_private_key` signs with Ed25519 instead (needs the `ed25519` extra). Passing both signing arguments is an error. The reply is not auto-verified.
+- `A2ARequestHandler` (override `handle_message`), `make_handler(on_message, *, sign_key=None, replay_window=None, ed25519_keys=None, ed25519_private_key=None)`, `make_server(on_message, port=0, host="127.0.0.1", ...)`, and `serve(...)` implement the receiver side: 404 for other paths, 400 + Absorption Result for invalid JSON, `check_incoming` before the callback, the hard gate (`guard_result`) on the reply, signed replies when a key is set (HMAC via `sign_key`, or Ed25519 via `ed25519_private_key` when HMAC is unset; `ed25519_keys` enables Ed25519 request verification), 413 + `payload_too_large:` for a missing, invalid, or too-large `Content-Length` (`MAX_BODY_BYTES` = 1048576, checked before the body is read), and 500 + `internal_error:` if `check_incoming` or the callback raises. The replay window is one `ReplayCache` (seen set + `threading.Lock`) per handler class, injected by `make_handler` and shared by every request thread; `make_server` returns a `ThreadingHTTPServer` with a listen backlog of 128. `make_server` and `serve` also take three keyword-only limits: `read_timeout=15.0` (idle server read timeout on an accepted connection, between two successful reads of the headers or body), `request_timeout=15.0` (wall-clock deadline for the total request duration, starting at accept and covering the header read, the body read, and the reply write, so a client that keeps sending bytes slowly is still cut off), and `max_threads=32` (maximum handler threads running at once). The listen backlog of 128 is the kernel accept queue, not the thread cap; a connection that arrives when all handler threads are busy is dropped (the socket is closed and no extra thread is started), so a full server refuses new work instead of queueing it. All three limits are validated (both timeouts > 0, `max_threads` an int >= 1) and stay on by default; there is no unlimited switch, and none of them is the client `DEFAULT_TIMEOUT` (30 seconds) of `send_message`. The host callback still decides absorption.
 - `ai_oriented_a2a.content` (since 0.4.0, re-exported from the top-level package): `scan_directives(content)`, `content_policy_rejection(msg)`, and `wrap_untrusted(packet)` for SPEC §2.1. The transport handler does not call them on its own; the host callback SHOULD reply with `content_policy_rejection(msg)` when it is not `None`, and MUST wrap content with `wrap_untrusted` (or its own documented markers) before any `prompt_injection`. The marker format is in [IMPLEMENTATION.md](../IMPLEMENTATION.md#untrusted-content-wrapper-reference-library).
 - `ai_oriented_a2a.negotiation` (since 0.4.0, re-exported from the top-level package): `NegotiationGuard(max_rounds=DEFAULT_MAX_NEGOTIATION_ROUNDS, *, peer_rate_limit=None, peer_rate_window=60.0)` and `immutable_constraint_rejection(msg, core_constraints)` for SPEC §3.0. `DEFAULT_MAX_NEGOTIATION_ROUNDS` is 3. `guard.check(msg, core_constraints, peer=...)` records one round and returns a rejected Absorption Result (`negotiation_limit:` or `immutable_constraint:`) or `None`. The per-peer rate limit is off unless `peer_rate_limit` is set. The transport handler does not call it on its own; the host callback calls it after `content_policy_rejection`. The round table keeps at most 10000 ids (oldest dropped).
 
@@ -226,6 +317,7 @@ In scope for the first-edition library:
 - Absorption hard gate (`status=absorbed` requires a non-empty `effect_summary.note`)
 - Legal error responses: a valid Absorption Result that always carries a non-empty `packet_ref` and a `reason` on the failure modes above, via `check_incoming` / `reject_result`
 - Optional HMAC-SHA256 verification and optional replay window, each enabled only when the corresponding parameter is passed (`canonical`, `sign_message`, `verify_message`, `check_replay`)
+- Optional RFC 8032 Ed25519 signatures via the `ed25519` extra (`ai_oriented_a2a.ed25519`, plus `ed25519_keys` / `ed25519_private_key` on `check_incoming` and the HTTP binding). Not a required dependency; HMAC-only receivers still reject Ed25519 packets
 - Since 0.4.0: a baseline directive scan and the untrusted-content wrapper for SPEC §2.1 (`scan_directives`, `content_policy_rejection`, `wrap_untrusted`)
 - Since 0.4.0: the SPEC §3.0 negotiation guards (`NegotiationGuard`, `immutable_constraint_rejection`, `DEFAULT_MAX_NEGOTIATION_ROUNDS`)
 

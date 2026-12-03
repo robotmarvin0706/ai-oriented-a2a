@@ -27,6 +27,7 @@ Prefer an optional signature over the canonical JSON of the message body.
 - Because official `a2a-sdk` transports can turn a signed integer such as `3600` into the double `3600.0` through a protobuf `Value`, a verifier MUST accept both the original canonical bytes and the integral-float-normalized form, comparing the signature against the digest of the raw body and against the digest of a copy in which finite integral floats become integers; the signing canonical bytes for integers stay `3600`, and booleans and non-integral floats are not touched.
 - Receivers that do not implement verification MAY ignore the field; they SHOULD log the absence when accepting packets from unknown peers.
 - The `signature` object (`alg`, `value`) is OPTIONAL in the published schemas, as are `nonce` and `timestamp`.
+- The optional `ed25519` extra lets each peer hold its own private key, so a verified Ed25519 signature shows the message was signed by the holder of that key rather than by any member of a shared-HMAC group. Identity discovery and a key directory are not in v0.4; they are left for phase 4. Ed25519 does not, by itself, provide identity.
 
 ### Identity binding
 Agent Profile MAY include an optional `identity` object containing a public-key fingerprint or opaque identifier.
