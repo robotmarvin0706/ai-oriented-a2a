@@ -10,6 +10,38 @@ Three implementations are checked against these tests today:
 
 Authorship note: cross-language clean-room interoperability is met — `impls/go/` passes `tests/conformance/` in external mode and reproduces the Python runner's selection order on a frozen fixture. Independent third-party adoption is **not** met: the Go implementation lives in this repository and is maintained by the same maintainers (external authors: 0).
 
+## Shortest path for an independent implementation
+
+To bring up a receiver that is not this repository's reference and check it against the suite:
+
+1. Read [SPEC.md](../SPEC.md), `schema/`, this document, and [TRANSPORT.md](TRANSPORT.md). Validate an incoming message in this order: `check_incoming` (version, signature, replay) → `content_policy_rejection` (SPEC §2.1) → the local gate. Answer every packet with an Absorption Result.
+2. Implement the receiving obligations and the HTTP binding `POST /a2a/message` (sections 1 and 2 below). Do not treat this checklist as a substitute for those sections.
+3. Run the suite in external mode. The command template must include `{port}`; the runner may append `--sign-key`, `--replay-window`, and `--core-constraint` when a case needs them. `A2A_PEER_URL` skips cases that need another configuration, so it is not the preferred mode.
+
+   ```bash
+   pip install -e ".[schema]" pytest
+   A2A_CONFORMANCE_IMPLS=external \
+   A2A_PEER_CMD="your_receiver --port {port}" \
+   pytest tests/conformance/ -q
+   ```
+
+4. Success means `tests/conformance/` passes in external mode with `A2A_PEER_CMD`.
+
+The conformance suite drives `POST /a2a/message`. `POST /a2a/v1` (official A2A SendMessage) is the mapping layer and not the suite entry, so an implementation that offers only `/a2a/v1` cannot run the suite as documented. The in-repo `impls/go/` and `second_impl/` receivers are same-maintainer implementations and do not count as third-party adoption.
+
+## Message type discrimination
+
+There is no on-wire `kind` field. A schema-valid message is identified by its required fields, which are disjoint across the four schemas (all use `additionalProperties: false`):
+
+| Message | Required fields |
+| --- | --- |
+| Experience Packet | `id`, `type`, `content`, `absorption` |
+| Absorption Result | `packet_ref`, `status` |
+| Agent Profile | `constraints`, `improvement_prefs`, `shareable_types` |
+| Negotiation | `proposal_id` on every branch. Propose also requires `target_constraint` and `proposed_change`. Counter also requires `revised_change`. Accept, reject, and counter branches are identified by the `status` property (`accept`, `reject`, or `counter`). |
+
+A schema-valid message matches exactly one of these types. An invalid or partial message must be rejected (or answered as the receiving rules in section 1 say) rather than defaulted to an Experience Packet. This document does not add a `kind` field and does not require one.
+
 ## 1. Minimum message support
 
 | Message | Receiver MUST |

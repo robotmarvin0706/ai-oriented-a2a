@@ -15,6 +15,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 - Experiment 5 runner (`experiments/multi_model/`) for the multi-model pre-registration `docs/PREREG_MULTI_MODEL.md` (#98): three pinned Model Studio ids run in the registered order, one shared CNY 100.00 ledger at the frozen USD prices and FX 6.7069, the three §5.5 divergence-packet classes with frozen reference answers, the §8.4 validity gate and §8.5 cross-model label, the §13 stop rules including the `glm-5.3` thinking-content halt (`enable_thinking: false` is still sent). It reuses `experiments/llm_host/` without editing it; experiment 4 replay is unchanged. Offline tests only; no model call was made.
 
+- Opt-in receive mode for the MCP bridge (`A2A_RECEIVE=1`, off by default): a local `POST /a2a/message` endpoint bound to `127.0.0.1` (a non-loopback bind is refused unless `A2A_RECEIVE_ALLOW_NON_LOOPBACK=1`) that reuses the `second_impl` receiver path. A valid Experience Packet is stored in a local inbox (in memory, or a directory via `A2A_INBOX_DIR`) and the sender gets an `isolated` Absorption Result; nothing is absorbed automatically. Two new tools, `list_inbox` and `read_inbox_packet`, exist only while receive mode is on, so the default tool list is unchanged. No new message type, wire field or MCP resource; HMAC-SHA256 is the only signature mode in the bridge receiver. `second_impl.minimal_client.make_server` gains an optional `on_reply` hook (default `None`, behavior unchanged).
+
 ### Fixed
 
 - `schema/experience-packet.schema.json` now accepts a string for `content` as well as an object, matching SPEC section 2. Absorption semantics and the content policy are unchanged.
@@ -22,6 +24,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 - The experiment 5 runner now refuses to start a live phase when its output directory already holds any artifact file, not only `status.json`. `status.json` is written at the end of the phase, so a process killed mid-phase could previously be started again in the same directory and would append duplicate records and charge the shared ledger twice (PREREG_MULTI_MODEL.md §13 item 2).
 
 ### Changed
+
+- Document the shortest conformance path for an independent implementation and the required-field rule that tells the four message types apart.
 
 - Document that experiment 5 official pilot and main artifacts live under a persistent `--out` and must not be hand-edited, and drop the stale "0.4.9 is not yet on PyPI" wording from the relay install docs.
 

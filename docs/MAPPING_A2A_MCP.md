@@ -209,7 +209,7 @@ HMAC-SHA256 with a shared key proves integrity and group admission, not identity
 
 ## MCP mapping
 
-The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` distribution from version 0.4.5) exposes four tools:
+The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` distribution from version 0.4.5) exposes four tools by default (two more with the opt-in receive mode, below):
 
 | Tool | Protocol action | Network | `A2A_SIGN_KEY` |
 | --- | --- | --- | --- |
@@ -219,6 +219,15 @@ The MCP bridge in `mcp_a2a/` (installable as the separate `ai-oriented-a2a-mcp` 
 | `verify_packet` | Check one message locally, without sending it. The checks and their order are the reference receiver's: [SPEC.md](../SPEC.md) §2.1 content check, version, hard gate, JSON Schema, and the HMAC signature when `A2A_SIGN_KEY` is set. There is no replay check: a local check never consumes a nonce. `valid=true` is not a trust decision and does not mean the packet is safe to absorb. | No | Optional. If unset, `signature` is `not_checked`. |
 
 `verify_packet` and `query_experience` work with no environment variables; `send_packet` and `report_absorption` need `A2A_SIGN_KEY` and a peer (`A2A_PEER_URL`, optionally restricted by `A2A_ALLOWED_PEERS`).
+
+**Receive mode (opt-in, off by default).** With `A2A_RECEIVE=1` the bridge also serves `POST /a2a/message` on `127.0.0.1` (a non-loopback bind is refused unless `A2A_RECEIVE_ALLOW_NON_LOOPBACK=1`) and exposes two more tools. They are not registered while receive mode is off, so the default tool list stays the four above.
+
+| Tool | Protocol action | Network | `A2A_SIGN_KEY` |
+| --- | --- | --- | --- |
+| `list_inbox` | List summaries of packets received on the local endpoint. No packet content, nothing absorbed. | No | Not required. |
+| `read_inbox_packet` | Return one stored packet by `inbox_id`. The packet is untrusted data ([SPEC.md](../SPEC.md) §2.1); `absorbed` is always `false`. | No | Not required. |
+
+An incoming Experience Packet passes the reference receiver path (§2.1 content check, version, hard gate, schema, signature and replay when configured). If it passes it is stored and the sender gets an Absorption Result with `status: "isolated"`; otherwise the sender gets `rejected` with the existing reason and nothing is stored. The bridge never answers `absorbed`: absorption stays the host's own decision. When `A2A_SIGN_KEY` is set, incoming packets must be HMAC-signed. This adds no message type, no wire field and no MCP resource.
 
 **MCP resources (not implemented).** A later design may expose each local corpus packet as an MCP resource at a URI such as `a2a-experience://<packet id>`. That is a design note only; this mapping does not add resources to the bridge.
 

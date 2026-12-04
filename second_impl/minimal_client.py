@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 if __package__:
     from . import a2a_core as core
@@ -442,6 +442,7 @@ def make_server(
     read_timeout: float = DEFAULT_READ_TIMEOUT,
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
     max_threads: int = DEFAULT_MAX_THREADS,
+    on_reply: Optional[Callable[[Dict[str, Any], Dict[str, Any]], None]] = None,
 ) -> ThreadingHTTPServer:
     """Build (but do not start) a receiver for POST /a2a/message.
 
@@ -468,6 +469,13 @@ def make_server(
     no extra thread, the accept loop keeps going). Both timeouts must be > 0
     and ``max_threads`` an int >= 1, otherwise ``ValueError``. The listen
     backlog (128) is the accept queue, not the thread cap.
+
+    ``on_reply`` is an optional callback ``on_reply(msg, reply)`` called once
+    for a message that passed every check (no SPEC §2.1 content problem and
+    ``core.check_incoming`` returned None), after ``reply`` is computed and
+    before it is written. It only observes: the reply is not changed, and an
+    exception it raises becomes the usual HTTP 500 ``internal_error`` reply.
+    The default (None) leaves the behaviour unchanged.
     """
     replay = core.ReplayWindow(replay_window) if replay_window is not None else None
     cores = list(core_constraints or [])
@@ -528,6 +536,8 @@ def make_server(
                 reply = rejection if rejection else core.respond(
                     msg, core_constraints=cores, limits=limits, peer=self.client_address[0]
                 )
+                if on_reply is not None and problem is None and rejection is None:
+                    on_reply(msg, reply)
             except Exception:
                 # No exception text, path, or traceback on the wire.
                 if log:

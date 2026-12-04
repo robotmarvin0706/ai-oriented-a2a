@@ -21,7 +21,7 @@ from pathlib import Path
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 #: Copied from ``mcp_a2a/`` itself; ``mcp_a2a/README.md`` and caches stay out.
-BRIDGE_FILES = ("__init__.py", "lookup.py", "server.py")
+BRIDGE_FILES = ("__init__.py", "lookup.py", "receive.py", "server.py")
 #: Vendored copy of ``second_impl/`` (unmodified).
 CORE_FILES = ("__init__.py", "a2a_core.py", "minimal_client.py")
 #: JSON Schemas from ``schema/``.
