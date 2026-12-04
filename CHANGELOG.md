@@ -27,6 +27,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- Remove the paper-compatibility document and the README mentions of a later academic paper.
+
 - Document the shortest conformance path for an independent implementation and the required-field rule that tells the four message types apart.
 
 - Document that experiment 5 official pilot and main artifacts live under a persistent `--out` and must not be hand-edited, and drop the stale "0.4.9 is not yet on PyPI" wording from the relay install docs.

@@ -12,8 +12,6 @@ Protocol for AI-to-AI capability growth: first-class Experience Packet exchange,
 
 **This is infrastructure first.** The primary objective is a small, implementable, debuggable protocol that two independently written agents can actually exchange over: a normative spec, published schemas, a conformance suite, and a library anyone can `pip install`. Every release, scope decision and breaking-change rule is made against that objective.
 
-**Academic writing is a derivative objective.** A paper (primary target venue: AAMAS) may be written from this work later. It is not the driver: no wire field, no release and no scope choice is made for paper purposes. The only paper-facing document is [docs/paper-compatibility.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/paper-compatibility.md), which exists to keep that later option open and adds no requirement of its own.
-
 **Success is measured by adoption, not by results.** The project treats a third-party implementation it did not write passing the conformance suite as its success condition. Experimental results in this repo are reported to keep protocol claims honest; they do not substitute for that. The current non-normative summary is [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md) (experiments 1–4, plus the earlier WP3 measurement in [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md)). Experiments 1–3 use a rule-parser host and one simulated tool; experiment 4 replicates experiment 3 with one hosted model (`qwen-plus-2025-12-01`) reading packets on two simulated tools. There are no external adopters yet.
 
 ## Changes from v0.1
@@ -80,7 +78,6 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [experiments/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/experiments) | Non-normative experiments 1–4 (packet selection, expiry, verification budget, and a one-model LLM-host replication of the budget experiment); current summary in [docs/PROTOCOL_LAYER_VALUE.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PROTOCOL_LAYER_VALUE.md) |
 | [docs/PREREG_MULTI_MODEL.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/PREREG_MULTI_MODEL.md) | Pre-registration for experiment 5 (multi-model LLM host). Not run. |
 | [docs/WP3_FINDINGS.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/WP3_FINDINGS.md) | What WP3 measured: the gate carries the value, the protocol layer adds no measurable increment |
-| [docs/paper-compatibility.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/paper-compatibility.md) | Derivative objective only: keeps a later paper option open (target venue AAMAS). Adds no requirement and blocks no release |
 
 ## Public demo relay
 
