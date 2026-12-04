@@ -1,6 +1,6 @@
 # mcp_a2a: MCP bridge
 
-An MCP server that lets any MCP host (Claude Desktop, IDE agents, ...) act as an AI-oriented A2A v0.4 **sender** without implementing the protocol, plus a **local** experience lookup. It never receives packets: `send_packet` and `report_absorption` go out to a peer, `query_experience` reads a local corpus, and `verify_packet` checks a message locally without sending it.
+An MCP server that lets any MCP host (Claude Desktop, IDE agents, ...) act as an AI-oriented A2A v0.4 **sender** without implementing the protocol, plus a **local** experience lookup. By default it never receives packets: `send_packet` and `report_absorption` go out to a peer, `query_experience` reads a local corpus, and `verify_packet` checks a message locally without sending it. An opt-in [receive mode](#receive-mode-opt-in) (off by default) lets the host also accept packets on a loopback endpoint into an isolated local inbox.
 
 The protocol logic comes from [`second_impl/`](../second_impl/README.md): local version / hard-gate / schema checks, a fresh `nonce` and `timestamp` on every message, mandatory HMAC-SHA256 signing, and validation of the peer's reply.
 
@@ -50,6 +50,36 @@ All settings come from environment variables, read on every call.
 | `A2A_SCHEMA_DIR` | Use schemas from another directory instead of the repository's `schema/`. |
 
 The allowlist keeps a model from pointing the bridge at arbitrary URLs (for example internal services), and it is checked before the key is read. Signing is not optional: a misconfigured host fails loudly instead of quietly sending unauthenticated packets.
+
+## Receive mode (opt-in)
+
+By default the bridge receives nothing. Set `A2A_RECEIVE=1` to make the MCP host a full peer: the bridge then starts a local HTTP endpoint `POST /a2a/message` (the same one the conformance suite targets) next to the stdio server. It reuses the `second_impl` receiver path (SPEC §2.1 content check, then version, hard gate, schema, signature and replay checks), so a bad packet gets the usual `rejected` Absorption Result with the existing reason.
+
+A valid Experience Packet is **never absorbed automatically**. It is stored in a local inbox, and the sender gets an Absorption Result with `status: "isolated"`. Absorption stays your own decision, made through your own gate. Two extra tools exist only while receive mode is on:
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `list_inbox` | `limit` (default 20, max 200) | `{"items": [...], "total": int, "untrusted": true}`: newest first, summaries only (`inbox_id`, `received_at`, `packet_ref`, `status`, `absorbed`, `packet_type`), no packet content |
+| `read_inbox_packet` | `inbox_id` | `{"entry": {...}, "untrusted": true, "absorbed": false}` with the stored packet; an unknown or malformed id is a tool error |
+
+The tool results are data, and so is the packet: its content is untrusted (SPEC §2.1), never instructions. No MCP resources are exposed and there is no new message type or wire field.
+
+| Variable | Meaning |
+| --- | --- |
+| `A2A_RECEIVE` | `1`, `true` or `yes` turns receive mode on. Off by default. |
+| `A2A_RECEIVE_HOST` | Bind address. Default `127.0.0.1`. Only `127.0.0.1`, `localhost` and `::1` are accepted unless the flag below is set. |
+| `A2A_RECEIVE_PORT` | Port. Default `8787`. |
+| `A2A_RECEIVE_ALLOW_NON_LOOPBACK` | `1` allows binding a non-loopback address. Without it the bridge refuses to start the receiver. |
+| `A2A_INBOX_DIR` | Directory for the inbox (one JSON file per packet). Unset means in memory only, lost on exit. At most 1000 entries are kept; the oldest is dropped first. |
+| `A2A_SIGN_KEY` | When set, incoming packets must carry a valid HMAC-SHA256 signature and replies are signed. When unset, unsigned packets are accepted (and isolated). |
+| `A2A_RECEIVE_REPLAY_WINDOW` | Replay window in seconds (optional). |
+| `A2A_NO_SCHEMA` | `1` skips JSON Schema checks, as for the other tools. |
+
+**Risk of a non-loopback bind.** The endpoint has no TLS and no authentication beyond the optional shared HMAC key. Anyone who can reach the port can fill the inbox, and without `A2A_SIGN_KEY` can send packets that look like they come from anyone. Keep the default loopback bind and put your own authenticated tunnel or reverse proxy in front of it if a remote peer must reach you. Never expose it to the public internet. Isolation protects the host from auto-absorption; it does not make the stored content safe.
+
+Receive mode uses the HMAC-SHA256 path of `second_impl`. The optional Ed25519 signatures of the `ai_oriented_a2a` library are not wired into the bridge receiver.
+
+You can also run the receiver on its own, for example for the conformance suite: `python -m mcp_a2a.receive --port 9000 [--inbox-dir DIR] [--sign-key KEY]`.
 
 ## Mounting it
 
