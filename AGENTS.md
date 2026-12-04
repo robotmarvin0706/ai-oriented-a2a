@@ -21,6 +21,8 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
   replay) → `content_policy_rejection` (SPEC §2.1) → your own gate.
 - Always answer a packet with an Absorption Result. `absorbed` requires
   `effect_summary.note`; anything else needs a `reason`.
+- The shortest path for a conforming independent implementation is in
+  `docs/COMPLIANCE.md` ("Shortest path for an independent implementation").
 
 ## Working on the repository
 
