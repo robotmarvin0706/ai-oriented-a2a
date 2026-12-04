@@ -30,7 +30,7 @@
     },
     "expiry": {
       "type": "object",
-      "description": "OPTIONAL open object (no additionalProperties restriction). Only one form is machine-checkable: when `convention` is \"tool-version/0\" and both `tool` and `tool_version_neq` are strings, the packet is expired for a receiver iff the version string that receiver currently observes for `tool` is not equal to `tool_version_neq`; otherwise it is valid. Any other object (or a missing or non-string field) is NOT evaluable: it never fires and MUST NOT be treated as an error. See SPEC.md section 2.",
+      "description": "OPTIONAL open object (no additionalProperties restriction). Only one form is machine-checkable: when `convention` is \"tool-version/0\", `tool` is \"web_search\" and `tool_version_neq` is a string, the packet is expired for a receiver iff the version string that receiver currently observes for `web_search` is not equal to `tool_version_neq`; otherwise it is valid. Only `web_search` is defined by this convention: the schema accepts any string `tool`, but any other `tool` is not evaluable and never fires. When `convention` is \"tool-version/0\", an object missing `tool` or `tool_version_neq`, or carrying a non-string value for either, is invalid under schema validation; for a receiver that skips validation that object is not evaluable, so it never fires and is not a protocol error. Any other object (for example the published `condition` / `discard_if` shape) stays schema-valid and is not evaluable: it never fires and is not an error. See SPEC.md section 2.",
       "if": {
         "required": ["convention"],
         "properties": { "convention": { "const": "tool-version/0" } }
