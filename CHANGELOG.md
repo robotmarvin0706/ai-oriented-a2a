@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- Experiment 5 results (`experiments/multi_model/MULTI_MODEL_RESULTS.md`, `experiments/multi_model/summaries/`, and CC0 traces under `datasets/multi_model/`): `qwen-plus-2025-12-01` and `deepseek-v4.1-flash` each reached verdict R1a; `glm-5.2` was VOID (V1 failed). The markdown report was produced by the merged generator (`--phase report --write-repo`), not hand-edited. The `glm-5.3` trial `status.json` (completed_runs 0, ConfigurationError) is kept under `summaries/live/` for ledger reconciliation; trial traces are not published.
+
 - Deterministic experiment 5 results-report generator (`experiments/multi_model/report.py`, `--phase report`): reads the runner's summary, status, cross-model and ledger JSON and writes `MULTI_MODEL_RESULTS.md` with no model call, no network call, and no change to any rule, N, margin, price, reference answer or analysis number. Static deviations/amendments text lives in `report_notes.json` and is applied only when its match block equals the loaded summaries. Offline tests use a tiny fixture OUT under `tests/experiments/data/multi_model_report_out/`.
 
 - Optional RFC 8032 Ed25519 signatures as the `ed25519` extra (`pynacl`), in `ai_oriented_a2a.ed25519` and as optional `ed25519_keys` / `ed25519_private_key` parameters on `check_incoming` and `ai_oriented_a2a.transport`. HMAC-SHA256, `canonical()` bytes, the wire protocol, and the published schemas are unchanged; an HMAC-only receiver still rejects an Ed25519 packet with `signature verification failed`. The extra is not a required dependency of the core package.
