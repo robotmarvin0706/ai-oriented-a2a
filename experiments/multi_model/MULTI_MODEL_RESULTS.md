@@ -19,6 +19,7 @@ Deviations from the pre-registration as run:
 - The report writer was added after the main run: it is a pure renderer that reads the runner JSON and recomputes no analysis number. It is not an amendment, and it needed no amendment pull request because it changes no rule.
 - The trial traces are not published under datasets/. Only the small trial status.json files go under summaries/live/, together with the ledger reconciliation, so the spend of the trial can be checked without publishing its packets.
 - The optional secondary analysis of section 5.6 was not run; the runner carries the hook only, and no figure of it appears in this report.
+- Pull requests #120, #121 and #122, which added the report writer, a generator fix and the results artifacts, were opened and merged by the same GitHub login robotmarvin0706 on 2026-12-07 (Asia/Shanghai: #120 at 14:12:43, #121 at 14:57:53, #122 at 15:17:33), with no second review recorded on those pull requests. The pre-registration (section 15) says that steps 2 to 5 are separate pull requests, none merged by the author of those pull requests. This is a process deviation. It changes no analysis number, verdict or rule. The repository had a single maintainer login with write access, so the GitHub author and merger could not be different accounts. The statement in the #122 pull request body that the pull request was "Not merged by its author" does not match the GitHub metadata and is withdrawn. This record is not independent review and must not be described as such.
 
 ## Model `qwen-plus-2025-12-01`
 
