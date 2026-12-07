@@ -347,23 +347,27 @@
  "divergence": {
   "discarded_classes": [],
   "per_class": {
-   "param_conflict": {
+   "parameter_conflict": {
     "matches": 78,
     "n": 80,
     "rate": 0.975
    },
-   "raw": {
+   "raw_trajectory": {
     "matches": 12,
     "n": 80,
     "rate": 0.15
    },
-   "vague": {
+   "vague_prose": {
     "matches": 0,
     "n": 80,
     "rate": 0.0
    }
   },
-  "planned": 240,
+  "phase": "main",
+  "planned": {
+   "per_class": 80,
+   "total": 240
+  },
   "pooled": {
    "matches": 108,
    "n": 240,
