@@ -1,0 +1,40 @@
+{
+ "label": "replicated under at least two models",
+ "limits_required": true,
+ "models_r1a": [
+  "qwen-plus-2025-12-01",
+  "deepseek-v4.1-flash"
+ ],
+ "n_r1a": 2,
+ "n_scored": 3,
+ "pooled": false,
+ "slots": [
+  {
+   "gate_mark": null,
+   "gate_status": "divergence_observed",
+   "headline_rule": "R1a",
+   "model": "qwen-plus-2025-12-01",
+   "reached_r1a": true,
+   "scored": true,
+   "unscored_reason": null
+  },
+  {
+   "gate_mark": null,
+   "gate_status": "divergence_observed",
+   "headline_rule": "R1a",
+   "model": "deepseek-v4.1-flash",
+   "reached_r1a": true,
+   "scored": true,
+   "unscored_reason": null
+  },
+  {
+   "gate_mark": null,
+   "gate_status": "divergence_observed",
+   "headline_rule": "V",
+   "model": "glm-5.2",
+   "reached_r1a": false,
+   "scored": true,
+   "unscored_reason": null
+  }
+ ]
+}
