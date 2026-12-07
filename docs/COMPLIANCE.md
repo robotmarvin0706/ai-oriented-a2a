@@ -95,6 +95,18 @@ All paths are under `tests/`. "Wire" tests talk HTTP to a running receiver and a
 | `interop/test_cross_impl.py` | wire | Live interop between `second_impl` and `network_dual_end.py` in both directions with signing and the replay window on, plus a pushed Absorption Result. |
 | `mcp_bridge/test_bridge.py` | optional | The MCP bridge (`mcp_a2a/`); needs the `[mcp]` extra (Python ≥ 3.10). |
 
+### Optional profile: measured semantics (not required for v0.4)
+
+[PROFILE_MEASURED_SEMANTICS.md](PROFILE_MEASURED_SEMANTICS.md) (`measured-semantics/0`) is OPTIONAL. A receiver that does not opt in is not tested against it, and nothing in the HTTP suite above changes. A receiver that opts into a part must implement exactly that part's rules, with no new wire field or message type:
+
+| Part | An opt-in receiver implements | Tests in this repository |
+| --- | --- | --- |
+| E. Expiry `tool-version/0` | The SPEC §2 predicate (evaluable form, exact string compare, non-evaluable never fires); no absorb of an expired packet; SHOULD revert a change whose packet expired | `interop/test_expiry_tool_version.py`; Go parity in `conformance/test_rules_parity.py` |
+| S. Selection | Source attribution, own counts, exact history score with weight 3, claim eligibility, `history_selection` / `claim_selection` order with a packet `id` ascending tie-break | `conformance/test_selection_parity.py` (library, Python reference and Go on `fixtures/selection_pools.json`); `interop/test_selection_profile.py` |
+| F. Guarded `repro` fast path | §6.1 eligibility with its reason tags, reference SR, the routes of `DSR_THRESHOLD` 0.05 and `ACCEPT_MARGIN` 0.20, a 4-episode spot-check before any fast accept, escalation to the full gate, probation with `PROBATION_TOL` 0.30, local source flags | `conformance/test_repro_fastpath_profile.py` (library vs the experiment code on `fixtures/repro_cases.json` and real streams); `conformance/test_rules_parity.py` (Go vs the experiment code); `interop/test_repro_fastpath.py` |
+
+Another implementation can reuse the two JSON fixtures directly. The reference helpers are opt-in modules (`ai_oriented_a2a.expiry`, `ai_oriented_a2a.selection`, `ai_oriented_a2a.repro_fastpath`); they are not used by `check_incoming` or the HTTP handler. `second_impl/` does not implement the profile and is not required to. Same-maintainer implementations passing these tests are not third-party adoption.
+
 ## 4. Running the suite
 
 ```bash
