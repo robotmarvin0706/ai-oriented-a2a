@@ -332,6 +332,37 @@ def test_every_number_comes_from_json() -> None:
     assert unknown == [], unknown
 
 
+def test_gate_planned_divergence_total_is_an_object() -> None:
+    """``divergence.planned`` is the runner's object (``per_class``/``total``), not an int.
+
+    The §8.4 gate line reports ``divergence.planned.total``; the fixture must keep the
+    shape the runner writes, and the rendered prose must carry that total.
+    """
+    for model in MODELS:
+        document = load_summary(FIXTURE, model)
+        planned = document["divergence"]["planned"]
+        assert isinstance(planned, dict), (model, type(planned).__name__)
+        assert planned["total"] == 240, (model, planned["total"])
+        assert planned["per_class"] == 80, (model, planned["per_class"])
+    text = render()
+    assert "planned divergence calls 240" in text
+    assert "planned divergence calls" in text.split("Validity gate", 1)[1]
+
+
+def test_planned_bare_int_is_a_type_error(tmp_path: Path) -> None:
+    """A ``planned`` written as a bare int is a type error naming the type, not a miss."""
+    out = fixture_copy(tmp_path)
+    document = load_summary(out, MODELS[0])
+    document["divergence"]["planned"] = 240
+    save_summary(out, MODELS[0], document)
+    with pytest.raises(ValueError) as wrong:
+        render(out)
+    message = str(wrong.value)
+    assert "planned" in message
+    assert "type" in message and "int" in message
+    assert "missing required field" not in message
+
+
 def tree_hashes(root: Path) -> Dict[str, str]:
     """``{relative path: sha256}`` of every file of a tree, for a read-only check."""
     return {

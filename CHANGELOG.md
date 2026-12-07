@@ -23,6 +23,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Fixed
 
+- The experiment 5 report generator now reads `divergence.planned.total` (the object shape the runner writes in `summary.json`) so an official OUT renders; a bare number for `planned` is a type error, not a silent fallback. No rule, N, margin, price, reference answer or analysis number is changed.
+
 - `schema/experience-packet.schema.json` now accepts a string for `content` as well as an object, matching SPEC section 2. Absorption semantics and the content policy are unchanged.
 
 - The experiment 5 runner now refuses to start a live phase when its output directory already holds any artifact file, not only `status.json`. `status.json` is written at the end of the phase, so a process killed mid-phase could previously be started again in the same directory and would append duplicate records and charge the shared ledger twice (PREREG_MULTI_MODEL.md §13 item 2).
