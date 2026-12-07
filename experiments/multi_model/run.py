@@ -84,6 +84,7 @@ from .gate import (
 )
 from .guard import MultiModelClient, environment_problem
 from .ledger import NullSharedLedger, SharedLedger
+from .report import REPORT_FILE, write_report, write_repo_artifacts
 
 __all__ = [
     "DEFAULT_OUT",
@@ -93,6 +94,7 @@ __all__ = [
     "PHASE_PILOT",
     "PHASE_MAIN",
     "PHASE_REPLAY",
+    "PHASE_REPORT",
     "artifact_refusal",
     "cross_model",
     "existing_phase_artifacts",
@@ -111,7 +113,9 @@ PHASE_MAIN = lr.PHASE_MAIN
 PHASE_REPLAY = lr.PHASE_REPLAY
 #: The subcommand that only reads the phase directories and writes one label (§8.5).
 PHASE_CROSS = "cross-model"
-PHASES = (PHASE_PILOT, PHASE_MAIN, PHASE_REPLAY, PHASE_CROSS)
+#: The subcommand that only reads OUT and writes the results report (§15 step 5).
+PHASE_REPORT = "report"
+PHASES = (PHASE_PILOT, PHASE_MAIN, PHASE_REPLAY, PHASE_CROSS, PHASE_REPORT)
 LIVE_PHASES = (PHASE_PILOT, PHASE_MAIN)
 
 DEFAULT_OUT = Path("/tmp/multi_model")
@@ -790,15 +794,23 @@ def build_parser() -> argparse.ArgumentParser:
                     "model per invocation (PREREG_MULTI_MODEL.md sections 4.3, 9.3 and 13).",
     )
     parser.add_argument("--phase", choices=list(PHASES), required=True,
-                        help="pilot, main, replay or cross-model")
+                        help="pilot, main, replay, cross-model or report")
     parser.add_argument("--model", default=None,
                         help="the pinned id to run; required for pilot, main and replay")
     parser.add_argument("--out", type=Path, default=None,
-                        help="output directory; required for pilot and main (a persistent "
-                             "directory shared by the trial and the main run), optional for "
-                             "replay (default " + str(DEFAULT_OUT) + ")")
+                        help="output directory; required for pilot, main and report (a "
+                             "persistent directory shared by the trial and the main run), "
+                             "optional for replay (default " + str(DEFAULT_OUT) + ")")
     parser.add_argument("--calls-dir", type=Path, default=None,
                         help="replay input: the phase directory of a live run")
+    parser.add_argument("--report-out", type=Path, default=None,
+                        help="report only: the directory that receives "
+                             + REPORT_FILE + "; it may not lie inside --out")
+    parser.add_argument("--write-repo", action="store_true",
+                        help="report only: also copy the results file set into --repo-root")
+    parser.add_argument("--repo-root", type=Path, default=None,
+                        help="report only: the repository root of --write-repo "
+                             "(default: this checkout)")
     return parser
 
 
@@ -859,6 +871,21 @@ def _replay_command(args: argparse.Namespace) -> int:
     return 3 if stop in (STOP_RUNNER, STOP_COST_CAP) else 0
 
 
+def _report_command(args: argparse.Namespace) -> int:
+    """Render the results report from OUT; no model call and no recomputation (§15)."""
+    if args.report_out is None:
+        print("refusing to render: --phase report needs --report-out DIR", file=sys.stderr)
+        return 2
+    try:
+        path = write_report(args.out, args.report_out)
+        if args.write_repo:
+            write_repo_artifacts(args.out, path, args.repo_root)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Entry point: live phases refuse to start without ``--out`` or the pinned environment.
 
@@ -873,6 +900,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     phase that stopped (§13).
     """
     args = build_parser().parse_args(argv)
+    if args.phase == PHASE_REPORT:
+        if args.out is None:
+            print(
+                "refusing to render: --out is required for --phase report; it names the "
+                "OUT directory of the run and is opened read-only",
+                file=sys.stderr,
+            )
+            return 2
+        return _report_command(args)
     if args.phase in LIVE_PHASES and args.out is None:
         print(
             "refusing to start: --out is required for --phase " + args.phase
