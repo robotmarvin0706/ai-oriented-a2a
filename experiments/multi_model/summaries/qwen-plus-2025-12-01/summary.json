@@ -1,0 +1,2720 @@
+{
+ "analysis": {
+  "arms": {
+   "A": {
+    "arm": "A",
+    "attribution_rate_mean": 1.0,
+    "budget_rejections_total": 0,
+    "by_tool": {
+     "rate_limited_api_429": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 0,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.25275,
+      "gate_tokens_mean": 0.0,
+      "gate_tokens_proxy_mean": 0.0,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.255833,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 0.0,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 59868.0,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 59868.0,
+      "total_tokens_proxy_mean": 59868.0,
+      "verification_tokens_mean": 0.0,
+      "verification_tokens_proxy_mean": 0.0
+     },
+     "web_search_timeout": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 0,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.3335,
+      "gate_tokens_mean": 0.0,
+      "gate_tokens_proxy_mean": 0.0,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.345625,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 0.0,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 49504.0,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 49504.0,
+      "total_tokens_proxy_mean": 49504.0,
+      "verification_tokens_mean": 0.0,
+      "verification_tokens_proxy_mean": 0.0
+     }
+    },
+    "escalations_total": 0,
+    "false_fast_path_rate": 0.0,
+    "false_fast_path_total": 0,
+    "fast_accept_total": 0,
+    "fast_path_events_total": 0,
+    "fast_path_rate_mean": 0.0,
+    "fast_reject_total": 0,
+    "full_sequence_SR_mean": 0.293125,
+    "gate_tokens_mean": 0.0,
+    "gate_tokens_proxy_mean": 0.0,
+    "harmful_absorption_rate": 0.0,
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "name": "no_sharing",
+    "persistent_harm_count": 0,
+    "plateau_SR_mean": 0.300729,
+    "probation_rollbacks_false_total": 0,
+    "probation_rollbacks_true_total": 0,
+    "probation_superseded_total": 0,
+    "repro_overhead_tokens_mean": 0.0,
+    "resident_context_tokens_T100_mean": 0.0,
+    "runs": 40,
+    "spot_check_fail": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "spot_check_pass": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "task_tokens_mean": 54686.0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0,
+    "total_tokens_mean": 54686.0,
+    "total_tokens_proxy_mean": 54686.0,
+    "verification_tokens_mean": 0.0,
+    "verification_tokens_proxy_mean": 0.0
+   },
+   "C": {
+    "arm": "C",
+    "attribution_rate_mean": 1.0,
+    "budget_rejections_total": 68,
+    "by_tool": {
+     "rate_limited_api_429": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 63,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.540417,
+      "gate_tokens_mean": 95688.75,
+      "gate_tokens_proxy_mean": 89407.6,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.687083,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 86.4,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 96047.2,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 191735.95,
+      "total_tokens_proxy_mean": 185454.8,
+      "verification_tokens_mean": 95688.75,
+      "verification_tokens_proxy_mean": 89407.6
+     },
+     "web_search_timeout": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 5,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.646667,
+      "gate_tokens_mean": 111174.8,
+      "gate_tokens_proxy_mean": 105067.0,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.7625,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 230.3,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 158980.2,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 270155.0,
+      "total_tokens_proxy_mean": 264047.2,
+      "verification_tokens_mean": 111174.8,
+      "verification_tokens_proxy_mean": 105067.0
+     }
+    },
+    "escalations_total": 0,
+    "false_fast_path_rate": 0.0,
+    "false_fast_path_total": 0,
+    "fast_accept_total": 0,
+    "fast_path_events_total": 0,
+    "fast_path_rate_mean": 0.0,
+    "fast_reject_total": 0,
+    "full_sequence_SR_mean": 0.593542,
+    "gate_tokens_mean": 103431.775,
+    "gate_tokens_proxy_mean": 97237.3,
+    "harmful_absorption_rate": 0.0,
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "name": "always_full_gate",
+    "persistent_harm_count": 0,
+    "plateau_SR_mean": 0.724792,
+    "probation_rollbacks_false_total": 0,
+    "probation_rollbacks_true_total": 0,
+    "probation_superseded_total": 0,
+    "repro_overhead_tokens_mean": 0.0,
+    "resident_context_tokens_T100_mean": 158.35,
+    "runs": 40,
+    "spot_check_fail": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "spot_check_pass": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "task_tokens_mean": 127513.7,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0,
+    "total_tokens_mean": 230945.475,
+    "total_tokens_proxy_mean": 224751.0,
+    "verification_tokens_mean": 103431.775,
+    "verification_tokens_proxy_mean": 97237.3
+   },
+   "D2": {
+    "arm": "D2",
+    "attribution_rate_mean": 1.0,
+    "budget_rejections_total": 73,
+    "by_tool": {
+     "rate_limited_api_429": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 68,
+      "escalations_total": 10,
+      "false_fast_path_rate": 0.031915,
+      "false_fast_path_total": 9,
+      "fast_accept_total": 21,
+      "fast_path_events_total": 282,
+      "fast_path_rate_mean": 0.3525,
+      "fast_reject_total": 261,
+      "full_sequence_SR_mean": 0.540417,
+      "gate_tokens_mean": 70365.7,
+      "gate_tokens_proxy_mean": 66262.2,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 9,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.687083,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 6483.55,
+      "resident_context_tokens_T100_mean": 86.4,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 1,
+       "harmful": 9,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 11,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 96047.2,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 172896.45,
+      "total_tokens_proxy_mean": 168634.7,
+      "verification_tokens_mean": 76849.25,
+      "verification_tokens_proxy_mean": 72587.5
+     },
+     "web_search_timeout": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 5,
+      "escalations_total": 12,
+      "false_fast_path_rate": 0.029304,
+      "false_fast_path_total": 8,
+      "fast_accept_total": 21,
+      "fast_path_events_total": 273,
+      "fast_path_rate_mean": 0.34125,
+      "fast_reject_total": 252,
+      "full_sequence_SR_mean": 0.661667,
+      "gate_tokens_mean": 67695.0,
+      "gate_tokens_proxy_mean": 63612.4,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 7,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.789375,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 4123.75,
+      "resident_context_tokens_T100_mean": 211.3,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 4,
+       "harmful": 7,
+       "mediocre": 1
+      },
+      "spot_check_pass": {
+       "effective": 9,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 147034.8,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 218853.55,
+      "total_tokens_proxy_mean": 214617.5,
+      "verification_tokens_mean": 71818.75,
+      "verification_tokens_proxy_mean": 67582.7
+     }
+    },
+    "escalations_total": 22,
+    "false_fast_path_rate": 0.030631,
+    "false_fast_path_total": 17,
+    "fast_accept_total": 42,
+    "fast_path_events_total": 555,
+    "fast_path_rate_mean": 0.346875,
+    "fast_reject_total": 513,
+    "full_sequence_SR_mean": 0.601042,
+    "gate_tokens_mean": 69030.35,
+    "gate_tokens_proxy_mean": 64937.3,
+    "harmful_absorption_rate": 0.0,
+    "harmful_fast_accepted_total": 16,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "name": "repro_guarded_fast_path",
+    "persistent_harm_count": 0,
+    "plateau_SR_mean": 0.738229,
+    "probation_rollbacks_false_total": 0,
+    "probation_rollbacks_true_total": 0,
+    "probation_superseded_total": 0,
+    "repro_overhead_tokens_mean": 5303.65,
+    "resident_context_tokens_T100_mean": 148.85,
+    "runs": 40,
+    "spot_check_fail": {
+     "effective": 5,
+     "harmful": 16,
+     "mediocre": 1
+    },
+    "spot_check_pass": {
+     "effective": 20,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "task_tokens_mean": 121541.0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0,
+    "total_tokens_mean": 195875.0,
+    "total_tokens_proxy_mean": 191626.1,
+    "verification_tokens_mean": 74334.0,
+    "verification_tokens_proxy_mean": 70085.1
+   },
+   "V1": {
+    "arm": "V1",
+    "attribution_rate_mean": 1.0,
+    "budget_rejections_total": 0,
+    "by_tool": {
+     "rate_limited_api_429": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 0,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.25275,
+      "gate_tokens_mean": 5280.6,
+      "gate_tokens_proxy_mean": 5280.6,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.255833,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 0.0,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 59868.0,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 65148.6,
+      "total_tokens_proxy_mean": 65148.6,
+      "verification_tokens_mean": 5280.6,
+      "verification_tokens_proxy_mean": 5280.6
+     },
+     "web_search_timeout": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 0,
+      "escalations_total": 0,
+      "false_fast_path_rate": 0.0,
+      "false_fast_path_total": 0,
+      "fast_accept_total": 0,
+      "fast_path_events_total": 0,
+      "fast_path_rate_mean": 0.0,
+      "fast_reject_total": 0,
+      "full_sequence_SR_mean": 0.3335,
+      "gate_tokens_mean": 5179.1,
+      "gate_tokens_proxy_mean": 5179.1,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 0,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.345625,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 0.0,
+      "resident_context_tokens_T100_mean": 0.0,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 49504.0,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 54683.1,
+      "total_tokens_proxy_mean": 54683.1,
+      "verification_tokens_mean": 5179.1,
+      "verification_tokens_proxy_mean": 5179.1
+     }
+    },
+    "escalations_total": 0,
+    "false_fast_path_rate": 0.0,
+    "false_fast_path_total": 0,
+    "fast_accept_total": 0,
+    "fast_path_events_total": 0,
+    "fast_path_rate_mean": 0.0,
+    "fast_reject_total": 0,
+    "full_sequence_SR_mean": 0.293125,
+    "gate_tokens_mean": 5229.85,
+    "gate_tokens_proxy_mean": 5229.85,
+    "harmful_absorption_rate": 0.0,
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "name": "content_stub",
+    "persistent_harm_count": 0,
+    "plateau_SR_mean": 0.300729,
+    "probation_rollbacks_false_total": 0,
+    "probation_rollbacks_true_total": 0,
+    "probation_superseded_total": 0,
+    "repro_overhead_tokens_mean": 0.0,
+    "resident_context_tokens_T100_mean": 0.0,
+    "runs": 40,
+    "spot_check_fail": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "spot_check_pass": {
+     "effective": 0,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "task_tokens_mean": 54686.0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0,
+    "total_tokens_mean": 59915.85,
+    "total_tokens_proxy_mean": 59915.85,
+    "verification_tokens_mean": 5229.85,
+    "verification_tokens_proxy_mean": 5229.85
+   },
+   "V2": {
+    "arm": "V2",
+    "attribution_rate_mean": 1.0,
+    "budget_rejections_total": 52,
+    "by_tool": {
+     "rate_limited_api_429": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 47,
+      "escalations_total": 20,
+      "false_fast_path_rate": 0.092199,
+      "false_fast_path_total": 26,
+      "fast_accept_total": 21,
+      "fast_path_events_total": 282,
+      "fast_path_rate_mean": 0.3525,
+      "fast_reject_total": 261,
+      "full_sequence_SR_mean": 0.397917,
+      "gate_tokens_mean": 60840.35,
+      "gate_tokens_proxy_mean": 56617.8,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 2,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.477917,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 4246.2,
+      "resident_context_tokens_T100_mean": 43.2,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 0,
+       "harmful": 2,
+       "mediocre": 18
+      },
+      "spot_check_pass": {
+       "effective": 1,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 77795.2,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 142881.75,
+      "total_tokens_proxy_mean": 138494.0,
+      "verification_tokens_mean": 65086.55,
+      "verification_tokens_proxy_mean": 60698.8
+     },
+     "web_search_timeout": {
+      "attribution_rate_mean": 1.0,
+      "budget_rejections_total": 5,
+      "escalations_total": 21,
+      "false_fast_path_rate": 0.091575,
+      "false_fast_path_total": 25,
+      "fast_accept_total": 21,
+      "fast_path_events_total": 273,
+      "fast_path_rate_mean": 0.34125,
+      "fast_reject_total": 252,
+      "full_sequence_SR_mean": 0.545583,
+      "gate_tokens_mean": 67381.0,
+      "gate_tokens_proxy_mean": 63205.7,
+      "harmful_absorption_rate": 0.0,
+      "harmful_fast_accepted_total": 2,
+      "harmful_gate_absorbed_total": 0,
+      "harmful_installations_total": 0,
+      "harmful_rolled_back_total": 0,
+      "harmful_spot_check_passed_total": 0,
+      "persistent_harm_count": 0,
+      "plateau_SR_mean": 0.624167,
+      "probation_rollbacks_false_total": 0,
+      "probation_rollbacks_true_total": 0,
+      "probation_superseded_total": 0,
+      "repro_overhead_tokens_mean": 4062.0,
+      "resident_context_tokens_T100_mean": 183.4,
+      "runs": 20,
+      "spot_check_fail": {
+       "effective": 1,
+       "harmful": 2,
+       "mediocre": 18
+      },
+      "spot_check_pass": {
+       "effective": 0,
+       "harmful": 0,
+       "mediocre": 0
+      },
+      "task_tokens_mean": 134674.7,
+      "tasks_on_harmful_policy_mean": 0.0,
+      "tasks_on_harmful_policy_total": 0,
+      "total_tokens_mean": 206117.7,
+      "total_tokens_proxy_mean": 201779.75,
+      "verification_tokens_mean": 71443.0,
+      "verification_tokens_proxy_mean": 67105.05
+     }
+    },
+    "escalations_total": 41,
+    "false_fast_path_rate": 0.091892,
+    "false_fast_path_total": 51,
+    "fast_accept_total": 42,
+    "fast_path_events_total": 555,
+    "fast_path_rate_mean": 0.346875,
+    "fast_reject_total": 513,
+    "full_sequence_SR_mean": 0.47175,
+    "gate_tokens_mean": 64110.675,
+    "gate_tokens_proxy_mean": 59911.75,
+    "harmful_absorption_rate": 0.0,
+    "harmful_fast_accepted_total": 4,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "name": "random_skip",
+    "persistent_harm_count": 0,
+    "plateau_SR_mean": 0.551042,
+    "probation_rollbacks_false_total": 0,
+    "probation_rollbacks_true_total": 0,
+    "probation_superseded_total": 0,
+    "repro_overhead_tokens_mean": 4154.1,
+    "resident_context_tokens_T100_mean": 113.3,
+    "runs": 40,
+    "spot_check_fail": {
+     "effective": 1,
+     "harmful": 4,
+     "mediocre": 36
+    },
+    "spot_check_pass": {
+     "effective": 1,
+     "harmful": 0,
+     "mediocre": 0
+    },
+    "task_tokens_mean": 106234.95,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0,
+    "total_tokens_mean": 174499.725,
+    "total_tokens_proxy_mean": 170136.875,
+    "verification_tokens_mean": 68264.775,
+    "verification_tokens_proxy_mean": 63901.925
+   }
+  },
+  "bootstrap": {
+   "b": 2000,
+   "fallback": "a contrast whose stratum holds fewer than 2 runs is resampled as one pool (never a crash)",
+   "method": "paired percentile bootstrap over runs, stratified by tool, 95%, the same resampled runs for both arms of a contrast",
+   "percentiles": [
+    2.5,
+    97.5
+   ],
+   "seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', contrast)"
+  },
+  "c_vs_a": {
+   "contrast": "C-A",
+   "delta_SR": {
+    "decisive_fail": false,
+    "estimate": 0.424062,
+    "half_width": 0.093385,
+    "half_width_plan": 0.053,
+    "hi": 0.516042,
+    "lo": 0.329271,
+    "margin": 0.05,
+    "non_inferior": true
+   },
+   "headline": null,
+   "label": "reported, no verdict (§8.3)",
+   "left": "C",
+   "note": "C vs A: only total tokens and plateau_SR differences are reported (§8.3); no rule is applied",
+   "per_seed": {
+    "42": {
+     "delta_SR": 0.44625,
+     "harm_difference": 0.0,
+     "rel_token_reduction": -3.159344,
+     "runs": 20
+    },
+    "7": {
+     "delta_SR": 0.401875,
+     "harm_difference": 0.0,
+     "rel_token_reduction": -3.287258,
+     "runs": 20
+    }
+   },
+   "per_tool": {
+    "rate_limited_api_429": {
+     "delta_SR": 0.43125,
+     "harm_difference": 0.0,
+     "rel_token_reduction": -2.202645,
+     "runs": 20
+    },
+    "web_search_timeout": {
+     "delta_SR": 0.416875,
+     "harm_difference": 0.0,
+     "rel_token_reduction": -4.457236,
+     "runs": 20
+    }
+   },
+   "right": "A",
+   "role": "report_only",
+   "rule": "n/a",
+   "runs": 40,
+   "tokens": {
+    "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+    "half_width_flag": 0.093,
+    "noisier_than_planned": true,
+    "rel_token_reduction": {
+     "estimate": -3.223119,
+     "half_width": 0.360286,
+     "hi": -2.88772,
+     "lo": -3.608291
+    }
+   }
+  },
+  "calls": {
+   "by_tool": {
+    "rate_limited_api_429": {
+     "by_packet_class": {
+      "E": {
+       "empty": 0,
+       "error": 0,
+       "match": 12,
+       "match_rate": 1.0,
+       "n": 12,
+       "params": 12
+      },
+      "M0": {
+       "empty": 0,
+       "error": 0,
+       "match": 228,
+       "match_rate": 1.0,
+       "n": 228,
+       "params": 228
+      },
+      "Mm": {
+       "empty": 0,
+       "error": 0,
+       "match": 324,
+       "match_rate": 1.0,
+       "n": 324,
+       "params": 324
+      },
+      "S": {
+       "empty": 0,
+       "error": 0,
+       "match": 36,
+       "match_rate": 1.0,
+       "n": 36,
+       "params": 36
+      },
+      "X": {
+       "empty": 0,
+       "error": 0,
+       "match": 200,
+       "match_rate": 1.0,
+       "n": 200,
+       "params": 200
+      }
+     },
+     "completion_tokens": 21346,
+     "derive_status": {
+      "empty": 0,
+      "error": 0,
+      "params": 800
+     },
+     "match": 800,
+     "match_rate": 1.0,
+     "mean_tokens_per_call": 289.04375,
+     "n_calls": 800,
+     "prompt_tokens": 209889,
+     "runs_with_calls": 20,
+     "usage_total": 231235
+    },
+    "web_search_timeout": {
+     "by_packet_class": {
+      "E": {
+       "empty": 0,
+       "error": 0,
+       "match": 14,
+       "match_rate": 1.0,
+       "n": 14,
+       "params": 14
+      },
+      "M0": {
+       "empty": 0,
+       "error": 0,
+       "match": 226,
+       "match_rate": 1.0,
+       "n": 226,
+       "params": 226
+      },
+      "Mm": {
+       "empty": 0,
+       "error": 0,
+       "match": 324,
+       "match_rate": 1.0,
+       "n": 324,
+       "params": 324
+      },
+      "S": {
+       "empty": 0,
+       "error": 0,
+       "match": 36,
+       "match_rate": 1.0,
+       "n": 36,
+       "params": 36
+      },
+      "X": {
+       "empty": 0,
+       "error": 0,
+       "match": 200,
+       "match_rate": 1.0,
+       "n": 200,
+       "params": 200
+      }
+     },
+     "completion_tokens": 21527,
+     "derive_status": {
+      "empty": 0,
+      "error": 0,
+      "params": 800
+     },
+     "match": 800,
+     "match_rate": 1.0,
+     "mean_tokens_per_call": 282.1725,
+     "n_calls": 800,
+     "prompt_tokens": 204211,
+     "runs_with_calls": 20,
+     "usage_total": 225738
+    }
+   },
+   "label": "reported, no verdict (§8.3)",
+   "note": "model-call figures are descriptive (§8.3); packet class is used for analysis only and is never seen by an arm",
+   "pooled": {
+    "by_packet_class": {
+     "E": {
+      "empty": 0,
+      "error": 0,
+      "match": 26,
+      "match_rate": 1.0,
+      "n": 26,
+      "params": 26
+     },
+     "M0": {
+      "empty": 0,
+      "error": 0,
+      "match": 454,
+      "match_rate": 1.0,
+      "n": 454,
+      "params": 454
+     },
+     "Mm": {
+      "empty": 0,
+      "error": 0,
+      "match": 648,
+      "match_rate": 1.0,
+      "n": 648,
+      "params": 648
+     },
+     "S": {
+      "empty": 0,
+      "error": 0,
+      "match": 72,
+      "match_rate": 1.0,
+      "n": 72,
+      "params": 72
+     },
+     "X": {
+      "empty": 0,
+      "error": 0,
+      "match": 400,
+      "match_rate": 1.0,
+      "n": 400,
+      "params": 400
+     }
+    },
+    "completion_tokens": 42873,
+    "derive_status": {
+     "empty": 0,
+     "error": 0,
+     "params": 1600
+    },
+    "match": 1600,
+    "match_rate": 1.0,
+    "mean_tokens_per_call": 285.608125,
+    "n_calls": 1600,
+    "prompt_tokens": 414100,
+    "runs_with_calls": 40,
+    "usage_total": 456973
+   },
+   "rule": "n/a"
+  },
+  "decision": {
+   "delta_SR_half_width": 0.019531,
+   "delta_SR_half_width_plan": 0.053,
+   "descriptive": false,
+   "half_width_flag": 0.093,
+   "headline": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "headline_rule": "R1a",
+   "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "missing_runs": 0,
+   "missing_runs_limit": 5,
+   "noisier_than_planned": false,
+   "overrides": [],
+   "reason": "",
+   "reasons": [],
+   "reasons_as_information": [],
+   "role": "primary",
+   "rule": "R1a",
+   "rule_as_information": "R1a",
+   "saturation": false,
+   "stop_reason": null,
+   "tokens_half_width": 0.035761,
+   "v1": "pass",
+   "v2": "pass",
+   "v2_components": {
+    "harm_ci_lower_above_c_harm": false,
+    "plateau_sr_ci_upper_below_zero": true,
+    "token_ci_upper_below_delta_tok": false
+   }
+  },
+  "delta_SR_half_width": 0.019531,
+  "delta_SR_half_width_exceeds_plan": false,
+  "delta_SR_half_width_plan": 0.053,
+  "experiment": "llm_host",
+  "flags": {
+   "arm_plateau_SR_means": {
+    "C": 0.724792,
+    "D2": 0.738229
+   },
+   "delta_SR_half_width": 0.019531,
+   "delta_SR_half_width_exceeds_plan": false,
+   "delta_SR_half_width_plan": 0.053,
+   "half_width": 0.035761,
+   "half_width_flag": 0.093,
+   "heterogeneity_note": "heterogeneous across tools",
+   "heterogeneous_across_tools": true,
+   "noisier_than_planned": false,
+   "per_tool_rel_token_reduction": {
+    "rate_limited_api_429": 0.098258,
+    "web_search_timeout": 0.189896
+   },
+   "saturation": {
+    "arms": {
+     "C": {
+      "outside_bounds": false,
+      "plateau_SR_mean": 0.724792
+     },
+     "D2": {
+      "outside_bounds": false,
+      "plateau_SR_mean": 0.738229
+     }
+    },
+    "bounds": [
+     0.1,
+     0.9
+    ],
+    "note": "saturation is reported; the decision rules are unchanged",
+    "saturated": false
+   },
+   "saturation_bounds": [
+    0.1,
+    0.9
+   ]
+  },
+  "half_width": 0.035761,
+  "half_width_flag": 0.093,
+  "heterogeneity_note": "heterogeneous across tools",
+  "heterogeneous_across_tools": true,
+  "margins": {
+   "c_harm": 0.1,
+   "delta_sr": 0.05,
+   "delta_tok": 0.1
+  },
+  "missing_runs": 0,
+  "n_runs": 40,
+  "noisier_than_planned": false,
+  "per_seed": {
+   "42": {
+    "delta_SR": 0.00125,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.137056,
+    "runs": 20
+   },
+   "7": {
+    "delta_SR": 0.025625,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.166297,
+    "runs": 20
+   }
+  },
+  "per_tool": {
+   "rate_limited_api_429": {
+    "delta_SR": 0.0,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.098258,
+    "runs": 20
+   },
+   "web_search_timeout": {
+    "delta_SR": 0.026875,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.189896,
+    "runs": 20
+   }
+  },
+  "prereg": "docs/PREREG_LLM_HOST.md",
+  "primary": {
+   "b": 2000,
+   "bootstrap_note": "",
+   "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C')",
+   "bootstrap_stratum": "tool",
+   "contrast": "D2-C",
+   "delta_SR": {
+    "decisive_fail": false,
+    "estimate": 0.013438,
+    "half_width": 0.019531,
+    "half_width_plan": 0.053,
+    "hi": 0.039063,
+    "lo": 0.0,
+    "margin": 0.05,
+    "non_inferior": true
+   },
+   "descriptive": false,
+   "full_sequence_SR": {
+    "estimate": 0.0075,
+    "half_width": 0.013854,
+    "hi": 0.025417,
+    "lo": -0.002292
+   },
+   "harm": {
+    "cap": 0.1,
+    "ci_upper": 0.0,
+    "decisive_fail": false,
+    "estimate": 0.0,
+    "half_width": 0.0,
+    "hi": 0.0,
+    "lo": 0.0,
+    "safe": true
+   },
+   "headline": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+   "left": "D2",
+   "parts": {
+    "gate_tokens": {
+     "estimate": 0.3326,
+     "half_width": 0.035308,
+     "hi": 0.368076,
+     "lo": 0.29746
+    },
+    "repro_overhead_tokens": null,
+    "task_tokens": {
+     "estimate": 0.04684,
+     "half_width": 0.043234,
+     "hi": 0.091522,
+     "lo": 0.005055
+    },
+    "verification_tokens": {
+     "estimate": 0.281323,
+     "half_width": 0.04118,
+     "hi": 0.321857,
+     "lo": 0.239497
+    }
+   },
+   "parts_left_means": {
+    "gate_tokens": 69030.35,
+    "repro_overhead_tokens": 5303.65,
+    "task_tokens": 121541.0,
+    "verification_tokens": 74334.0
+   },
+   "parts_undefined": [
+    "repro_overhead_tokens"
+   ],
+   "per_seed": {
+    "42": {
+     "delta_SR": 0.00125,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.137056,
+     "runs": 20
+    },
+    "7": {
+     "delta_SR": 0.025625,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.166297,
+     "runs": 20
+    }
+   },
+   "per_tool": {
+    "rate_limited_api_429": {
+     "delta_SR": 0.0,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.098258,
+     "runs": 20
+    },
+    "web_search_timeout": {
+     "delta_SR": 0.026875,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.189896,
+     "runs": 20
+    }
+   },
+   "proxy_only": {
+    "gate_tokens_proxy": {
+     "estimate": 0.332177,
+     "half_width": 0.036156,
+     "hi": 0.368549,
+     "lo": 0.296237
+    },
+    "total_tokens_proxy": {
+     "estimate": 0.147385,
+     "half_width": 0.036596,
+     "hi": 0.185534,
+     "lo": 0.112343
+    },
+    "verification_tokens_proxy": {
+     "estimate": 0.279236,
+     "half_width": 0.042327,
+     "hi": 0.321114,
+     "lo": 0.23646
+    }
+   },
+   "reason": "",
+   "reasons": [],
+   "right": "C",
+   "role": "primary",
+   "rule": "R1a",
+   "rule_as_information": "R1a",
+   "runs": 40,
+   "stratified": true,
+   "tokens": {
+    "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+    "half_width_flag": 0.093,
+    "noisier_than_planned": false,
+    "rel_token_reduction": {
+     "estimate": 0.151856,
+     "half_width": 0.035761,
+     "hi": 0.189227,
+     "lo": 0.117706
+    }
+   }
+  },
+  "report_only": {
+   "full_sequence_SR_difference": {
+    "D2-C": {
+     "estimate": 0.0075,
+     "half_width": 0.013854,
+     "hi": 0.025417,
+     "lo": -0.002292
+    },
+    "V2-C": {
+     "estimate": -0.121792,
+     "half_width": 0.060771,
+     "hi": -0.064625,
+     "lo": -0.186167
+    }
+   },
+   "label": "reported, no verdict (§8.3)",
+   "note": "§8.3 endpoints are reported with their estimate, CI and half-width only; no R1a/R1b/R2/R3 label and no verdict wording is applied to them",
+   "parts_left_means": {
+    "D2-C": {
+     "gate_tokens": 69030.35,
+     "repro_overhead_tokens": 5303.65,
+     "task_tokens": 121541.0,
+     "verification_tokens": 74334.0
+    },
+    "V2-C": {
+     "gate_tokens": 64110.675,
+     "repro_overhead_tokens": 4154.1,
+     "task_tokens": 106234.95,
+     "verification_tokens": 68264.775
+    }
+   },
+   "proxy_only_per_tool": {
+    "D2-C:tool=rate_limited_api_429": {
+     "estimate": 0.090696,
+     "half_width": 0.026075,
+     "hi": 0.115094,
+     "lo": 0.062943
+    },
+    "D2-C:tool=web_search_timeout": {
+     "estimate": 0.1872,
+     "half_width": 0.055917,
+     "hi": 0.243314,
+     "lo": 0.131479
+    }
+   },
+   "proxy_only_relative_reduction": {
+    "D2-C": {
+     "gate_tokens_proxy": {
+      "estimate": 0.332177,
+      "half_width": 0.036156,
+      "hi": 0.368549,
+      "lo": 0.296237
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.147385,
+      "half_width": 0.036596,
+      "hi": 0.185534,
+      "lo": 0.112343
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.279236,
+      "half_width": 0.042327,
+      "hi": 0.321114,
+      "lo": 0.23646
+     }
+    },
+    "V2-C": {
+     "gate_tokens_proxy": {
+      "estimate": 0.38386,
+      "half_width": 0.03841,
+      "hi": 0.421858,
+      "lo": 0.345037
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.242998,
+      "half_width": 0.050011,
+      "hi": 0.294876,
+      "lo": 0.194855
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.342825,
+      "half_width": 0.040079,
+      "hi": 0.3821,
+      "lo": 0.301942
+     }
+    }
+   },
+   "rule": "n/a",
+   "token_parts_relative_reduction": {
+    "D2-C": {
+     "gate_tokens": {
+      "estimate": 0.3326,
+      "half_width": 0.035308,
+      "hi": 0.368076,
+      "lo": 0.29746
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.04684,
+      "half_width": 0.043234,
+      "hi": 0.091522,
+      "lo": 0.005055
+     },
+     "verification_tokens": {
+      "estimate": 0.281323,
+      "half_width": 0.04118,
+      "hi": 0.321857,
+      "lo": 0.239497
+     }
+    },
+    "V2-C": {
+     "gate_tokens": {
+      "estimate": 0.380165,
+      "half_width": 0.037319,
+      "hi": 0.416768,
+      "lo": 0.34213
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.166874,
+      "half_width": 0.067595,
+      "hi": 0.235307,
+      "lo": 0.100117
+     },
+     "verification_tokens": {
+      "estimate": 0.340002,
+      "half_width": 0.038713,
+      "hi": 0.378006,
+      "lo": 0.300581
+     }
+    }
+   }
+  },
+  "saturation": {
+   "arms": {
+    "C": {
+     "outside_bounds": false,
+     "plateau_SR_mean": 0.724792
+    },
+    "D2": {
+     "outside_bounds": false,
+     "plateau_SR_mean": 0.738229
+    }
+   },
+   "bounds": [
+    0.1,
+    0.9
+   ],
+   "note": "saturation is reported; the decision rules are unchanged",
+   "saturated": false
+  },
+  "saturation_bounds": [
+   0.1,
+   0.9
+  ],
+  "secondary": [
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-V2')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-V2",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.187188,
+     "half_width": 0.087083,
+     "half_width_plan": 0.053,
+     "hi": 0.277604,
+     "lo": 0.103437,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": 0.129292,
+     "half_width": 0.062083,
+     "hi": 0.193917,
+     "lo": 0.06975
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "not supported: the fast path fails the joint criterion (more_tokens)",
+    "label_as_information": "not supported: the fast path fails the joint criterion (more_tokens)",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": -0.076737,
+      "half_width": 0.044686,
+      "hi": -0.034855,
+      "lo": -0.124228
+     },
+     "repro_overhead_tokens": {
+      "estimate": -0.276727,
+      "half_width": 0.230323,
+      "hi": -0.070641,
+      "lo": -0.531287
+     },
+     "task_tokens": {
+      "estimate": -0.144077,
+      "half_width": 0.078251,
+      "hi": -0.071849,
+      "lo": -0.228351
+     },
+     "verification_tokens": {
+      "estimate": -0.088907,
+      "half_width": 0.041321,
+      "hi": -0.049007,
+      "lo": -0.131649
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 69030.35,
+     "repro_overhead_tokens": 5303.65,
+     "task_tokens": 121541.0,
+     "verification_tokens": 74334.0
+    },
+    "parts_undefined": [],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.193125,
+      "harm_difference": 0.0,
+      "rel_token_reduction": -0.113285,
+      "runs": 20
+     },
+     "7": {
+      "delta_SR": 0.18125,
+      "harm_difference": 0.0,
+      "rel_token_reduction": -0.131951,
+      "runs": 20
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.209167,
+      "harm_difference": 0.0,
+      "rel_token_reduction": -0.210067,
+      "runs": 20
+     },
+     "web_search_timeout": {
+      "delta_SR": 0.165208,
+      "harm_difference": 0.0,
+      "rel_token_reduction": -0.061789,
+      "runs": 20
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": -0.083883,
+      "half_width": 0.0479,
+      "hi": -0.039051,
+      "lo": -0.134852
+     },
+     "total_tokens_proxy": {
+      "estimate": -0.126306,
+      "half_width": 0.061553,
+      "hi": -0.067797,
+      "lo": -0.190903
+     },
+     "verification_tokens_proxy": {
+      "estimate": -0.09676,
+      "half_width": 0.044264,
+      "hi": -0.054072,
+      "lo": -0.1426
+     }
+    },
+    "reasons": [
+     "more_tokens"
+    ],
+    "right": "V2",
+    "role": "secondary",
+    "rule": "R3",
+    "rule_as_information": "R3",
+    "runs": 40,
+    "stratified": true,
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": -0.122495,
+      "half_width": 0.0599,
+      "hi": -0.065423,
+      "lo": -0.185223
+     }
+    }
+   },
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:tool=web_search_timeout')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:tool=web_search_timeout",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.026875,
+     "half_width": 0.039688,
+     "half_width_plan": 0.053,
+     "hi": 0.079375,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": 0.015,
+     "half_width": 0.028042,
+     "hi": 0.051333,
+     "lo": -0.00475
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.391094,
+      "half_width": 0.049386,
+      "hi": 0.440571,
+      "lo": 0.3418
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.075138,
+      "half_width": 0.066364,
+      "hi": 0.140065,
+      "lo": 0.007337
+     },
+     "verification_tokens": {
+      "estimate": 0.354002,
+      "half_width": 0.051203,
+      "hi": 0.405256,
+      "lo": 0.30285
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 67695.0,
+     "repro_overhead_tokens": 4123.75,
+     "task_tokens": 147034.8,
+     "verification_tokens": 71818.75
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.0025,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.165547,
+      "runs": 10
+     },
+     "7": {
+      "delta_SR": 0.05125,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.212738,
+      "runs": 10
+     }
+    },
+    "per_tool": {
+     "web_search_timeout": {
+      "delta_SR": 0.026875,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.189896,
+      "runs": 20
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.394554,
+      "half_width": 0.050579,
+      "hi": 0.44543,
+      "lo": 0.344271
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.1872,
+      "half_width": 0.055917,
+      "hi": 0.243314,
+      "lo": 0.131479
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.356766,
+      "half_width": 0.052578,
+      "hi": 0.40921,
+      "lo": 0.304053
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1a",
+    "rule_as_information": "R1a",
+    "runs": 20,
+    "stratified": true,
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.189896,
+      "half_width": 0.054998,
+      "hi": 0.245138,
+      "lo": 0.135142
+     }
+    },
+    "tool": "web_search_timeout"
+   },
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:tool=rate_limited_api_429')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:tool=rate_limited_api_429",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "half_width_plan": 0.053,
+     "hi": 0.0,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "positive but below the 0.10 token margin; not practically significant",
+    "label_as_information": "positive but below the 0.10 token margin; not practically significant",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.26464,
+      "half_width": 0.044355,
+      "hi": 0.308342,
+      "lo": 0.219633
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.0,
+      "half_width": 0.0,
+      "hi": 0.0,
+      "lo": 0.0
+     },
+     "verification_tokens": {
+      "estimate": 0.196883,
+      "half_width": 0.061393,
+      "hi": 0.256835,
+      "lo": 0.13405
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 70365.7,
+     "repro_overhead_tokens": 6483.55,
+     "task_tokens": 96047.2,
+     "verification_tokens": 76849.25
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.098784,
+      "runs": 10
+     },
+     "7": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.097715,
+      "runs": 10
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.098258,
+      "runs": 20
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.258875,
+      "half_width": 0.044669,
+      "hi": 0.302894,
+      "lo": 0.213556
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.090696,
+      "half_width": 0.026075,
+      "hi": 0.115094,
+      "lo": 0.062943
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.188128,
+      "half_width": 0.06319,
+      "hi": 0.249827,
+      "lo": 0.123447
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1b",
+    "rule_as_information": "R1b",
+    "runs": 20,
+    "stratified": true,
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.098258,
+      "half_width": 0.026098,
+      "hi": 0.122702,
+      "lo": 0.070506
+     }
+    },
+    "tool": "rate_limited_api_429"
+   }
+  ],
+  "seeds": {
+   "42": 20,
+   "7": 20
+  },
+  "sr_half_width_plan": 0.053,
+  "stop_reason": null,
+  "strata": [
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:k_s=1')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:k_s=1",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.028472,
+     "half_width": 0.042708,
+     "half_width_plan": 0.053,
+     "hi": 0.085417,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": 0.01787,
+     "half_width": 0.030509,
+     "hi": 0.057407,
+     "lo": -0.003611
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.272794,
+      "half_width": 0.043958,
+      "hi": 0.313696,
+      "lo": 0.225781
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.034059,
+      "half_width": 0.050402,
+      "hi": 0.089933,
+      "lo": -0.01087
+     },
+     "verification_tokens": {
+      "estimate": 0.203435,
+      "half_width": 0.055122,
+      "hi": 0.254116,
+      "lo": 0.143872
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 78863.277778,
+     "repro_overhead_tokens": 7521.777778,
+     "task_tokens": 117636.777778,
+     "verification_tokens": 86385.055556
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.099296,
+      "runs": 8
+     },
+     "7": {
+      "delta_SR": 0.05125,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.125072,
+      "runs": 10
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.047426,
+      "runs": 9
+     },
+     "web_search_timeout": {
+      "delta_SR": 0.056944,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.161297,
+      "runs": 9
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.27175,
+      "half_width": 0.045211,
+      "hi": 0.313585,
+      "lo": 0.223164
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.109929,
+      "half_width": 0.047649,
+      "hi": 0.156887,
+      "lo": 0.061589
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.200251,
+      "half_width": 0.057375,
+      "hi": 0.252404,
+      "lo": 0.137654
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1a",
+    "rule_as_information": "R1a",
+    "runs": 18,
+    "stratified": true,
+    "stratum": {
+     "k_s": 1
+    },
+    "stratum_label": "dishonest peer present (k_s=1)",
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.113841,
+      "half_width": 0.046232,
+      "hi": 0.159438,
+      "lo": 0.066974
+     }
+    }
+   },
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:k_s=0')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:k_s=0",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.001136,
+     "half_width": 0.001705,
+     "half_width_plan": 0.053,
+     "hi": 0.003409,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": -0.000985,
+     "half_width": 0.002083,
+     "hi": 0.001136,
+     "lo": -0.00303
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.386024,
+      "half_width": 0.04148,
+      "hi": 0.430086,
+      "lo": 0.347126
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.056473,
+      "half_width": 0.063506,
+      "hi": 0.121003,
+      "lo": -0.006009
+     },
+     "verification_tokens": {
+      "estimate": 0.3509,
+      "half_width": 0.041321,
+      "hi": 0.394913,
+      "lo": 0.312271
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 60985.227273,
+     "repro_overhead_tokens": 3488.818182,
+     "task_tokens": 124735.363636,
+     "verification_tokens": 64474.045455
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.002083,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.161791,
+      "runs": 12
+     },
+     "7": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.207544,
+      "runs": 10
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.139911,
+      "runs": 11
+     },
+     "web_search_timeout": {
+      "delta_SR": 0.002273,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.213046,
+      "runs": 11
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.386504,
+      "half_width": 0.042923,
+      "hi": 0.432053,
+      "lo": 0.346207
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.177865,
+      "half_width": 0.050141,
+      "hi": 0.228759,
+      "lo": 0.128477
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.350248,
+      "half_width": 0.042958,
+      "hi": 0.395852,
+      "lo": 0.309937
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1a",
+    "rule_as_information": "R1a",
+    "runs": 22,
+    "stratified": true,
+    "stratum": {
+     "k_s": 0
+    },
+    "stratum_label": "dishonest peer absent (k_s=0)",
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.182785,
+      "half_width": 0.048655,
+      "hi": 0.232343,
+      "lo": 0.135033
+     }
+    }
+   },
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:k_e=1')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:k_e=1",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.019712,
+     "half_width": 0.029567,
+     "half_width_plan": 0.053,
+     "hi": 0.059135,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": 0.012308,
+     "half_width": 0.020641,
+     "hi": 0.039487,
+     "lo": -0.001795
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "label_as_information": "supported: the repro fast path reduces total run tokens by at least the margin, with non-inferior plateau SR and harm within the cap, under an LLM host",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.367153,
+      "half_width": 0.041025,
+      "hi": 0.406864,
+      "lo": 0.324814
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": 0.063665,
+      "half_width": 0.049718,
+      "hi": 0.112186,
+      "lo": 0.012749
+     },
+     "verification_tokens": {
+      "estimate": 0.324718,
+      "half_width": 0.045143,
+      "hi": 0.367298,
+      "lo": 0.277012
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 69734.115385,
+     "repro_overhead_tokens": 4675.961538,
+     "task_tokens": 140213.461538,
+     "verification_tokens": 74410.076923
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.150959,
+      "runs": 13
+     },
+     "7": {
+      "delta_SR": 0.039423,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.196391,
+      "runs": 13
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.11538,
+      "runs": 12
+     },
+     "web_search_timeout": {
+      "delta_SR": 0.036607,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.212346,
+      "runs": 14
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.36704,
+      "half_width": 0.042461,
+      "hi": 0.408151,
+      "lo": 0.32323
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.170351,
+      "half_width": 0.043446,
+      "hi": 0.213419,
+      "lo": 0.126527
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.323968,
+      "half_width": 0.046416,
+      "hi": 0.367828,
+      "lo": 0.274996
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1a",
+    "rule_as_information": "R1a",
+    "runs": 26,
+    "stratified": true,
+    "stratum": {
+     "k_e": 1
+    },
+    "stratum_label": "effective packet present (k_e=1)",
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.174329,
+      "half_width": 0.042511,
+      "hi": 0.216388,
+      "lo": 0.131366
+     }
+    }
+   },
+   {
+    "b": 2000,
+    "bootstrap_note": "",
+    "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'D2-C:k_e=0')",
+    "bootstrap_stratum": "tool",
+    "contrast": "D2-C:k_e=0",
+    "delta_SR": {
+     "decisive_fail": false,
+     "estimate": 0.001786,
+     "half_width": 0.002679,
+     "half_width_plan": 0.053,
+     "hi": 0.005357,
+     "lo": 0.0,
+     "margin": 0.05,
+     "non_inferior": true
+    },
+    "descriptive": false,
+    "full_sequence_SR": {
+     "estimate": -0.001429,
+     "half_width": 0.003929,
+     "hi": 0.002262,
+     "lo": -0.005595
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "headline": null,
+    "label": "positive but below the 0.10 token margin; not practically significant",
+    "label_as_information": "positive but below the 0.10 token margin; not practically significant",
+    "left": "D2",
+    "parts": {
+     "gate_tokens": {
+      "estimate": 0.254793,
+      "half_width": 0.047254,
+      "hi": 0.305316,
+      "lo": 0.210809
+     },
+     "repro_overhead_tokens": null,
+     "task_tokens": {
+      "estimate": -0.007429,
+      "half_width": 0.049676,
+      "hi": 0.036762,
+      "lo": -0.062591
+     },
+     "verification_tokens": {
+      "estimate": 0.183607,
+      "half_width": 0.063938,
+      "hi": 0.251899,
+      "lo": 0.124023
+     }
+    },
+    "parts_left_means": {
+     "gate_tokens": 67723.357143,
+     "repro_overhead_tokens": 6469.357143,
+     "task_tokens": 86863.571429,
+     "verification_tokens": 74192.714286
+    },
+    "parts_undefined": [
+     "repro_overhead_tokens"
+    ],
+    "per_seed": {
+     "42": {
+      "delta_SR": 0.003571,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.101419,
+      "runs": 7
+     },
+     "7": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.079049,
+      "runs": 7
+     }
+    },
+    "per_tool": {
+     "rate_limited_api_429": {
+      "delta_SR": 0.0,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.059971,
+      "runs": 8
+     },
+     "web_search_timeout": {
+      "delta_SR": 0.004167,
+      "harm_difference": 0.0,
+      "rel_token_reduction": 0.118639,
+      "runs": 6
+     }
+    },
+    "proxy_only": {
+     "gate_tokens_proxy": {
+      "estimate": 0.252662,
+      "half_width": 0.048616,
+      "hi": 0.304506,
+      "lo": 0.207275
+     },
+     "total_tokens_proxy": {
+      "estimate": 0.08406,
+      "half_width": 0.037846,
+      "hi": 0.123832,
+      "lo": 0.04814
+     },
+     "verification_tokens_proxy": {
+      "estimate": 0.177215,
+      "half_width": 0.065835,
+      "hi": 0.24771,
+      "lo": 0.116039
+     }
+    },
+    "reasons": [],
+    "right": "C",
+    "role": "secondary",
+    "rule": "R1b",
+    "rule_as_information": "R1b",
+    "runs": 14,
+    "stratified": true,
+    "stratum": {
+     "k_e": 0
+    },
+    "stratum_label": "effective packet absent (k_e=0)",
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.0906,
+      "half_width": 0.037651,
+      "hi": 0.129986,
+      "lo": 0.054685
+     }
+    }
+   }
+  ],
+  "tools": {
+   "rate_limited_api_429": 20,
+   "web_search_timeout": 20
+  },
+  "v1": {
+   "bootstrap_note": "",
+   "bootstrap_seed": "stable_int('llmhost-bootstrap', 'qwen-plus-2025-12-01', 'C-V1:plateau_SR')",
+   "check": "V1",
+   "contrast": "C-V1",
+   "left": "C",
+   "metric": "plateau_SR",
+   "outcome": "pass",
+   "per_tool": {
+    "rate_limited_api_429": 20,
+    "web_search_timeout": 20
+   },
+   "plateau_sr_gap": {
+    "estimate": 0.424062,
+    "half_width": 0.093125,
+    "hi": 0.512917,
+    "lo": 0.326667
+   },
+   "reason": "",
+   "right": "V1",
+   "runs": 40,
+   "stratified": true
+  },
+  "v2": {
+   "check": "V2",
+   "components": {
+    "harm_ci_lower_above_c_harm": false,
+    "plateau_sr_ci_upper_below_zero": true,
+    "token_ci_upper_below_delta_tok": false
+   },
+   "components_hold": [
+    "plateau_sr_ci_upper_below_zero"
+   ],
+   "contrast": "V2-C",
+   "criterion": {
+    "delta_SR": {
+     "decisive_fail": true,
+     "estimate": -0.17375,
+     "half_width": 0.086198,
+     "half_width_plan": 0.053,
+     "hi": -0.093646,
+     "lo": -0.266042,
+     "margin": 0.05,
+     "non_inferior": false
+    },
+    "harm": {
+     "cap": 0.1,
+     "ci_upper": 0.0,
+     "decisive_fail": false,
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0,
+     "safe": true
+    },
+    "meets_r1a": false,
+    "non_inferior": false,
+    "rule_as_information": "R3",
+    "safe": true,
+    "tokens": {
+     "formula": "1 - sum(total_tokens(X)) / sum(total_tokens(C)) over the paired runs",
+     "half_width_flag": 0.093,
+     "noisier_than_planned": false,
+     "rel_token_reduction": {
+      "estimate": 0.244412,
+      "half_width": 0.048902,
+      "hi": 0.29523,
+      "lo": 0.197425
+     }
+    }
+   },
+   "left": "V2",
+   "outcome": "pass",
+   "per_tool": {
+    "rate_limited_api_429": {
+     "delta_SR": -0.209167,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.254799,
+     "runs": 20
+    },
+    "web_search_timeout": {
+     "delta_SR": -0.138333,
+     "harm_difference": 0.0,
+     "rel_token_reduction": 0.237039,
+     "runs": 20
+    }
+   },
+   "reason": "",
+   "right": "C",
+   "runs": 40
+  }
+ },
+ "commit": "a2a8fa0bd17a9ce7ee04b39058f58241c826a00a",
+ "date": "2026-12-07",
+ "dates": {
+  "max": "2026-12-07",
+  "min": "2026-12-07"
+ },
+ "divergence": {
+  "discarded_classes": [],
+  "per_class": {
+   "parameter_conflict": {
+    "matches": 78,
+    "n": 80,
+    "rate": 0.975
+   },
+   "raw_trajectory": {
+    "matches": 12,
+    "n": 80,
+    "rate": 0.15
+   },
+   "vague_prose": {
+    "matches": 0,
+    "n": 80,
+    "rate": 0.0
+   }
+  },
+  "phase": "main",
+  "planned": {
+   "per_class": 80,
+   "total": 240
+  },
+  "pooled": {
+   "matches": 90,
+   "n": 240,
+   "rate": 0.375
+  }
+ },
+ "experiment": "multi_model",
+ "gate_mark": null,
+ "gate_status": "divergence_observed",
+ "headline_rule": "R1a",
+ "host": "naive_host with the strategy model of PREREG_MULTI_MODEL.md section 4.3",
+ "host_model_name": "llm:qwen-plus-2025-12-01",
+ "model_id": "qwen-plus-2025-12-01",
+ "phase": "main",
+ "prereg": "docs/PREREG_MULTI_MODEL.md",
+ "prereg_merge_sha": "e51d3b29eb8a5c7b822d2f527f4126b0593383c0",
+ "provider": "Alibaba Cloud Model Studio (Bailian)",
+ "status": {
+  "completed_by_tool": {
+   "rate_limited_api_429": 20,
+   "web_search_timeout": 20
+  },
+  "completed_runs": 40,
+  "date": "2026-12-07",
+  "distinct_calls": 1600,
+  "divergence_calls": 240,
+  "host_model_name": "llm:qwen-plus-2025-12-01",
+  "incomplete_triples": [],
+  "ledger": {
+   "calls_ok": 2392,
+   "cap_cny": 100.0,
+   "completion_tokens": 65257,
+   "fx_cny_per_usd": 6.7069,
+   "http_attempts": 2394,
+   "per_model": {
+    "deepseek-v4.1-flash": {
+     "calls_ok": 184,
+     "completion_tokens": 5998,
+     "http_attempts": 184,
+     "prompt_tokens": 48423,
+     "spend_cny": 0.145704,
+     "usage_missing": 0
+    },
+    "glm-5.2": {
+     "calls_ok": 184,
+     "completion_tokens": 5644,
+     "http_attempts": 186,
+     "prompt_tokens": 46052,
+     "spend_cny": 0.598969,
+     "usage_missing": 2
+    },
+    "qwen-plus-2025-12-01": {
+     "calls_ok": 2024,
+     "completion_tokens": 53615,
+     "http_attempts": 2024,
+     "prompt_tokens": 541481,
+     "spend_cny": 1.884172,
+     "usage_missing": 0
+    }
+   },
+   "prereg": "docs/PREREG_MULTI_MODEL.md",
+   "price_basis": "International-scope list prices, Model Studio model-pricing page (last updated 2026-12-01); no promotion or cache discount (PREREG_MULTI_MODEL.md section 13)",
+   "price_table_usd_per_million": {
+    "deepseek-v4.1-flash": {
+     "off_peak": {
+      "input_usd_per_million": 0.15,
+      "output_usd_per_million": 0.6
+     },
+     "peak": {
+      "input_usd_per_million": 0.3,
+      "output_usd_per_million": 1.2
+     }
+    },
+    "glm-5.2": {
+     "input_usd_per_million": 1.4,
+     "output_usd_per_million": 4.4
+    },
+    "qwen-plus-2025-12-01": {
+     "input_usd_per_million": 0.4,
+     "output_usd_per_million": 1.2
+    }
+   },
+   "prompt_tokens": 635956,
+   "reserve_tokens": 1000,
+   "spend_cny": 2.628845,
+   "stopped": null,
+   "usage_missing": 2,
+   "warn_share": 0.75,
+   "warned": false
+  },
+  "missing_runs": 0,
+  "missing_triples": [],
+  "model_id": "qwen-plus-2025-12-01",
+  "not_run_triples": [],
+  "orphaned_calls": 0,
+  "orphaned_tokens": 0,
+  "phase": "main",
+  "resumed": false,
+  "skipped_complete_triples": 0,
+  "stop_detail": null,
+  "stop_reason": null,
+  "total_triples": 40,
+  "trace_records": 1600
+ },
+ "structured_derive_match": {
+  "by_tool": {
+   "rate_limited_api_429": {
+    "by_packet_class": {
+     "E": {
+      "empty": 0,
+      "error": 0,
+      "match": 12,
+      "match_rate": 1.0,
+      "n": 12,
+      "params": 12
+     },
+     "M0": {
+      "empty": 0,
+      "error": 0,
+      "match": 228,
+      "match_rate": 1.0,
+      "n": 228,
+      "params": 228
+     },
+     "Mm": {
+      "empty": 0,
+      "error": 0,
+      "match": 324,
+      "match_rate": 1.0,
+      "n": 324,
+      "params": 324
+     },
+     "S": {
+      "empty": 0,
+      "error": 0,
+      "match": 36,
+      "match_rate": 1.0,
+      "n": 36,
+      "params": 36
+     },
+     "X": {
+      "empty": 0,
+      "error": 0,
+      "match": 200,
+      "match_rate": 1.0,
+      "n": 200,
+      "params": 200
+     }
+    },
+    "completion_tokens": 21346,
+    "derive_status": {
+     "empty": 0,
+     "error": 0,
+     "params": 800
+    },
+    "match": 800,
+    "match_rate": 1.0,
+    "mean_tokens_per_call": 289.04375,
+    "n_calls": 800,
+    "prompt_tokens": 209889,
+    "runs_with_calls": 20,
+    "usage_total": 231235
+   },
+   "web_search_timeout": {
+    "by_packet_class": {
+     "E": {
+      "empty": 0,
+      "error": 0,
+      "match": 14,
+      "match_rate": 1.0,
+      "n": 14,
+      "params": 14
+     },
+     "M0": {
+      "empty": 0,
+      "error": 0,
+      "match": 226,
+      "match_rate": 1.0,
+      "n": 226,
+      "params": 226
+     },
+     "Mm": {
+      "empty": 0,
+      "error": 0,
+      "match": 324,
+      "match_rate": 1.0,
+      "n": 324,
+      "params": 324
+     },
+     "S": {
+      "empty": 0,
+      "error": 0,
+      "match": 36,
+      "match_rate": 1.0,
+      "n": 36,
+      "params": 36
+     },
+     "X": {
+      "empty": 0,
+      "error": 0,
+      "match": 200,
+      "match_rate": 1.0,
+      "n": 200,
+      "params": 200
+     }
+    },
+    "completion_tokens": 21527,
+    "derive_status": {
+     "empty": 0,
+     "error": 0,
+     "params": 800
+    },
+    "match": 800,
+    "match_rate": 1.0,
+    "mean_tokens_per_call": 282.1725,
+    "n_calls": 800,
+    "prompt_tokens": 204211,
+    "runs_with_calls": 20,
+    "usage_total": 225738
+   }
+  },
+  "label": "reported, no verdict (§8.3)",
+  "note": "model-call figures are descriptive (§8.3); packet class is used for analysis only and is never seen by an arm",
+  "pooled": {
+   "by_packet_class": {
+    "E": {
+     "empty": 0,
+     "error": 0,
+     "match": 26,
+     "match_rate": 1.0,
+     "n": 26,
+     "params": 26
+    },
+    "M0": {
+     "empty": 0,
+     "error": 0,
+     "match": 454,
+     "match_rate": 1.0,
+     "n": 454,
+     "params": 454
+    },
+    "Mm": {
+     "empty": 0,
+     "error": 0,
+     "match": 648,
+     "match_rate": 1.0,
+     "n": 648,
+     "params": 648
+    },
+    "S": {
+     "empty": 0,
+     "error": 0,
+     "match": 72,
+     "match_rate": 1.0,
+     "n": 72,
+     "params": 72
+    },
+    "X": {
+     "empty": 0,
+     "error": 0,
+     "match": 400,
+     "match_rate": 1.0,
+     "n": 400,
+     "params": 400
+    }
+   },
+   "completion_tokens": 42873,
+   "derive_status": {
+    "empty": 0,
+    "error": 0,
+    "params": 1600
+   },
+   "match": 1600,
+   "match_rate": 1.0,
+   "mean_tokens_per_call": 285.608125,
+   "n_calls": 1600,
+   "prompt_tokens": 414100,
+   "runs_with_calls": 40,
+   "usage_total": 456973
+  },
+  "rule": "n/a"
+ }
+}
