@@ -309,16 +309,21 @@ uses for quarantine file names.
 
 | Status | When |
 | --- | --- |
-| 200 | The file exists. `Content-Type: application/json`, body is the exact file bytes. HEAD returns the same headers with no body. |
+| 200 | The file exists and is a regular file. `Content-Type: application/json`, body is the exact file bytes. HEAD returns the same headers with no body. A `Range` request still gets the whole file with 200 (`max_ranges 0`); there is no 206. |
 | 304 | A conditional GET (`If-None-Match` / `If-Modified-Since`) and the file is unchanged. |
-| 403 | Any method other than GET or HEAD. Nothing is written, nothing is proxied. |
-| 404 | Unknown or removed packet id; a packet id that does not match the pattern; any other path under `/a2a/reviewed/` (including the bare `packets/` directory: there is no listing); the index or peer list not published. |
+| 403 | Any method other than GET or HEAD on the three paths (nothing is written, nothing is proxied); or the file at the path is a symbolic link (`disable_symlinks on`), so a link into quarantine is never served. |
+| 404 | Unknown or removed packet id; a packet id that does not match the pattern; any other path under `/a2a/reviewed/` with any method, POST included (including the bare `packets/` directory: there is no listing); the index or peer list not published. |
 | 429 | Over the Nginx `limit_req` / `limit_conn` budget. |
 
 Responses carry `Cache-Control: no-cache` (clients revalidate) and
 `X-Content-Type-Options: nosniff`. Clients treat any other status as "not available now". There
 is no pagination, no query parameter and no search; a client that wants one packet reads the
 index and then fetches `path`.
+
+The read paths share the `relay_req` / `relay_conn` zones with the write paths (per client IP,
+`burst=10`). A client SHOULD fetch the index first, fetch only packets whose `sha256` it does
+not already hold, pace itself to at most about one request per second, and treat 429 as "retry
+later" with backoff; it SHOULD use conditional requests (`If-None-Match`) when it polls the index.
 
 ### `index.json`
 
@@ -418,6 +423,11 @@ Forbidden: any automatic promotion (cron, file watcher, or script that promotes 
 per-packet human decision), promotion by writer key id or source IP alone, serving the
 quarantine directory, and symlinks from the public directory into quarantine.
 
+A promoted packet is published byte for byte, including its `signature` (the HMAC value). Anyone
+can then try to guess the writer key offline from the packet and its HMAC, so writer keys MUST be
+high-entropy random secrets (for example 32 random bytes, hex or base64 encoded), never
+passwords or short words. A packet whose writer key may be weak is not promoted.
+
 ### What a reviewed packet is not
 
 - Promotion is not absorption. The relay absorbs nothing, emits no Absorption Result on
@@ -434,16 +444,21 @@ quarantine directory, and symlinks from the public directory into quarantine.
 
 ### Nginx
 
-Write the limits explicitly inside each location, as for the write paths:
+Write the limits explicitly inside each location, as for the write paths. Every location also
+needs `disable_symlinks on;` and `max_ranges 0;`, and must repeat the server-level `add_header`
+lines (see the notes after the snippet):
 
 ```nginx
 location = /a2a/peers.json {
     alias /srv/a2a-relay/public/peers.json;
     limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
     default_type application/json;
     types { }
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
     limit_req zone=relay_req burst=10 nodelay;
     limit_conn relay_conn 20;
     limit_req_status 429;
@@ -453,10 +468,13 @@ location = /a2a/peers.json {
 location = /a2a/reviewed/index.json {
     alias /srv/a2a-relay/public/reviewed/index.json;
     limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
     default_type application/json;
     types { }
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
     limit_req zone=relay_req burst=10 nodelay;
     limit_conn relay_conn 20;
     limit_req_status 429;
@@ -466,10 +484,13 @@ location = /a2a/reviewed/index.json {
 location ~ "^/a2a/reviewed/packets/([A-Za-z0-9][A-Za-z0-9._-]{0,79}\.json)$" {
     alias /srv/a2a-relay/public/reviewed/packets/$1;
     limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
     default_type application/json;
     types { }
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
     limit_req zone=relay_req burst=10 nodelay;
     limit_conn relay_conn 20;
     limit_req_status 429;
@@ -482,10 +503,31 @@ location /a2a/reviewed/ {
 ```
 
 `limit_except GET` also allows HEAD. The regex location wins over the plain prefix
-`/a2a/reviewed/` for a valid packet path; every other path under that prefix is 404. No location
-here proxies to the relay application. The access log records the request path (which includes
-a packet id) and never a body. Run `nginx -t` before reloading, and back up the site config
-first.
+`/a2a/reviewed/` for a valid packet path; every other path under that prefix is 404, whatever
+the method. No location here proxies to the relay application. The access log records the
+request path (which includes a packet id) and never a body.
+
+- `disable_symlinks on;` is required. Without it Nginx follows a symbolic link, so a link placed
+  in `reviewed/packets/` that points into quarantine is served with 200 and publishes
+  unreviewed content; with it the request gets 403. It checks every component of the path, so
+  `/srv/a2a-relay/public/` itself must be a real directory, not a symlink.
+- `max_ranges 0;` makes a `Range` request get the whole file with 200 instead of 206.
+- **Header inheritance.** Nginx inherits `add_header` from the `server` block only into a
+  location that has no `add_header` of its own. These locations set `Cache-Control` and
+  `X-Content-Type-Options`, so every server-level `add_header` (for example
+  `Strict-Transport-Security`) stops applying on these paths unless it is written again inside
+  each of them. Copy every server-level `add_header` line of the site into each location above.
+
+Operator steps for publishing or changing these locations:
+
+1. Back up the Nginx site config (and `relay-zones.conf`) before editing.
+2. Read the server block's `add_header` lines and repeat them inside each new location.
+3. Run `nginx -t` on the live host; reload only if it passes.
+4. Self-test from outside: `GET /health` is still 200 `ok`; the write paths still quarantine;
+   `GET /a2a/reviewed/index.json` and `GET /a2a/peers.json` are 200 `application/json` with the
+   server-level headers present; `POST` to them is 403; an unknown packet id is 404; and a
+   temporary symlink `reviewed/packets/selftest-link.json` pointing at any file returns 403
+   (delete the symlink right after the test).
 
 ## Effective client IP
 
@@ -672,6 +714,7 @@ python -m pytest -q tests/interop/test_relay.py
       `a2a-relay`, is not the quarantine directory and holds no symlink into it; the three
       read-only locations of
       [Reviewed corpus and static peer list](#reviewed-corpus-and-static-peer-list-read-only)
-      use `limit_except GET { deny all; }` and the same limits inside each location; none of
+      use `limit_except GET { deny all; }`, `disable_symlinks on;`, `max_ranges 0;`, the
+      server-level `add_header` lines repeated, and the same limits inside each location; none of
       them proxies to the application; every packet in `reviewed/packets/` got a per-packet
       human decision; nothing promotes automatically.

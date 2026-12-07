@@ -138,9 +138,11 @@ these orders:
 
 **S6. Ties.** For interoperability the tie-breaker is **packet `id` ascending** by byte-wise
 (UTF-8) comparison, in both orders and among the non-eligible packets of `claim_selection`.
-The experiment broke ties with a seeded RNG and put non-eligible packets in random order; the
-deterministic tie-breaker of `impls/go/rank.go` agrees with it whenever there is no tie, and is
-what makes two implementations comparable on the same pool.
+The experiment broke ties with a seeded RNG and put non-eligible packets in random order. The
+deterministic tie-breaker of `impls/go/rank.go` therefore picks the same packet as the
+experiment whenever the top score (or the top eligible claim value) is not tied; the order of
+tied packets, and of the non-eligible tail of `claim_selection`, can differ from any single
+experiment run. A fixed order is what makes two implementations comparable on the same pool.
 
 **S7.** A packet MUST NOT be tried twice in one selection run. `random_selection` (a uniform
 permutation) is the experiment's baseline and needs no profile rule.
@@ -155,11 +157,32 @@ governs any skip of the gate.
 
 Reference: `ai_oriented_a2a.selection` (`source_ref`, `own_counts`, `history_score`,
 `claim_eligible`, `rank_history`, `rank_claim`, `select_history`, `select_claim`); experiment
-rules `experiments/selection/sim.py`; Go `impls/go/rank.go`. The one input on which the
-experiment code and Go differ is a boolean `value` (Python's `bool` is an `int`); the profile and
-the library follow Go. Tests: `tests/conformance/test_selection_parity.py` (library, Python
-reference and Go on `tests/conformance/fixtures/selection_pools.json`, both orders) and
+rules `experiments/selection/sim.py`; Go `impls/go/rank.go`. Tests:
+`tests/conformance/test_selection_parity.py` (library, Python reference and Go on
+`tests/conformance/fixtures/selection_pools.json`, both orders) and
 `tests/interop/test_selection_profile.py`.
+
+**Known divergences between the selection experiment code and Go.** On malformed inputs,
+`experiments/selection/sim.py` and `impls/go/rank.go` do not agree. The profile rules above
+(S1, S3, S4) and `ai_oriented_a2a.selection` follow Go on every one of them:
+
+| Input | `experiments/selection/sim.py` | Go `rank.go`, the profile and the library |
+| --- | --- | --- |
+| (a) A boolean `verification_claim.value` | Claim-eligible (`claim_eligible`, line 118: Python's `bool` is an `int`); `true` ranks as 1.0, so it goes to the top of `claim_selection` | Not a JSON number: not claim-eligible |
+| (b) A `prior_outcomes` count that is not a non-negative JSON integer (a float such as `2.9`, a negative number, a numeric string, a boolean) | Coerced with `int()` (`history_score`); for example `absorbed_count: 2.9` with no other counts scores 3/4 | Counts 0; the same packet scores 1/2 |
+| (c) A packet without a non-empty string `provenance.source_ref` | Its own results are pooled under the empty-string source (`source_of(packet) or ""`), shared with every other unattributable packet | Unattributable: own results that refer to it are attributed to no source, and it gets no own counts |
+| (d) A non-finite `verification_claim.value` (`NaN`, `Infinity`; not valid JSON, but Python's `json` module accepts the literals) | Claim-eligible (it is a `float`) | Not claim-eligible (Go's JSON decoder rejects the literals; the library requires a finite number) |
+
+None of these inputs occurs in the measured data: a scan of 123 JSON files (1015 claims) under
+`datasets/`, `experiments/`, `tests/` and `examples/` found no boolean claim value outside the
+`tests/conformance/fixtures/repro_cases.json` cases (which test part F, where the experiment
+code and Go both reject it), no non-integer prior count, no unattributable packet with own
+results in a measured run, and no non-finite value. The experiment generators emit
+`round(float, 4)` values. No measured result depends on these inputs. Following Go is also the
+safer rule: a boolean or forged non-number cannot lift a packet to the top of the order.
+
+Part F has no such divergence on `value`: `experiments/budget/stream.py` and `impls/go/repro.go`
+both reject a boolean and range-check the value to [0, 1], which also excludes `NaN`.
 
 ## 4. Part F: guarded `repro` fast path
 
