@@ -179,12 +179,15 @@ def derived_numbers(root: Path) -> Set[str]:
 
 
 #: Tokens that are structural rather than reported: section refs, dates, shas,
-#: model ids and the small levels of a stratum name are stripped before the check.
+#: model ids, the small levels of a stratum name, clock times and GitHub
+#: logins in the static notes are stripped before the check.
 STRIP_PATTERNS = (
     r"\u00a7[0-9]+(?:\.[0-9]+)*",
     r"section [0-9]+(?:\.[0-9]+)*",
     r"#[0-9]+",
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
+    r"\b[0-9]{1,2}:[0-9]{2}:[0-9]{2}\b",
+    r"\bGitHub login [A-Za-z0-9-]+\b",
     r"\b[0-9a-f]{40}\b",
     r"`[^`]*`",
     r"\"[^\"]*\"",
