@@ -1,0 +1,19 @@
+{
+ "completed_runs": 2,
+ "date": "2026-12-03",
+ "distinct_calls": 184,
+ "divergence_calls": 0,
+ "host_model_name": "llm:glm-5.2",
+ "ledger": {
+  "calls_ok": 184,
+  "http_attempts": 184,
+  "spend_cny": 0.0,
+  "usage_missing": 4
+ },
+ "missing_runs": 0,
+ "model_id": "glm-5.2",
+ "phase": "pilot",
+ "resumed": false,
+ "stop_reason": null,
+ "trace_records": 184
+}

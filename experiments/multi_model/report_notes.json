@@ -1,0 +1,33 @@
+{
+ "comment": "Static text of the experiment 5 results report. The generator renders these strings only when the match block below equals the loaded main summaries; every number in the report comes from the runner JSON, never from this file.",
+ "match": {
+  "commit": "a2a8fa0bd17a9ce7ee04b39058f58241c826a00a",
+  "date": "2026-12-07",
+  "model_ids": [
+   "qwen-plus-2025-12-01",
+   "deepseek-v4.1-flash",
+   "glm-5.2"
+  ],
+  "prereg_merge_sha": "e51d3b29eb8a5c7b822d2f527f4126b0593383c0"
+ },
+ "amendments_note": "Two amendments of the pre-registration were merged before the runs. Amendment 1 (pull request #109, merge commit 1939711a9a171efb173b404f4d65f39c8f6cb3f9) moved the trial window to 2026-12-03..2026-12-06 Asia/Shanghai and the main run to 2026-12-07. Amendment 2 (pull request #110, merge commit 50bfca598ce5f5dfa0250e6cf45fe0cac5a17efa) replaced the third model glm-5.3 with glm-5.2 and kept the prices, the FX rate and the shared cap frozen; the run order stays control model, then deepseek-v4.1-flash, then glm-5.2.",
+ "deviations": [
+  "The glm-5.3 trial halted before any complete run: the endpoint rejected a fixed request field (temperature or enable_thinking), and the runner recorded a ConfigurationError and stopped the phase with stop_runner. No model was substituted, the artifacts were kept, nothing was restarted and nothing was scored. This is the halt rule of the pre-registration applied as written; the record says a request field was rejected, and the report claims nothing about observed thinking content.",
+  "The OUT directory stayed a persistent directory outside /tmp for both the trial and the main run, so both phases were charged to one shared ledger. The path and the machine name are not reproduced in this report.",
+  "The report writer was added after the main run: it is a pure renderer that reads the runner JSON and recomputes no analysis number. It is not an amendment, and it needed no amendment pull request because it changes no rule.",
+  "The trial traces are not published under datasets/. Only the small trial status.json files go under summaries/live/, together with the ledger reconciliation, so the spend of the trial can be checked without publishing its packets.",
+  "The optional secondary analysis of section 5.6 was not run; the runner carries the hook only, and no figure of it appears in this report."
+ ],
+ "limits": [
+  "Limits, stated with the label and not only as a caveat: three models from one provider in one region over one period;",
+  "temperature 0 output is not guaranteed to repeat, so the analysis is reproducible from the traces while the model calls are not;",
+  "the model only reads packets: it does not run the tool, choose routes or see claims;",
+  "two simulated tools, synthetic peers and forged claims;",
+  "a single-project, non-normative receiver rule;",
+  "N = {n_runs} runs per model;",
+  "an R1a of one model is not evidence beyond that model, provider and region;",
+  "a model that did not reach R1a is not evidence against experiment 3 or experiment 4;",
+  "the three models are not pooled, and this experiment is not pooled or merged with experiment 3 or experiment 4."
+ ],
+ "secondary_note": "The optional secondary analysis of prereg section 5.6 is a runner hook only and was not run. The OUT tree holds no artifact of it, and this report prints no figure for it."
+}

@@ -1,0 +1,19 @@
+{
+ "completed_runs": 2,
+ "date": "2026-12-03",
+ "distinct_calls": 184,
+ "divergence_calls": 0,
+ "host_model_name": "llm:qwen-plus-2025-12-01",
+ "ledger": {
+  "calls_ok": 184,
+  "http_attempts": 184,
+  "spend_cny": 0.0,
+  "usage_missing": 0
+ },
+ "missing_runs": 0,
+ "model_id": "qwen-plus-2025-12-01",
+ "phase": "pilot",
+ "resumed": false,
+ "stop_reason": null,
+ "trace_records": 184
+}

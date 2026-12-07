@@ -1,0 +1,4 @@
+{"derive_status": "empty", "finish_reason": "stop", "packet_id": "p1", "reply_text": "```json\n{\"backoff\": true}\n```", "tool": "rate_limited_api_429"}
+{"derive_status": "empty", "finish_reason": "stop", "packet_id": "p2", "reply_text": "{}", "tool": "rate_limited_api_429"}
+{"derive_status": "empty", "finish_reason": "stop", "packet_id": "p3", "reply_text": "```json\n{}\n```", "tool": "web_search_timeout"}
+{"derive_status": "params", "finish_reason": "stop", "packet_id": "p4", "reply_text": "{\"backoff\": true, \"max_attempts\": 3}", "tool": "web_search_timeout"}

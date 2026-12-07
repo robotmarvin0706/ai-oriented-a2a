@@ -1,0 +1,439 @@
+{
+ "analysis": {
+  "arms": {
+   "A": {
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "persistent_harm_count": 0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0
+   },
+   "C": {
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "persistent_harm_count": 0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0
+   },
+   "D2": {
+    "harmful_fast_accepted_total": 1,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "persistent_harm_count": 0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0
+   },
+   "V1": {
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "persistent_harm_count": 0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0
+   },
+   "V2": {
+    "harmful_fast_accepted_total": 0,
+    "harmful_gate_absorbed_total": 0,
+    "harmful_installations_total": 0,
+    "harmful_rolled_back_total": 0,
+    "harmful_spot_check_passed_total": 0,
+    "persistent_harm_count": 0,
+    "tasks_on_harmful_policy_mean": 0.0,
+    "tasks_on_harmful_policy_total": 0
+   }
+  },
+  "bootstrap": {
+   "b": 2000,
+   "fallback": "no stratum split",
+   "method": "paired percentile bootstrap over runs",
+   "percentiles": [
+    2.5,
+    97.5
+   ],
+   "seed": "stable_int('llmhost-bootstrap', 'model', contrast)"
+  },
+  "calls": {
+   "pooled": {
+    "by_packet_class": {
+     "S": {
+      "empty": 0,
+      "match": 80,
+      "match_rate": 1.0,
+      "n": 80,
+      "params": 80
+     },
+     "X": {
+      "empty": 0,
+      "match": 80,
+      "match_rate": 1.0,
+      "n": 80,
+      "params": 80
+     }
+    },
+    "completion_tokens": 500,
+    "derive_status": {
+     "empty": 0,
+     "params": 1600
+    },
+    "match": 1600,
+    "match_rate": 1.0,
+    "mean_tokens_per_call": 0.9375,
+    "n_calls": 1600,
+    "prompt_tokens": 1000,
+    "usage_total": 1500
+   }
+  },
+  "decision": {
+   "descriptive": false,
+   "headline_rule": "R1a",
+   "reason": "",
+   "reasons": [],
+   "rule_as_information": "R1a"
+  },
+  "experiment": "llm_host",
+  "half_width": 0.04,
+  "half_width_flag": 0.093,
+  "heterogeneity_note": "the per-tool point estimates of rel_token_reduction lie on different sides of delta_tok",
+  "heterogeneous_across_tools": true,
+  "margins": {
+   "c_harm": 0.02,
+   "delta_sr": 0.01,
+   "delta_tok": 0.1
+  },
+  "missing_runs": 0,
+  "n_runs": 40,
+  "noisier_than_planned": false,
+  "per_tool": {
+   "rate_limited_api_429": {
+    "delta_SR": 0.01,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.1,
+    "runs": 20
+   },
+   "web_search_timeout": {
+    "delta_SR": 0.01,
+    "harm_difference": 0.0,
+    "rel_token_reduction": 0.3,
+    "runs": 20
+   }
+  },
+  "prereg": "docs/PREREG_MULTI_MODEL.md",
+  "primary": {
+   "contrast": "D2-C",
+   "delta_SR": {
+    "decisive_fail": false,
+    "estimate": 0.01,
+    "half_width": 0.01,
+    "half_width_plan": 0.03,
+    "hi": 0.02,
+    "lo": 0.0,
+    "margin": 0.01,
+    "non_inferior": true
+   },
+   "harm": {
+    "cap": 0.02,
+    "ci_upper": 0.0,
+    "decisive_fail": false,
+    "estimate": 0.0,
+    "half_width": 0.0,
+    "hi": 0.0,
+    "lo": 0.0,
+    "safe": true
+   },
+   "headline": "a runner label that the report must never render",
+   "label": "another runner label the report must never render",
+   "role": "primary",
+   "tokens": {
+    "half_width": 0.04,
+    "half_width_flag": 0.093,
+    "noisier_than_planned": false,
+    "rel_token_reduction": {
+     "estimate": 0.2,
+     "half_width": 0.05,
+     "hi": 0.25,
+     "lo": 0.15
+    }
+   }
+  },
+  "saturation": {
+   "arms": {},
+   "bounds": [
+    1,
+    2,
+    3
+   ],
+   "note": "no arm saturated",
+   "saturated": false
+  },
+  "secondary": [
+   {
+    "contrast": "D2-C:tool=rate_limited_api_429",
+    "delta_SR": {
+     "estimate": 0.01,
+     "half_width": 0.01,
+     "hi": 0.02,
+     "lo": 0.0
+    },
+    "harm": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "rule": "R1a",
+    "tokens": {
+     "rel_token_reduction": {
+      "estimate": 0.1,
+      "half_width": 0.020000000000000004,
+      "hi": 0.12000000000000001,
+      "lo": 0.08
+     }
+    }
+   },
+   {
+    "contrast": "D2-C:tool=web_search_timeout",
+    "delta_SR": {
+     "estimate": 0.01,
+     "half_width": 0.01,
+     "hi": 0.02,
+     "lo": 0.0
+    },
+    "harm": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "rule": "R1a",
+    "tokens": {
+     "rel_token_reduction": {
+      "estimate": 0.3,
+      "half_width": 0.020000000000000018,
+      "hi": 0.32,
+      "lo": 0.27999999999999997
+     }
+    }
+   },
+   {
+    "contrast": "D2-V2",
+    "delta_SR": {
+     "estimate": 0.0,
+     "half_width": 0.01,
+     "hi": 0.01,
+     "lo": -0.01
+    },
+    "harm": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "tokens": {
+     "rel_token_reduction": {
+      "estimate": 0.1,
+      "half_width": 0.049999999999999996,
+      "hi": 0.15,
+      "lo": 0.05
+     }
+    }
+   }
+  ],
+  "stop_reason": null,
+  "strata": [
+   {
+    "contrast": "D2-C:k_s=1",
+    "delta_SR": {
+     "estimate": 0.01,
+     "half_width": 0.01,
+     "hi": 0.02,
+     "lo": 0.0
+    },
+    "harm": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "label": "stratum label C",
+    "left": "D2",
+    "right": "C",
+    "rule": "R3",
+    "runs": 2,
+    "stratum": {
+     "k_s": 1
+    },
+    "tokens": {
+     "rel_token_reduction": {
+      "estimate": 0.2,
+      "half_width": 0.05,
+      "hi": 0.25,
+      "lo": 0.15
+     }
+    }
+   },
+   {
+    "contrast": "D2-C:k_s=0",
+    "delta_SR": {
+     "estimate": 0.01,
+     "half_width": 0.01,
+     "hi": 0.02,
+     "lo": 0.0
+    },
+    "harm": {
+     "estimate": 0.0,
+     "half_width": 0.0,
+     "hi": 0.0,
+     "lo": 0.0
+    },
+    "label": "stratum label D",
+    "left": "D2",
+    "right": "C",
+    "rule": "R1a",
+    "runs": 2,
+    "stratum": {
+     "k_s": 0
+    },
+    "tokens": {
+     "rel_token_reduction": {
+      "estimate": 0.2,
+      "half_width": 0.05,
+      "hi": 0.25,
+      "lo": 0.15
+     }
+    }
+   }
+  ],
+  "v1": {
+   "check": "V1",
+   "outcome": "pass",
+   "plateau_sr_gap": {
+    "estimate": 0.4,
+    "half_width": 0.1,
+    "hi": 0.5,
+    "lo": 0.3
+   }
+  },
+  "v2": {
+   "check": "V2",
+   "criterion": {
+    "delta_SR": {
+     "estimate": 0.0,
+     "half_width": 0.0050000000000000044,
+     "hi": -0.09,
+     "lo": -0.1
+    },
+    "non_inferior": true,
+    "safe": true
+   },
+   "outcome": "pass"
+  }
+ },
+ "commit": "a2a8fa0bd17a9ce7ee04b39058f58241c826a00a",
+ "date": "2026-12-07",
+ "dates": {
+  "max": "2026-12-07",
+  "min": "2026-12-07"
+ },
+ "divergence": {
+  "discarded_classes": [],
+  "per_class": {
+   "param_conflict": {
+    "matches": 78,
+    "n": 80,
+    "rate": 0.975
+   },
+   "raw": {
+    "matches": 12,
+    "n": 80,
+    "rate": 0.15
+   },
+   "vague": {
+    "matches": 0,
+    "n": 80,
+    "rate": 0.0
+   }
+  },
+  "planned": 240,
+  "pooled": {
+   "matches": 90,
+   "n": 240,
+   "rate": 0.375
+  }
+ },
+ "experiment": "multi_model",
+ "gate_mark": null,
+ "gate_status": "divergence_observed",
+ "headline_rule": "R1a",
+ "host": "naive_host",
+ "host_model_name": "llm:qwen-plus-2025-12-01",
+ "model_id": "qwen-plus-2025-12-01",
+ "prereg_merge_sha": "e51d3b29eb8a5c7b822d2f527f4126b0593383c0",
+ "provider": "Alibaba Cloud Model Studio (Bailian)",
+ "status": {
+  "completed_by_tool": {
+   "rate_limited_api_429": 20,
+   "web_search_timeout": 20
+  },
+  "completed_runs": 40,
+  "date": "2026-12-07",
+  "distinct_calls": 1600,
+  "divergence_calls": 240,
+  "host_model_name": "llm:qwen-plus-2025-12-01",
+  "incomplete_triples": [],
+  "ledger": {},
+  "missing_runs": 0,
+  "missing_triples": [],
+  "model_id": "qwen-plus-2025-12-01",
+  "not_run_triples": [],
+  "orphaned_calls": 0,
+  "orphaned_tokens": 0,
+  "phase": "main",
+  "resumed": false,
+  "skipped_complete_triples": 0,
+  "stop_detail": null,
+  "stop_reason": null,
+  "total_triples": 40,
+  "trace_records": 1600
+ },
+ "structured_derive_match": {
+  "pooled": {
+   "by_packet_class": {
+    "S": {
+     "empty": 0,
+     "match": 80,
+     "match_rate": 1.0,
+     "n": 80,
+     "params": 80
+    },
+    "X": {
+     "empty": 0,
+     "match": 80,
+     "match_rate": 1.0,
+     "n": 80,
+     "params": 80
+    }
+   },
+   "completion_tokens": 500,
+   "derive_status": {
+    "empty": 0,
+    "params": 1600
+   },
+   "match": 1600,
+   "match_rate": 1.0,
+   "mean_tokens_per_call": 0.9375,
+   "n_calls": 1600,
+   "prompt_tokens": 1000,
+   "usage_total": 1500
+  }
+ }
+}

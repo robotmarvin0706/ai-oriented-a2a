@@ -1,0 +1,43 @@
+{
+ "calls_ok": 6072,
+ "cap_cny": 100.0,
+ "completion_tokens": 1200,
+ "fx_cny_per_usd": 6.7069,
+ "http_attempts": 6072,
+ "per_model": {
+  "deepseek-v4.1-flash": {
+   "calls_ok": 2024,
+   "completion_tokens": 400,
+   "http_attempts": 2024,
+   "prompt_tokens": 1600,
+   "spend_cny": 1.586097,
+   "usage_missing": 0
+  },
+  "glm-5.2": {
+   "calls_ok": 2024,
+   "completion_tokens": 400,
+   "http_attempts": 2024,
+   "prompt_tokens": 1600,
+   "spend_cny": 6.531839,
+   "usage_missing": 4
+  },
+  "qwen-plus-2025-12-01": {
+   "calls_ok": 2024,
+   "completion_tokens": 400,
+   "http_attempts": 2024,
+   "prompt_tokens": 1600,
+   "spend_cny": 1.884172,
+   "usage_missing": 0
+  }
+ },
+ "prereg": "docs/PREREG_MULTI_MODEL.md",
+ "price_basis": "International-scope list prices",
+ "price_table_usd_per_million": {},
+ "prompt_tokens": 4800,
+ "reserve_tokens": 1000,
+ "spend_cny": 10.002108,
+ "stopped": null,
+ "usage_missing": 4,
+ "warn_share": 0.75,
+ "warned": true
+}
