@@ -132,31 +132,49 @@ def _row(label: str, cell: str, note: str = "") -> str:
 # ---------------------------------------------------------------------------
 
 
+def _wrong_type(name: str, node: Any, expected: str) -> ValueError:
+    """A field that is present but of the wrong type: name it, do not call it missing."""
+    return ValueError("required field " + name + " has type " + type(node).__name__
+                      + ", expected " + expected)
+
+
 def _need(doc: Any, *keys: str) -> Any:
     """``doc[keys...]``, or ``ValueError`` naming the missing field (§15 step 5).
 
     A missing field is never replaced by a silent default: the report refuses to
-    render a number it does not have.
+    render a number it does not have. A field that is present but is not an object
+    where the path continues is reported as a type error, not as a missing one.
     """
     node = doc
     name = ""
     for key in keys:
+        if not isinstance(node, dict):
+            if name:
+                raise ValueError("required field " + name + " has type "
+                                 + type(node).__name__ + ", expected an object holding "
+                                 + ".".join(keys))
+            raise ValueError("missing required field " + key)
         name = key if not name else name + "." + key
-        if not isinstance(node, dict) or key not in node:
+        if key not in node:
             raise ValueError("missing required field " + name)
         node = node[key]
     return node
 
 
 def _need_number(doc: Any, *keys: str) -> float:
-    """A required number; a ``null`` is a missing field, not a zero."""
+    """A required number; a ``null`` is a missing field, not a zero.
+
+    A value of the wrong type (an object, a list, a non-numeric string) raises a
+    type error naming the field and the type it actually has, so a shape drift in
+    the OUT tree is not silently reported as a missing field.
+    """
     node = _need(doc, *keys)
     if node is None or isinstance(node, bool):
         raise ValueError("missing required field " + ".".join(keys))
     try:
         return float(node)
     except (TypeError, ValueError):
-        raise ValueError("missing required field " + ".".join(keys)) from None
+        raise _wrong_type(".".join(keys), node, "a number") from None
 
 
 def _read_json(path: Path) -> Any:
@@ -665,7 +683,7 @@ def _gate(summary: Mapping[str, Any]) -> List[str]:
     lines = [
         "Validity gate (§8.4): gate_status `" + str(status) + "`; gate_mark "
         + _code(mark) + "; planned divergence calls "
-        + _int(_need_number(divergence, "planned")) + "; pooled match rate "
+        + _int(_need_number(divergence, "planned", "total")) + "; pooled match rate "
         + _p3(_need_number(pooled, "rate")) + " ("
         + _int(_need_number(pooled, "matches")) + " of "
         + _int(_need_number(pooled, "n")) + ").",
