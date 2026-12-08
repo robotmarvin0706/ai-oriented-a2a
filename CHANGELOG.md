@@ -37,6 +37,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- `docs/PROTOCOL_LAYER_VALUE.md` no longer says experiment 5 "has not been run": the status note at the top and `## Next` now point at the committed results `experiments/multi_model/MULTI_MODEL_RESULTS.md` (`qwen-plus-2025-12-01` and `deepseek-v4.1-flash` each reached R1a; `glm-5.2` was VOID (V1 failed); not pooled) and state the §16 limits of `docs/PREREG_MULTI_MODEL.md` in the same paragraph. Docs only; no protocol or code change.
+
 - README.md no longer says experiment 5 is "Not run": the Contents table and "Next steps" now point at the committed results `experiments/multi_model/MULTI_MODEL_RESULTS.md` (`qwen-plus-2025-12-01` and `deepseek-v4.1-flash` each reached R1a; `glm-5.2` was VOID (V1 failed); not pooled) and state the §16 limits of `docs/PREREG_MULTI_MODEL.md` in the same paragraph. README.md ("Public demo relay") and `llms.txt` now mention the read-only reviewed corpus and static peer list served by Nginx (`docs/RELAY.md`); AGENTS.md notes the optional profile helpers `ai_oriented_a2a.selection` and `ai_oriented_a2a.repro_fastpath` and that the committed experiment 5 results are generated artifacts. Docs only; no protocol or code change.
 
 - README.md, `llms.txt`, and AGENTS.md now point at the optional profile `measured-semantics/0` (`docs/PROFILE_MEASURED_SEMANTICS.md`). Opt-in is **not** required for baseline v0.4 compliance; no protocol or code change.
