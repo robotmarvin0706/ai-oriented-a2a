@@ -37,6 +37,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Changed
 
+- README.md, `llms.txt`, and AGENTS.md now point at the optional profile `measured-semantics/0` (`docs/PROFILE_MEASURED_SEMANTICS.md`). Opt-in is **not** required for baseline v0.4 compliance; no protocol or code change.
+
 - Record a process deviation on the experiment 5 results pull requests (#120, #121, #122): each was opened and merged by the same GitHub login `robotmarvin0706` on 2026-12-07 (Asia/Shanghai), with no second review, contrary to `docs/PREREG_MULTI_MODEL.md` §15. Analysis numbers and verdicts are unchanged. The claim in the #122 pull request body that it was not merged by its author is withdrawn.
 
 - Remove the paper-compatibility document and the README mentions of a later academic paper.

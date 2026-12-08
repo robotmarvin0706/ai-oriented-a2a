@@ -23,6 +23,9 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
   `effect_summary.note`; anything else needs a `reason`.
 - The shortest path for a conforming independent implementation is in
   `docs/COMPLIANCE.md` ("Shortest path for an independent implementation").
+- Optional profile `measured-semantics/0` (`docs/PROFILE_MEASURED_SEMANTICS.md`) is
+  opt-in only and is **not** required for baseline v0.4 compliance; see also
+  `docs/COMPLIANCE.md` ("Optional profile: measured semantics").
 
 ## Working on the repository
 
