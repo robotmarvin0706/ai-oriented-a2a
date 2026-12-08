@@ -202,6 +202,8 @@ Version compatibility and breaking-change rules: [docs/VERSIONING.md](docs/VERSI
 
 HTTP binding and error recommendations: [docs/TRANSPORT.md](docs/TRANSPORT.md). This HTTP implementation is not mandatory; other transports are allowed if they preserve the same JSON message shapes.
 
+Optional profile (not required for v0.4 compliance): [docs/PROFILE_MEASURED_SEMANTICS.md](docs/PROFILE_MEASURED_SEMANTICS.md) (`measured-semantics/0`) writes down, for receivers that choose to opt in, the receiver rules measured in this repository's experiments: the `tool-version/0` expiry predicate of §2 (restated, not changed), an envelope-based selection order, and a guarded `verification_claim.repro` fast path. It adds no message type, field, reason prefix, method or version. A receiver that ignores it remains compliant with this specification, and where it restates a requirement of this document, this document governs.
+
 ## 5. Minimal dual-agent experiment priority (non-normative)
 
 This section does not add wire fields beyond §3.1. The wire-level hard gate in §3.1 (`effect_summary.note` MUST when `status=absorbed`) is normative for all v0.3 and v0.4 peers. The additional metric contents below remain experiment-path requirements and are not required for wire compliance.

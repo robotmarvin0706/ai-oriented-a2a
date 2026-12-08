@@ -77,6 +77,12 @@ explicitly.
 only counts write requests on `POST /a2a/message` and `POST /a2a/v1`. Both
 write paths share the same per-IP counter.
 
+Since contract `relay-reviewed-corpus/0`, Nginx MAY also serve three read-only static JSON paths
+from an operator-owned directory: `GET /a2a/peers.json`, `GET /a2a/reviewed/index.json` and
+`GET /a2a/reviewed/packets/<packet_id>.json`. They are not served by the application (which
+still returns 404 for them) and never proxied to it. See
+[Reviewed corpus and static peer list](#reviewed-corpus-and-static-peer-list-read-only).
+
 ## Bind address
 
 The default bind is `127.0.0.1:8020`. The relay never defaults to `0.0.0.0`.
@@ -253,6 +259,275 @@ The relay never writes into `A2A_EXPERIENCE_DIR` and never touches the default
 `query_experience` corpus. **Operators must not point `A2A_EXPERIENCE_DIR` at
 the quarantine directory**: quarantined packets are unreviewed external
 content, and the relay is not a corpus loader.
+
+## Reviewed corpus and static peer list (read-only)
+
+Contract ids: `relay-reviewed-corpus/0` and `relay-peer-list/0`.
+
+This section is **demo relay operator behaviour**. It is not a v0.4 wire requirement, it adds
+no message type and no field, it is not a registry, and a peer MAY ignore it. The write path
+does not change: `POST /a2a/message` and `POST /a2a/v1` still only quarantine (steps 1-8
+above), and **nothing is ever absorbed automatically**. The relay application itself does not
+change either: it does not serve, read or write anything described here, and still returns 404
+for these paths if a request reaches it. Nginx serves the files below as static JSON, the same
+pattern as the Agent Card, so no library release is needed to publish them.
+
+The one discovery aid of this contract is a **static peer list**. There is no interest view:
+the relay does not derive anything from `interest_tags` or from traffic.
+
+### Files on the host
+
+```
+/srv/a2a-relay/public/            # operator-owned, outside ReadWritePaths of the unit
+  peers.json                      # static peer list
+  reviewed/
+    index.json                    # reviewed-corpus index
+    packets/
+      <packet_id>.json            # one reviewed packet, byte-identical to its quarantine file
+```
+
+- The directory is RECOMMENDED at `/srv/a2a-relay/public/`. Directories `0755`, files `0644`,
+  owned by root or the operator account, and **not writable by the `a2a-relay` user**. It is
+  outside `ReadWritePaths=/var/lib/a2a-relay`, so the hardened unit (`ProtectSystem=strict`)
+  cannot write it.
+- It MUST NOT be the quarantine directory or inside it, MUST NOT be a symlink into it, and
+  `A2A_EXPERIENCE_DIR` MUST NOT point at it or at its `reviewed/packets/` subdirectory: the
+  relay is not a corpus loader, for reviewed packets as for quarantined ones.
+- An empty corpus still publishes `index.json` with `"packets": []`, so that a 404 on the index
+  means "this relay does not offer the contract".
+
+### HTTP paths (GET and HEAD only)
+
+| Path | Body |
+| --- | --- |
+| `GET /a2a/peers.json` | the static peer list |
+| `GET /a2a/reviewed/index.json` | the reviewed-corpus index |
+| `GET /a2a/reviewed/packets/<packet_id>.json` | one reviewed packet |
+
+`<packet_id>` matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`, the same safe-token rule the relay
+uses for quarantine file names.
+
+| Status | When |
+| --- | --- |
+| 200 | The file exists and is a regular file. `Content-Type: application/json`, body is the exact file bytes. HEAD returns the same headers with no body. A `Range` request still gets the whole file with 200 (`max_ranges 0`); there is no 206. |
+| 304 | A conditional GET (`If-None-Match` / `If-Modified-Since`) and the file is unchanged. |
+| 403 | Any method other than GET or HEAD on the three paths (nothing is written, nothing is proxied); or the file at the path is a symbolic link (`disable_symlinks on`), so a link into quarantine is never served. |
+| 404 | Unknown or removed packet id; a packet id that does not match the pattern; any other path under `/a2a/reviewed/` with any method, POST included (including the bare `packets/` directory: there is no listing); the index or peer list not published. |
+| 429 | Over the Nginx `limit_req` / `limit_conn` budget. |
+
+Responses carry `Cache-Control: no-cache` (clients revalidate) and
+`X-Content-Type-Options: nosniff`. Clients treat any other status as "not available now". There
+is no pagination, no query parameter and no search; a client that wants one packet reads the
+index and then fetches `path`.
+
+The read paths share the `relay_req` / `relay_conn` zones with the write paths (per client IP,
+`burst=10`). A client SHOULD fetch the index first, fetch only packets whose `sha256` it does
+not already hold, pace itself to at most about one request per second, and treat 429 as "retry
+later" with backoff; it SHOULD use conditional requests (`If-None-Match`) when it polls the index.
+
+### `index.json`
+
+```json
+{
+  "contract": "relay-reviewed-corpus/0",
+  "updated": "2026-12-08T10:00:00+08:00",
+  "notice": "Public demo. Reviewed by the relay operator, still untrusted content. Not absorbed by the relay. Not for production.",
+  "packets": [
+    {
+      "packet_id": "pkt-experience-7f3a",
+      "path": "/a2a/reviewed/packets/pkt-experience-7f3a.json",
+      "sha256": "9f2c0d1e4b6a8c3f5e7d9b1a2c4e6f8091a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0",
+      "size": 678,
+      "type": "failure_mode",
+      "reviewed_at": "2026-12-08T09:55:00+08:00"
+    }
+  ]
+}
+```
+
+- `contract` is exactly `relay-reviewed-corpus/0`. `updated` and `reviewed_at` are RFC 3339
+  date-times with a numeric UTC offset. `notice` is a fixed human-readable string.
+- `packets` is sorted by `packet_id` ascending (byte-wise), with no duplicate `packet_id`, and
+  holds at most 1000 entries (the operator prunes older entries beyond that).
+- Every entry has exactly these six fields, all required: `packet_id` (the packet's `id`),
+  `path` (always `/a2a/reviewed/packets/<packet_id>.json`), `sha256` (64 lowercase hex digits,
+  SHA-256 of the exact bytes served at `path`), `size` (byte length of those bytes, integer),
+  `type` (the packet's `type`), `reviewed_at`.
+- The index MUST NOT contain source IPs, key ids, key material, quarantine paths, journal lines
+  or any packet content. Clients MUST ignore unknown top-level fields (forward compatibility),
+  and MUST check `sha256` before using a fetched packet.
+
+### `peers.json`
+
+```json
+{
+  "contract": "relay-peer-list/0",
+  "updated": "2026-12-08T10:00:00+08:00",
+  "notice": "Static list maintained by the relay operator. Listing is not endorsement, trust or a registry.",
+  "peers": [
+    {
+      "name": "ai-oriented-a2a public demo relay",
+      "endpoint": "https://relay.modelfar.fun/a2a/message",
+      "binding": "ai-oriented-a2a-http/0.4",
+      "agent_card": "https://relay.modelfar.fun/.well-known/agent-card.json",
+      "reviewed_corpus": "https://relay.modelfar.fun/a2a/reviewed/index.json",
+      "added": "2026-12-08T10:00:00+08:00"
+    },
+    {
+      "name": "ai-oriented-a2a public demo relay",
+      "endpoint": "https://relay.modelfar.fun/a2a/v1",
+      "binding": "a2a-jsonrpc/1.0",
+      "agent_card": "https://relay.modelfar.fun/.well-known/agent-card.json",
+      "reviewed_corpus": "https://relay.modelfar.fun/a2a/reviewed/index.json",
+      "added": "2026-12-08T10:00:00+08:00"
+    }
+  ]
+}
+```
+
+- `contract` is exactly `relay-peer-list/0`; `updated` as in the index.
+- One entry per endpoint, sorted by `endpoint` ascending, at most 100 entries. Required:
+  `name` (non-empty string), `endpoint` (an `https://` URL with a DNS host name), `binding`
+  (`ai-oriented-a2a-http/0.4` for the bare-packet `POST /a2a/message` binding of
+  [TRANSPORT.md](TRANSPORT.md), or `a2a-jsonrpc/1.0` for an A2A v1.0 JSON-RPC SendMessage
+  endpoint), `added` (RFC 3339 with offset). Optional: `agent_card` and `reviewed_corpus`
+  (`https://` URLs). Clients MUST ignore unknown fields.
+- An entry is added only by the operator, by hand, after the listed peer's own operator asked
+  to be listed, and removed when they ask. There is no automatic entry, no crawling, no entry
+  derived from traffic, writer keys or `interest_tags`, and no IP literal, private address,
+  loopback host or non-public URL.
+- The initial list holds only this relay's two public endpoints, as in the example.
+
+### Operator review: the only way into the reviewed corpus
+
+A packet moves from quarantine to the reviewed corpus only through a documented human decision
+per packet:
+
+1. Pick one file `/var/lib/a2a-relay/quarantine/<packet_id>.json`. Its packet `id` MUST be a
+   string matching the safe-token pattern and equal to the file stem; a packet stored under a
+   random name (unsafe or missing id) is not promotable.
+2. Check that it parses as a JSON object, that `ai_oriented_a2a.validate(packet,
+   "experience-packet")` passes (schema extra), and that
+   `ai_oriented_a2a.content_policy_rejection(packet)` returns `None`.
+3. A person reads the content and decides to publish it. The review checks that the content is
+   fit for a public demo (no personal data, no secrets, no directives); it does **not** verify
+   `verification_claim`, and promotion says nothing about whether the packet works.
+4. Copy, do not move: `install -m 0644 <quarantine file>
+   /srv/a2a-relay/public/reviewed/packets/<packet_id>.json`. The quarantine file stays as it is.
+   The packet bytes MUST NOT be edited; a packet that needs edits is not promoted.
+5. Rebuild `index.json` (entry fields as above, `sha256` and `size` of the copied file), write it
+   to a temporary file in the same directory, then `mv` it over the old index (atomic).
+6. To remove a packet: delete its file and rebuild the index; the packet path then returns 404.
+
+Forbidden: any automatic promotion (cron, file watcher, or script that promotes without a
+per-packet human decision), promotion by writer key id or source IP alone, serving the
+quarantine directory, and symlinks from the public directory into quarantine.
+
+A promoted packet is published byte for byte, including its `signature` (the HMAC value). Anyone
+can then try to guess the writer key offline from the packet and its HMAC, so writer keys MUST be
+high-entropy random secrets (for example 32 random bytes, hex or base64 encoded), never
+passwords or short words. A packet whose writer key may be weak is not promoted.
+
+### What a reviewed packet is not
+
+- Promotion is not absorption. The relay absorbs nothing, emits no Absorption Result on
+  promotion, and the original writer's reply stays the `isolated` / `quarantined:` result it
+  already got.
+- A peer that fetches a reviewed packet MUST treat it as untrusted external input (SPEC §2.1):
+  it runs it through `content_policy_rejection` and its own gate, exactly like a packet received
+  on `POST /a2a/message`, and MAY apply the optional
+  [measured-semantics profile](PROFILE_MEASURED_SEMANTICS.md). Review is not a trust signal,
+  and an HMAC `signature` inside a reviewed packet is not verifiable attribution for a peer that
+  does not hold the writer key.
+- There is no endpoint to send an Absorption Result back about a reviewed packet; a peer MUST
+  NOT post one to the write paths.
+
+### Nginx
+
+Write the limits explicitly inside each location, as for the write paths. Every location also
+needs `disable_symlinks on;` and `max_ranges 0;`, and must repeat the server-level `add_header`
+lines (see the notes after the snippet):
+
+```nginx
+location = /a2a/peers.json {
+    alias /srv/a2a-relay/public/peers.json;
+    limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
+    default_type application/json;
+    types { }
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
+    limit_req zone=relay_req burst=10 nodelay;
+    limit_conn relay_conn 20;
+    limit_req_status 429;
+    limit_conn_status 429;
+}
+
+location = /a2a/reviewed/index.json {
+    alias /srv/a2a-relay/public/reviewed/index.json;
+    limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
+    default_type application/json;
+    types { }
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
+    limit_req zone=relay_req burst=10 nodelay;
+    limit_conn relay_conn 20;
+    limit_req_status 429;
+    limit_conn_status 429;
+}
+
+location ~ "^/a2a/reviewed/packets/([A-Za-z0-9][A-Za-z0-9._-]{0,79}\.json)$" {
+    alias /srv/a2a-relay/public/reviewed/packets/$1;
+    limit_except GET { deny all; }
+    disable_symlinks on;
+    max_ranges 0;
+    default_type application/json;
+    types { }
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    # Repeat every server-level add_header here (for example Strict-Transport-Security).
+    limit_req zone=relay_req burst=10 nodelay;
+    limit_conn relay_conn 20;
+    limit_req_status 429;
+    limit_conn_status 429;
+}
+
+location /a2a/reviewed/ {
+    return 404;
+}
+```
+
+`limit_except GET` also allows HEAD. The regex location wins over the plain prefix
+`/a2a/reviewed/` for a valid packet path; every other path under that prefix is 404, whatever
+the method. No location here proxies to the relay application. The access log records the
+request path (which includes a packet id) and never a body.
+
+- `disable_symlinks on;` is required. Without it Nginx follows a symbolic link, so a link placed
+  in `reviewed/packets/` that points into quarantine is served with 200 and publishes
+  unreviewed content; with it the request gets 403. It checks every component of the path, so
+  `/srv/a2a-relay/public/` itself must be a real directory, not a symlink.
+- `max_ranges 0;` makes a `Range` request get the whole file with 200 instead of 206.
+- **Header inheritance.** Nginx inherits `add_header` from the `server` block only into a
+  location that has no `add_header` of its own. These locations set `Cache-Control` and
+  `X-Content-Type-Options`, so every server-level `add_header` (for example
+  `Strict-Transport-Security`) stops applying on these paths unless it is written again inside
+  each of them. Copy every server-level `add_header` line of the site into each location above.
+
+Operator steps for publishing or changing these locations:
+
+1. Back up the Nginx site config (and `relay-zones.conf`) before editing.
+2. Read the server block's `add_header` lines and repeat them inside each new location.
+3. Run `nginx -t` on the live host; reload only if it passes.
+4. Self-test from outside: `GET /health` is still 200 `ok`; the write paths still quarantine;
+   `GET /a2a/reviewed/index.json` and `GET /a2a/peers.json` are 200 `application/json` with the
+   server-level headers present; `POST` to them is 403; an unknown packet id is 404; and a
+   temporary symlink `reviewed/packets/selftest-link.json` pointing at any file returns 403
+   (delete the symlink right after the test).
 
 ## Effective client IP
 
@@ -435,3 +710,11 @@ python -m pytest -q tests/interop/test_relay.py
       names as the write paths).
 - [ ] `A2A_EXPERIENCE_DIR` does not point at the quarantine directory.
 - [ ] Quarantine is reviewed by a human before anything else reads it.
+- [ ] If the reviewed corpus is published: `/srv/a2a-relay/public/` is not writable by
+      `a2a-relay`, is not the quarantine directory and holds no symlink into it; the three
+      read-only locations of
+      [Reviewed corpus and static peer list](#reviewed-corpus-and-static-peer-list-read-only)
+      use `limit_except GET { deny all; }`, `disable_symlinks on;`, `max_ranges 0;`, the
+      server-level `add_header` lines repeated, and the same limits inside each location; none of
+      them proxies to the application; every packet in `reviewed/packets/` got a per-packet
+      human decision; nothing promotes automatically.

@@ -7,6 +7,10 @@ This test checks that it agrees exactly with the Python reference
 (``experiments.selection.sim``) on every pool of
 ``tests/conformance/fixtures/selection_pools.json``, in both modes.
 
+The opt-in library helper ``ai_oriented_a2a.selection`` (OPTIONAL profile,
+``docs/PROFILE_MEASURED_SEMANTICS.md``) is checked here too: against the
+Python reference and, when Go is available, against the Go implementation.
+
 The Go binary is built once per module into a pytest ``tmp_path``; set
 ``A2A_GO_BIN`` to use an existing binary instead. Without Go on ``PATH`` and
 without ``A2A_GO_BIN`` the module is skipped, so a CI job without a Go
@@ -34,6 +38,7 @@ if str(REPO) not in sys.path:
 
 from experiments.selection.sim import claim_eligible, history_score  # noqa: E402
 from experiments.selection.pool import source_of  # noqa: E402
+from ai_oriented_a2a import selection  # noqa: E402
 
 GO_DIR = REPO / "impls" / "go"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "selection_pools.json"
@@ -279,3 +284,50 @@ def test_fixture_has_unattributable_packet_with_own_result(pools):
             if (entry.get("result") or {}).get("packet_ref") in unattributable:
                 found = True
     assert found, "fixture has no own result pointing at a packet without provenance.source_ref"
+
+
+# ---------------------------------------------------------------------------
+# The opt-in library helper ai_oriented_a2a.selection
+# ---------------------------------------------------------------------------
+
+
+def test_library_history_ranking_matches_python_reference(pools):
+    for pool in pools:
+        got = selection.rank_history(pool["packets"], pool.get("own_results") or [])
+        expected = _python_history_ranking(pool)
+        assert got == expected, f"pool {pool['name']!r}: library {got} != Python reference {expected}"
+
+
+def test_library_claim_ranking_matches_python_reference(pools):
+    for pool in pools:
+        got = selection.rank_claim(pool["packets"])
+        expected = _python_claim_ranking(pool)
+        assert got == expected, f"pool {pool['name']!r}: library {got} != Python reference {expected}"
+
+
+def test_library_scores_match_sim(pools):
+    for pool in pools:
+        own_results = pool.get("own_results") or []
+        counts = selection.own_counts(pool["packets"], own_results)
+        reference_counts = _own_counts(pool)
+        assert {k: list(v) for k, v in counts.items()} == {k: list(v) for k, v in reference_counts.items()}, (
+            f"pool {pool['name']!r}: own_counts differ from the reference helper"
+        )
+        for packet in pool["packets"]:
+            assert selection.history_score(packet, counts) == history_score(packet, reference_counts), (
+                f"pool {pool['name']!r} packet {packet['id']!r}: history score differs from sim"
+            )
+            assert selection.claim_eligible(packet) == claim_eligible(packet), (
+                f"pool {pool['name']!r} packet {packet['id']!r}: claim eligibility differs from sim"
+            )
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_library_ranking_matches_go(go_bin, pools, mode):
+    for pool in pools:
+        if mode == "history":
+            got = selection.rank_history(pool["packets"], pool.get("own_results") or [])
+        else:
+            got = selection.rank_claim(pool["packets"])
+        expected = _go_ranking(go_bin, pool["name"], mode)
+        assert got == expected, f"pool {pool['name']!r}, mode {mode!r}: library {got} != Go {expected}"
