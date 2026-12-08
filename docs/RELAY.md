@@ -511,6 +511,16 @@ request path (which includes a packet id) and never a body.
   in `reviewed/packets/` that points into quarantine is served with 200 and publishes
   unreviewed content; with it the request gets 403. It checks every component of the path, so
   `/srv/a2a-relay/public/` itself must be a real directory, not a symlink.
+- **URI normalization.** Before it chooses a location, Nginx normalizes the request URI and
+  decodes `%2F` as `/`. A traversal-style request can therefore resolve to one of the public
+  files and return 200 instead of 404: on the live relay (2026-12-08, Asia/Shanghai),
+  `GET /a2a/reviewed/packets/..%2F..%2Fpeers.json` and `GET /a2a/reviewed/..%2Fpeers.json`
+  returned `peers.json`, and `GET /a2a/reviewed/packets/..%2Findex.json` returned
+  `reviewed/index.json`. The body is byte-identical to the canonical path, so this exposes
+  nothing new. Requests that tried to leave the public directory (toward `/etc/hostname` or
+  quarantine) returned 400. Quarantine stays protected: it is not under
+  `/srv/a2a-relay/public/`, and `disable_symlinks on;` still returns 403 for a symbolic link,
+  including one reached through such a path. This is expected Nginx behaviour, not a leak.
 - `max_ranges 0;` makes a `Range` request get the whole file with 200 instead of 206.
 - **Header inheritance.** Nginx inherits `add_header` from the `server` block only into a
   location that has no `add_header` of its own. These locations set `Cache-Control` and
