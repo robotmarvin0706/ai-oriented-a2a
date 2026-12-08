@@ -26,6 +26,9 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
 - Optional profile `measured-semantics/0` (`docs/PROFILE_MEASURED_SEMANTICS.md`) is
   opt-in only and is **not** required for baseline v0.4 compliance; see also
   `docs/COMPLIANCE.md` ("Optional profile: measured semantics").
+- Optional helpers `ai_oriented_a2a.selection` and `ai_oriented_a2a.repro_fastpath`
+  implement parts of that profile. They are explicit imports only (not in `__all__`)
+  and are not loaded by `import ai_oriented_a2a`.
 
 ## Working on the repository
 
@@ -47,9 +50,10 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
 - Experiment 5 (`experiments/multi_model/`) official trial and main-run artifacts are written
   to a maintainer-specified persistent `--out` directory shared by the trial and the main run.
   Do not hand-edit those artifacts, do not delete or rerun an already-written official `--out`
-  tree, and do not treat a trial-phase `headline_rule` as a conclusion. If experiment 5 results
-  are later committed (for example `experiments/multi_model/*_RESULTS.md` or `summaries/`),
-  those files are also generated artifacts and must not be hand-edited.
+  tree, and do not treat a trial-phase `headline_rule` as a conclusion. Experiment 5 results
+  are committed on `main`: `experiments/multi_model/MULTI_MODEL_RESULTS.md` and
+  `experiments/multi_model/summaries/`. Those files are also generated artifacts and must not
+  be hand-edited.
 - Experiments write nothing by default. Regenerate committed data only with
   `--results --summary-dir --data-dir`. One-off runs for experiment 4 and earlier, and
   experiment 5 `--phase replay`, may still use `/tmp`. Experiment 5 `--phase pilot` and
