@@ -36,11 +36,11 @@ SR_E_LOSS = 0.03
 OVERHEAD_CEILING = 0.03
 SEEDS = (707, 808, 909, 1010, 1111, 1212)
 
-# Register the repair arms with the cost-guardrail helpers so the frozen
-# watch/baseline logic can be reused without editing that module.
-cg.ALL_ARMS = tuple(dict.fromkeys(cg.ALL_ARMS + ARMS))
+# Register only the watched repair arms with the cost-guardrail helper so the
+# frozen watch/baseline logic can be reused without editing that module. Do not
+# extend cg.ALL_ARMS: the cost-guardrail default arm set must stay unchanged
+# when both experiments are imported in one test process.
 cg.COST_ARMS = tuple(dict.fromkeys(cg.COST_ARMS + ("R_watch", "R_cap_watch", "RB")))
-cg.ARM_NAMES.update(ARM_NAMES)
 
 
 def repair_policy(policy: Any) -> Dict[str, Any]:
@@ -61,7 +61,19 @@ def repair_policy(policy: Any) -> Dict[str, Any]:
 def _new_state(label: str, seed: int, run: int, stream: Any, cache: Any, tool: str) -> hs.ArmState:
     if label not in ARMS:
         raise ValueError(f"unknown arm {label!r}")
-    state = cg._new_state(label, seed, run, stream, cache, tool)
+    host = hs.ToolHost(hs.Case(stream.run_seed, 1), tool=tool)
+    state = hs.ArmState(
+        label=label, seed=seed, run=run, tool=tool, stream=stream, cache=cache, host=host,
+    )
+    state.base_calls = None
+    state.base_tokens = None
+    state.active_watch = None
+    state.install_records: List[Dict[str, Any]] = []
+    state.cost_guard_events: List[Dict[str, Any]] = []
+    state.cost_guard_rollbacks = 0
+    state.cost_guard_class_h_blocks = 0
+    state.cost_guard_false_rollbacks = 0
+    state._pending_snapshot = None
     state.install_intervals: List[Dict[str, Any]] = []
     state.repair_records: List[Dict[str, Any]] = []
     state.repair_kept = 0
@@ -117,10 +129,8 @@ _CG_TRIGGER = cg._trigger_cost_guard
 def _trigger_with_repair(
     state: hs.ArmState, task: int, watch: Dict[str, Any], call_ratio: float, token_ratio: float
 ) -> None:
-    if state.label == "RB":
-        _CG_TRIGGER(state, task, watch, call_ratio, token_ratio)
-        return
     if state.label not in ("R_watch", "R_cap_watch"):
+        _CG_TRIGGER(state, task, watch, call_ratio, token_ratio)
         return
     if state.label == "R_cap_watch" and watch.get("repaired"):
         _CG_TRIGGER(state, task, watch, call_ratio, token_ratio)
