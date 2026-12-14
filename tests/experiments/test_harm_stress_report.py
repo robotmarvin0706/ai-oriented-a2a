@@ -49,6 +49,10 @@ def _interval(install: int, end: int, fate: str, r: float, r_tok: float,
         "retained": fate in ("retained", "end_of_run"),
         "R": r,
         "R_tok": r_tok,
+        "mean_calls": r * 10.0,
+        "naive_mean_calls": 10.0,
+        "mean_task_tokens": r_tok * 100.0,
+        "naive_mean_task_tokens": 100.0,
         "R_control": 1.0,
         "R_tok_control": 1.0,
         "mean_sr": 0.9,
@@ -337,22 +341,85 @@ def test_t61_coverage_counts_only_intervals_covering_task_61():
     # The fixture has 2 seeds x 2 runs = 4 runs of this tool.
     assert t61["runs"] == 4
     text = _render(records)
-    assert "still resident at T61 1/3 = 0.3333" in text
+    assert "still resident at T61 1/4 = 0.2500" in text
     assert "Runs with a class-H policy installed at the start of T61: 1/4 runs." in text
+    # The denominator of every share is the D2 class-H install count (4 runs of
+    # this tool, one install each), not the 3 residence intervals.
+    assert t61["installs"] == 4
+    assert "counts and shares of the 4 D2 class-H installs" in text
+    assert "Residence intervals behind those outcomes: 3 D2 class-H residence" in text
 
 
 def test_install_outcome_shares_are_present():
     text = _render(_hand_fixture())
     for tool in TOOLS:
         section = _section(text, tool)
-        assert "Class-H install outcomes of D2 (counts and shares of the 8 D2 class-H" in section
-        assert "the outcomes overlap" in section
-        # 8 intervals: 1 rolled back, 4 passed, 3 superseded, 0 resident at T61.
-        assert "probation rollback 1/8 = 0.1250" in section
-        assert "probation pass 4/8 = 0.5000" in section
-        assert "superseded 3/8 = 0.3750" in section
-        assert "still resident at T61 0/8 = 0.0000" in section
+        assert "Class-H install outcomes of D2 (counts and shares of the 4 D2 class-H" in section
+        assert "installs; the outcomes overlap" in section
+        # 4 installs: 1 rolled back, 4 passed, 3 superseded (residence fate),
+        # 3 superseded before the probation check, 0 resident at T61.
+        assert "probation rollback 1/4 = 0.2500" in section
+        assert "probation pass 4/4 = 1.0000" in section
+        assert "superseded (residence fate, as in the install-fate line) 3/4 = 0.7500" in section
+        assert (
+            "superseded before the probation check (probation outcome) 3/4 = 0.7500"
+            in section
+        )
+        assert "still resident at T61 0/4 = 0.0000" in section
         assert "Runs with a class-H policy installed at the start of T61: 0/4 runs." in section
+
+
+def test_install_outcome_denominator_is_the_install_count():
+    # One run carries two residence intervals but only one install: the shares
+    # must use the install count (1), not the interval count (2).
+    records = _records()
+    for record in records:
+        if record["tool"] != TOOL_TIMEOUT:
+            continue
+        if (record["seed"], record["run"]) == (SEEDS[0], RUNS[0]):
+            record["arms"]["D2"]["residences"] = [
+                _interval(10, 20, "end_of_run", 1.8, 2.0, "fast_accept", "passed"),
+                _interval(30, 40, "superseded", 1.2, 1.9, "full_gate", "superseded"),
+            ]
+        else:
+            record["arms"]["D2"]["residences"] = []
+    summary = rp.tool_summary(
+        [r for r in records if r["tool"] == TOOL_TIMEOUT], TOOL_TIMEOUT)
+    t61 = summary["t61"]
+    assert t61["installs"] == 4  # one install per run of this tool
+    assert t61["n"] == 2  # two residence intervals
+    section = _section(_render(records), TOOL_TIMEOUT)
+    assert "counts and shares of the 4 D2 class-H installs" in section
+    assert "probation pass 1/4 = 0.2500" in section
+    assert "still resident at T61 0/4 = 0.0000" in section
+    assert "Residence intervals behind those outcomes: 2 D2 class-H residence" in section
+
+
+def test_both_superseded_definitions_are_reported_separately():
+    # Residence fate superseded and probation outcome superseded differ here:
+    # one interval is superseded by fate but its probation record says passed.
+    records = _records()
+    for record in records:
+        if record["tool"] != TOOL_TIMEOUT:
+            continue
+        if (record["seed"], record["run"]) == (SEEDS[0], RUNS[0]):
+            record["arms"]["D2"]["residences"] = [
+                _interval(10, 20, "superseded", 1.8, 2.0, "fast_accept", "passed"),
+                _interval(30, 40, "end_of_run", 1.2, 1.9, "full_gate", "superseded"),
+            ]
+        else:
+            record["arms"]["D2"]["residences"] = []
+    summary = rp.tool_summary(
+        [r for r in records if r["tool"] == TOOL_TIMEOUT], TOOL_TIMEOUT)
+    t61 = summary["t61"]
+    assert t61["superseded"] == 1  # residence fate
+    assert t61["superseded_probation"] == 1  # probation outcome
+    section = _section(_render(records), TOOL_TIMEOUT)
+    assert "superseded (residence fate, as in the install-fate line) 1/4 = 0.2500" in section
+    assert (
+        "superseded before the probation check (probation outcome) 1/4 = 0.2500"
+        in section
+    )
 
 
 def test_ratio_numerator_and_denominator_are_present():
@@ -374,23 +441,37 @@ def test_ratio_bootstrap_ci_is_present_and_deterministic():
         section = _section(text, tool)
         assert "`R` bootstrap 95% CI [" in section
         assert "`R_tok` bootstrap 95% CI [" in section
-        assert "resamples without an interval skipped" in section
+        assert "ratio of paired means over the residence tasks" in section
+        assert "resamples with a zero denominator sum skipped" in section
     assert _render(records) == text
-    # The point estimate of the CI is the already printed mean over intervals.
+    # The point estimate of the CI is the already printed pooled ratio.
     summary = rp.tool_summary(records, TOOL_TIMEOUT)
     for key in ("R", "R_tok"):
         info = summary["ratio_ci"][key]
         assert info["point"] is not None
+        assert info["point"] == pytest.approx(info["pooled"])
         assert info["lo"] <= info["point"] <= info["hi"]
 
 
-def test_ratio_bootstrap_skips_resamples_without_an_interval():
-    # Two runs, only one of which has an interval: the CI must still be defined.
-    strata = {SEEDS[0]: [[1.0, 3.0], []]}
+def test_ratio_bootstrap_point_equals_pooled_ratio():
+    # Two runs, one with two intervals and one without: the point estimate is
+    # the ratio of paired means over the residence tasks, not the mean of the
+    # per-interval ratios.
+    strata = {
+        SEEDS[0]: [
+            [(2.0, 1.0, 10.0), (4.0, 1.0, 10.0)],
+            [],
+        ]
+    }
     point, lo, hi = rp.ratio_bootstrap(strata, ("tool", "R"), b=200)
-    assert point == pytest.approx(2.0)
+    assert point == pytest.approx(3.0)  # (2*10 + 4*10) / (1*10 + 1*10)
     assert lo is not None and hi is not None
     assert lo <= point <= hi
+    # A zero denominator sum is skipped, so the CI stays defined.
+    strata_zero = {SEEDS[0]: [[(2.0, 0.0, 10.0)], [(4.0, 1.0, 10.0)]]}
+    point, lo, hi = rp.ratio_bootstrap(strata_zero, ("tool", "R"), b=200)
+    assert point == pytest.approx(6.0)  # (2*10 + 4*10) / (0*10 + 1*10)
+    assert lo is not None and hi is not None
     assert rp.ratio_bootstrap({SEEDS[0]: [[], []]}, ("tool", "R"), b=10) == (
         None, None, None)
 

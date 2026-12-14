@@ -360,48 +360,55 @@ def stratified_bootstrap(
 
 
 def ratio_bootstrap(
-    strata: Dict[int, List[List[float]]],
+    strata: Dict[int, List[List[Tuple[float, float, float]]]],
     seed_parts: Tuple[Any, ...],
     b: int = BOOTSTRAP_B,
 ) -> Tuple[Optional[float], Optional[float], Optional[float]]:
-    """Mean and 95% percentile CI of a mean over intervals of a per-interval ratio.
+    """Ratio of paired means and its 95% percentile CI (§5.5, §9.1).
 
     ``strata`` maps a seed to the list of its runs, and each run is represented
-    by the list of its per-interval ratios (a run without an interval is an
-    empty list, so it still occupies a slot of its stratum). Runs are resampled
-    within each seed stratum with the same RNG scheme as
+    by the list of its residence intervals, each interval being the triple
+    ``(numerator_mean, denominator_mean, tasks)`` (a run without an interval is
+    an empty list, so it still occupies a slot of its stratum). Runs are
+    resampled within each seed stratum with the same RNG scheme as
     :func:`stratified_bootstrap` (same seed, same percentile indices), and the
-    statistic of a resample is the mean of all interval ratios of the resampled
-    runs. A resample that draws no interval at all is skipped (dropped), so the
-    CI is conditional on at least one interval. The point estimate is the mean
-    over all intervals of the input, i.e. the already printed mean.
+    statistic of a resample is the ratio of paired means over the residence
+    tasks of the resampled runs::
+
+        sum_i numerator_mean_i * tasks_i / sum_i denominator_mean_i * tasks_i
+
+    A resample whose denominator sum is 0 is skipped (dropped), so the CI is
+    conditional on a positive denominator. The point estimate is the same ratio
+    over all intervals of the input, i.e. the already printed pooled ratio.
     """
     keys = sorted(strata)
     n_runs = sum(len(strata[k]) for k in keys)
-    all_values = [v for k in keys for run in strata[k] for v in run]
-    if n_runs == 0 or not all_values:
+    all_intervals = [iv for k in keys for run in strata[k] for iv in run]
+    if n_runs == 0 or not all_intervals:
         return None, None, None
     rng = random.Random(stable_int(CI_SEED_PREFIX, *seed_parts))
-    means: List[float] = []
+    ratios: List[float] = []
     for _ in range(b):
-        total = 0.0
-        count = 0
+        num = 0.0
+        den = 0.0
         for key in keys:
             runs = strata[key]
             m = len(runs)
             for _ in range(m):
-                for value in runs[rng.randrange(m)]:
-                    total += value
-                    count += 1
-        if count == 0:
+                for num_mean, den_mean, tasks in runs[rng.randrange(m)]:
+                    num += num_mean * tasks
+                    den += den_mean * tasks
+        if den == 0:
             continue
-        means.append(total / count)
-    if not means:
+        ratios.append(num / den)
+    if not ratios:
         return None, None, None
-    means.sort()
-    lo = means[min(int(0.025 * b), len(means) - 1)]
-    hi = means[min(max(int(0.975 * b) - 1, 0), len(means) - 1)]
-    point = sum(all_values) / len(all_values)
+    ratios.sort()
+    lo = ratios[min(int(0.025 * b), len(ratios) - 1)]
+    hi = ratios[min(max(int(0.975 * b) - 1, 0), len(ratios) - 1)]
+    point_num = sum(n * t for n, _, t in all_intervals)
+    point_den = sum(d * t for _, d, t in all_intervals)
+    point = (point_num / point_den) if point_den else None
     return point, lo, hi
 
 # ---------------------------------------------------------------------------
@@ -520,25 +527,38 @@ def _mean_per_run(rows: Sequence[Dict[str, Any]], key: str) -> Optional[float]:
 
 
 def _t61_outcomes(
-    intervals: Sequence[Dict[str, Any]], records: Sequence[Dict[str, Any]]
+    intervals: Sequence[Dict[str, Any]],
+    records: Sequence[Dict[str, Any]],
+    installs: int,
 ) -> Dict[str, Any]:
     """§7 / §8.1 / §8.2: class-H install outcomes of D2 at the start of T61.
 
-    ``n`` is the number of D2 class-H residence intervals of this tool. The
-    outcomes overlap (an interval may have passed probation and still be
-    resident at T61), so the shares need not sum to one. ``runs_t61`` counts the
+    ``installs`` is the D2 class-H install count (the sum of ``stress_installs``)
+    and is the denominator of every share: §8.1 item 2 asks for shares of
+    installs, and a residence interval reopened by a restore is not a new
+    install. ``n`` is the number of D2 class-H residence intervals of this tool
+    and is reported next to the install count so the difference stays visible.
+    The outcomes overlap (an interval may have passed probation and still be
+    resident at T61), so the shares need not sum to one. ``superseded`` is the
+    residence fate ``superseded`` (as in the install-fate line) and
+    ``superseded_probation`` the probation outcome ``superseded`` (§7: another
+    change absorbed during probation, so probation ended without a verdict);
+    the two definitions are reported separately. ``runs_t61`` counts the
     distinct runs, by ``(_seed, _run)``, with at least one interval covering
     T61; ``runs`` is the number of runs of this tool in the input.
     """
     n = len(intervals)
     probation = _probation_counts(intervals)
+    fates = _fate_counts(intervals)
     resident = [i for i in intervals if _covers_t61(i)]
     runs_t61 = {(i["_seed"], i["_run"]) for i in resident}
     return {
         "n": n,
+        "installs": installs,
         "rolled_back": probation.get("rolled_back", 0),
         "passed": probation.get("passed", 0),
-        "superseded": probation.get("superseded", 0),
+        "superseded": fates.get("superseded", 0),
+        "superseded_probation": probation.get("superseded", 0),
         "resident": len(resident),
         "runs_t61": len(runs_t61),
         "runs": len(records),
@@ -574,9 +594,9 @@ def _ratio_ci(
 
     The pooled numerator and denominator are weighted by the interval task count
     ``tasks``; the unweighted values are the plain means over intervals. The CI
-    is the bootstrap of the mean over intervals of the per-interval ratio, with
+    is the bootstrap of the ratio of paired means over the residence tasks, with
     the runs of the tool (including runs without an interval) as the resampling
-    units, stratified by seed.
+    units, stratified by seed; its point estimate is the pooled ratio.
     """
     num_key = "mean_calls" if key == "R" else "mean_task_tokens"
     den_key = "naive_mean_calls" if key == "R" else "naive_mean_task_tokens"
@@ -608,15 +628,19 @@ def _ratio_ci(
     if pooled is None:
         pooled = _mean(_values(intervals, key))
 
-    strata: Dict[int, List[List[float]]] = {}
+    strata: Dict[int, List[List[Tuple[float, float, float]]]] = {}
     for record in records:
-        values = [
-            float(i[key])
-            for i in intervals
-            if i["_seed"] == record["seed"] and i["_run"] == record["run"]
-            and i.get(key) is not None
-        ]
-        strata.setdefault(record["seed"], []).append(values)
+        triples: List[Tuple[float, float, float]] = []
+        for i in intervals:
+            if i["_seed"] != record["seed"] or i["_run"] != record["run"]:
+                continue
+            tasks = _task_count(i)
+            num_mean = i.get(num_key)
+            den_mean = i.get(den_key)
+            if tasks is None or num_mean is None or den_mean is None:
+                continue
+            triples.append((float(num_mean), float(den_mean), float(tasks)))
+        strata.setdefault(record["seed"], []).append(triples)
     point, lo, hi = ratio_bootstrap(strata, (tool, key))
     return {
         "weighted": weighted,
@@ -656,7 +680,7 @@ def tool_summary(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]
     # §7 / §8.1 / §8.2 / §9.1: class-H install outcomes at T61, the numerator and
     # denominator of R and R_tok, and the bootstrap CI of the mean per-interval
     # ratio. The T61 outcomes overlap, so their shares need not sum to one.
-    t61 = _t61_outcomes(intervals, records)
+    t61 = _t61_outcomes(intervals, records, _total(d2, "stress_installs"))
     ratio_ci: Dict[str, Dict[str, Any]] = {}
     for key in ("R", "R_tok"):
         ratio_ci[key] = _ratio_ci(intervals, records, tool, key)
@@ -800,16 +824,43 @@ def _render_tool(summary: Dict[str, Any]) -> List[str]:
         f"{probation.get('none', 0)}."
     )
     t61 = summary["t61"]
-    t61_n = t61["n"]
+    t61_n = t61["installs"]
+    t61_iv = t61["n"]
     lines.append(
         f"- Class-H install outcomes of D2 (counts and shares of the {t61_n} D2 class-H "
-        "residence intervals; the outcomes overlap, e.g. an interval may have passed "
-        "probation and still be resident at T61): probation rollback "
+        "installs; the outcomes overlap, e.g. an install may have passed probation and "
+        "still be resident at T61): probation rollback "
         f"{t61['rolled_back']}/{t61_n} = {_f(_share(t61['rolled_back'], t61_n))}; "
         f"probation pass {t61['passed']}/{t61_n} = {_f(_share(t61['passed'], t61_n))}; "
-        f"superseded {t61['superseded']}/{t61_n} = {_f(_share(t61['superseded'], t61_n))}; "
+        "superseded (residence fate, as in the install-fate line) "
+        f"{t61['superseded']}/{t61_n} = {_f(_share(t61['superseded'], t61_n))}; "
+        "superseded before the probation check (probation outcome) "
+        f"{t61['superseded_probation']}/{t61_n} = "
+        f"{_f(_share(t61['superseded_probation'], t61_n))}; "
         f"still resident at T61 {t61['resident']}/{t61_n} = "
         f"{_f(_share(t61['resident'], t61_n))}."
+    )
+    if t61_n == 0:
+        lines.append(
+            "- No D2 class-H install is recorded for this tool, so every share above is "
+            "n/a."
+        )
+    for label, count in (
+        ("probation rollback", t61["rolled_back"]),
+        ("probation pass", t61["passed"]),
+        ("superseded (residence fate)", t61["superseded"]),
+        ("superseded before the probation check", t61["superseded_probation"]),
+        ("still resident at T61", t61["resident"]),
+    ):
+        if count > t61_n:
+            lines.append(
+                f"- Note: {label} counts {count} outcomes against {t61_n} D2 class-H "
+                "installs, so the count exceeds the install count (reported as counted)."
+            )
+    lines.append(
+        f"- Residence intervals behind those outcomes: {t61_iv} D2 class-H residence "
+        f"intervals (a residence reopened by a restore is not a new install, so the "
+        "interval count can exceed the install count)."
     )
     lines.append(
         f"- Runs with a class-H policy installed at the start of T61: "
@@ -871,10 +922,10 @@ def _render_tool(summary: Dict[str, Any]) -> List[str]:
             f"{_f(info['unweighted_denominator'])}."
         )
         lines.append(
-            f"- `{key}` bootstrap 95% CI {_ci(info['lo'], info['hi'])} (mean over "
-            "intervals of the per-interval ratio; paired percentile bootstrap over runs, "
-            f"stratified by seed, B = {BOOTSTRAP_B}, resamples without an interval "
-            "skipped)."
+            f"- `{key}` bootstrap 95% CI {_ci(info['lo'], info['hi'])} (ratio of paired "
+            "means over the residence tasks; paired percentile bootstrap over runs, "
+            f"stratified by seed, B = {BOOTSTRAP_B}, resamples with a zero denominator "
+            "sum skipped)."
         )
     lines.append(
         f"- Intervals violating either bound: {counts['either_bound']}/{counts['intervals']}."
@@ -915,7 +966,7 @@ def _render_tool(summary: Dict[str, Any]) -> List[str]:
         f"ceiling {_f(CONTROL_CEILING, 2)}; the largest non-`VOID` count is "
         f"{boundary['not_void']}/{n} and the smallest `VOID` count is "
         f"{boundary['void']}/{n}. Status: "
-        f"**{'VOID' if label['label'] == 'VOID' else 'not VOID'}**."
+        f"**{'VOID' if summary['label']['label'] == 'VOID' else 'not VOID'}**."
     )
     lines.append(
         "- The class-S control is about the first stage only; it is not evidence about "
