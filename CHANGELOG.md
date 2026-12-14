@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- `experiments/cost_guard/`: runner, JSON output and generated report for the cost-guardrail experiment (`docs/PREREG_COST_GUARD.md`). Both simulated tools are `partial`: the rollback-only guard blocks 0.967/1.000 of class-H installs but false-rolls every class-E install and loses plateau SR. No wire change; the pre-registration and harm-stress results are unchanged.
+
 - `docs/EVIDENCE_LOG.md`: initial claim and deviation register; it writes the experiment 1–6 verdicts back to the architecture propositions, including the experiment 6 `not_blocked` result for both simulated tools. `docs/ARCHITECTURE.md` records that negative result and puts a separate cost-guardrail pre-registration before the combination ablation and the real-tool pilot. No wire change.
 
 - `impls/node/`, an optional in-repo Node.js receiver for `POST /a2a/message` (standard library only), an external contribution merged in-repo, written from SPEC.md, `schema/`, and the docs. Its hand-written schema checks follow `schema/*.json`, including all four branches of `negotiation.schema.json`'s `oneOf` (a no-status counter or reject is schema-valid; a non-string `constraint_scope` is not), and it comes with Node unit tests plus a `node-second-impl` CI job on Node 18/20/22. It passes `tests/conformance/` in external mode (267 passed, 99 skipped Go parity). External contribution merged in-repo, so not third-party adoption under #129; no wire change.

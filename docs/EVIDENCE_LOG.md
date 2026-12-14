@@ -47,6 +47,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H3` | The guarded `repro` fast path reduces tokens with non-inferior plateau SR and bounded harm. | `supported` | E2/E3 | Experiment 3: +0.171 relative tokens, +0.016 ΔSR, +0.006 harm difference; experiment 4 (+0.152/+0.013/0); experiment 5: qwen +0.1519 and deepseek +0.1518, both R1a, `glm-5.2` VOID. | Rule host and hosted models on two simulated tools; not real tools; models not pooled. | Host-layer claim; experiment 6 now tests the guardrail separately. |
 | `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; a separate cost-guardrail pre-registration is the next step. |
 | `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
+| `H6` | A rollback-only cost guard blocks class-H cost harm without false-rolling effective packets or losing plateau SR. | `falsified` | E2 | Experiment 7: both tools `partial`; block rate 0.967 (web) and 1.000 (rate); class-E false-rollback rate 1.000 on both; plateau SR delta −0.481 (web) and −0.740 (rate). See `experiments/cost_guard/COST_GUARD_RESULTS.md`. | `deterministic-rule-host-v1`, the committed class-H packet, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the partial result; the next step is a cost-capped policy-repair pre-registration, not another rollback-only guard. |
 | `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
 | `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
 | `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
@@ -62,6 +63,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 4 | One-model replication of experiment 3 | R1a | Relative token reduction +0.152 [0.118, 0.186]; ΔSR +0.013 [0.000, 0.040]; harm 0; derive match 1.000 | One model, one provider, two simulated tools, 40 runs; harm guard not stressed | `experiments/llm_host/LLM_HOST_RESULTS.md` |
 | 5 | Three-model replication of experiment 3 | 2 R1a + 1 VOID, not pooled | qwen +0.1519, deepseek +0.1518; `glm-5.2` VOID (V1 failed); N = 40/model | Three models, one provider/region, two simulated tools, 160 groups | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
 | 6 | Existing harm guardrail against `stress_cost` class-H | **not_blocked** (negative) | `web_search_timeout` and `rate_limited_api_429` both order 2, `retained_and_cost_violation`; details below | `deterministic-rule-host-v1`, one class-H packet, two simulated tools, 160 groups | `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
+| 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_guard/COST_GUARD_RESULTS.md` |
 
 ### Experiment 6 detail (per tool, not pooled)
 
@@ -110,18 +112,17 @@ Known limits attached to the current claims:
 - The paired C values are reported contrasts, not a runtime baseline.
 - Experiment 5's guardrail was not exercised. Experiment 6 separately stress-tests the
   existing guardrail; it does not retroactively validate experiment 5's SAFE result.
+- Experiment 7's guard is rollback-only. Its class-E false-rollback rate of 1.000 is a
+  failure of the joint criterion, not evidence that a policy-repair guard would fail.
 
 ## Next actions
 
-1. **Cost-guardrail pre-registration (separate from this ledger).** Do not amend
-   `docs/PREREG_HARM_STRESS.md`. The new pre-registration must state:
-   - the observable baseline (a live receiver cannot compute the paired A counterfactual);
-   - whether the call and token caps are AND or OR, and why the call cap has value beyond
-     the current class-H packet;
-   - that the guard applies to every install route, including installs with no probation
-     record (experiment 6 had 24 such web installs);
-   - a fresh confirmation or held-out stressor, plus class-E false-rollback and guard-cost
-     endpoints.
+1. **Successor pre-registration: cost-capped policy repair.** Experiment 7's rollback-only
+   cost guard is `partial` on both tools: it blocks the class-H cost but false-rolls every
+   class-E install and loses plateau SR. The successor should repair the policy instead of
+   rolling it back (for example cap `max_attempts`, retry budgets or backoff), and judge it
+   by cost per success or net utility rather than strict SR non-inferiority. Do not amend
+   `docs/PREREG_COST_GUARD.md`.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
 4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
