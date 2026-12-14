@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `191391417064026e50bd51451d7c5bd80e6fbe44` (merge of #142, 2026-12-14).
+- Baseline: `main` `1f2229b4422534901d7a7a1aadfd436c3b74c9e4` (merge of #143, 2026-12-14).
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -49,6 +49,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
 | `H6` | A rollback-only cost guard blocks class-H cost harm without false-rolling effective packets or losing plateau SR. | `falsified` | E2 | Experiment 7: both tools `partial`; block rate 0.967 (web) and 1.000 (rate); class-E false-rollback rate 1.000 on both; plateau SR delta −0.481 (web) and −0.740 (rate). See `experiments/cost_guard/COST_GUARD_RESULTS.md`. | `deterministic-rule-host-v1`, the committed class-H packet, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the partial result; the next step is a cost-capped policy-repair pre-registration, not another rollback-only guard. |
 | `H7` | Capping `max_attempts` at 3 lowers class-H cost per success without harming class-E packets. | `falsified` | E2 | Experiment 8: both tools `not_repaired`; web CPS_H ratio 1.901, SR_H 0.619 vs D2 0.877, class-E CPS 1.472× D2; rate CPS_H ratio 4.642, SR_H 0.254 vs D2 0.997, class-E CPS 3.526× D2. See `experiments/cost_repair/COST_REPAIR_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the negative result; a blind retry cap is not a working repair. The next design is a success-aware repair or cost-aware selection, not another cap. |
+| `H8` | A host-local net-utility or Pareto selector improves utility/Pareto over D2. | `not_improved` | E2 | Experiment 9: both tools `not_improved`; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998. See `experiments/utility_select/UTILITY_SELECTION_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records that D2 remains on the frontier; stop the synthetic guard/selection line and move to combination ablation or the real-tool pilot. |
 | `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
 | `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
 | `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
@@ -66,6 +67,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 6 | Existing harm guardrail against `stress_cost` class-H | **not_blocked** (negative) | `web_search_timeout` and `rate_limited_api_429` both order 2, `retained_and_cost_violation`; details below | `deterministic-rule-host-v1`, one class-H packet, two simulated tools, 160 groups | `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
 | 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_guard/COST_GUARD_RESULTS.md` |
 | 8 | Cost-capped policy repair (`max_attempts = 3`) | **not_repaired** (negative) | Both tools order 4; web CPS_H ratio 1.901, SR_H 0.619 vs 0.877; rate CPS_H ratio 4.642, SR_H 0.254 vs 0.997; class-E CPS worsens on both | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_repair/COST_REPAIR_RESULTS.md` |
+| 9 | Net-utility / Pareto selection | **not_improved** (negative) | Both tools order 5; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/utility_select/UTILITY_SELECTION_RESULTS.md` |
 
 ### Experiment 6 detail (per tool, not pooled)
 
@@ -118,6 +120,9 @@ Known limits attached to the current claims:
   failure of the joint criterion, not evidence that a policy-repair guard would fail.
 - Experiment 8's repair is a blind retry cap. Its `not_repaired` result is evidence against
   that cap, not evidence that every success-aware repair or selection rule would fail.
+- Experiment 9's selector uses 10-task pre/post windows, not a paired counterfactual. Its
+  `not_improved` result is evidence that these two selection rules did not beat D2 on these
+  seeds; it is not a general impossibility result for all selectors.
 
 ## Post-hoc diagnostic (not a registered result)
 
@@ -145,12 +150,10 @@ criterion, not absolute cost alone.
 
 ## Next actions
 
-1. **Successor design: net-utility or Pareto selection.** The post-hoc CPS diagnostic above
-   shows that class-H is not uniformly a cost harm; on `rate_limited_api_429` D2 is cheaper
-   per success than naive A, and on `web_search_timeout` it trades higher CPS for higher SR.
-   The next pre-registration should choose between the installed policy and the pre-install
-   baseline using a success-aware selection rule, not absolute cost alone. Do not amend
-   `docs/PREREG_COST_REPAIR.md`, `docs/PREREG_COST_GUARD.md` or `docs/PREREG_HARM_STRESS.md`.
+1. **Close the synthetic guard/selection line.** Experiments 6–9 are all negative or partial:
+   `not_blocked`, `partial`, `not_repaired`, `not_improved`. The CPS diagnostic and the
+   selection experiment both leave D2 on the frontier. Do not write another synthetic
+   guard/repair/selection pre-registration without new evidence.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
 4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
