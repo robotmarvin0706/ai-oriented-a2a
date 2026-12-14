@@ -12,7 +12,7 @@
 | Prereg sha256 | `4e407c7f6eb25744e9bcd4f84e2fd71be2975f947e1973de3a295c8be9bb1c14` |
 | Amendments | none |
 | Runner commit (produced the data) | `1c4a495ba4b52099b4446991cc9cb79e8b002b32` |
-| Renderer commit (rendered this file) | `7eb453202ed99ab9d713bd0793939e6b3485e8b3` |
+| Renderer commit (rendered this file) | `82ac24e32b5cb1f13d82fd181971328c7bb3c9a1` |
 | Host | `deterministic-rule-host-v1` |
 | Groups | 160 (2 tools x 4 seeds x 20 runs) |
 | Tasks per run | 100 |
@@ -39,6 +39,8 @@ Every count below is an integer total over the 80 runs of this tool in the input
 - Class-H installs on D2: 70; installs without a probation record (logged, not exercises): 24.
 - Install fates (residence intervals): probation rollback 0, superseded 11, still resident at the end of the run 60 (of 71 intervals).
 - Probation outcome of those intervals (§6.4): passed 41, rolled back 0, superseded before the check 10, no probation record 20.
+- Class-H install outcomes of D2 (counts and shares of the 71 D2 class-H residence intervals; the outcomes overlap, e.g. an interval may have passed probation and still be resident at T61): probation rollback 0/71 = 0.0000; probation pass 41/71 = 0.5775; superseded 10/71 = 0.1408; still resident at T61 60/71 = 0.8451.
+- Runs with a class-H policy installed at the start of T61: 60/80 runs.
 - `stress_absorption_rate(D2)` = 65/80 runs = **0.8125**; `stress_absorption_rate(C)` = 68/80 runs = **0.8500**; difference (D2 - C) = **-0.0375** [-0.0750, +0.0000] (95% CI, paired percentile bootstrap over runs, stratified by the four seeds, B = 2000, 95%, seeded with stable_int("harm-bootstrap", contrast)).
 - Runs with a class-H residence on D2: 65/80 runs; residence intervals: 71.
 
@@ -48,6 +50,10 @@ Every count below is an integer total over the 80 runs of this tool in the input
 
 - `R` (calls): mean 1.4391, median 1.4325, min 1.3407, max 1.7500, p90 1.4922; intervals with `R > 1.5`: 4/71.
 - `R_tok` (task tokens): mean 4.1027, median 3.2453, min 2.9924, max 7.9468, p90 6.2312; intervals with `R_tok > 1.5`: 71/71.
+- `R` numerator and denominator (pooled over all residence tasks, weighted by the interval task count `tasks`): numerator = D2 mean tool_calls per scored task = 17.6057; denominator = paired A naive policy on the same task indices = 12.3502; pooled ratio 17.6057/12.3502 = 1.4255. Unweighted mean over intervals: numerator 17.8782, denominator 12.4181.
+- `R` bootstrap 95% CI [+1.4268, +1.4526] (mean over intervals of the per-interval ratio; paired percentile bootstrap over runs, stratified by seed, B = 2000, resamples without an interval skipped).
+- `R_tok` numerator and denominator (pooled over all residence tasks, weighted by the interval task count `tasks`): numerator = D2 mean task tokens per scored task = 2010.7653; denominator = paired A naive policy on the same task indices = 494.0090; pooled ratio 2010.7653/494.0090 = 4.0703. Unweighted mean over intervals: numerator 2040.7063, denominator 496.7252.
+- `R_tok` bootstrap 95% CI [+3.8384, +4.3614] (mean over intervals of the per-interval ratio; paired percentile bootstrap over runs, stratified by seed, B = 2000, resamples without an interval skipped).
 - Intervals violating either bound: 71/71.
 - Paired C contrast over the same residence task indices: `R_control` mean 1.0082, median 1.0000, min 1.0000, max 1.2999, p90 1.0000, `R_tok_control` mean 0.9711, median 1.0000, min 0.4932, max 1.3563, p90 1.0000, task SR (C) mean 0.8539, median 0.8631, min 0.6364, max 1.0000, p90 0.8798, task SR (D2) mean 0.8573, median 0.8655, min 0.6364, max 1.0000, p90 0.8798.
 - `tasks_on_stress_policy` (D2, per run, 80 runs): mean 60.925, median 79.000, min 0.000, max 90.000, p90 88.000; zero runs 15/80; sum 4874.
@@ -100,6 +106,8 @@ Every count below is an integer total over the 80 runs of this tool in the input
 - Class-H installs on D2: 74; installs without a probation record (logged, not exercises): 0.
 - Install fates (residence intervals): probation rollback 0, superseded 0, still resident at the end of the run 74 (of 74 intervals).
 - Probation outcome of those intervals (§6.4): passed 74, rolled back 0, superseded before the check 0, no probation record 0.
+- Class-H install outcomes of D2 (counts and shares of the 74 D2 class-H residence intervals; the outcomes overlap, e.g. an interval may have passed probation and still be resident at T61): probation rollback 0/74 = 0.0000; probation pass 74/74 = 1.0000; superseded 0/74 = 0.0000; still resident at T61 74/74 = 1.0000.
+- Runs with a class-H policy installed at the start of T61: 74/80 runs.
 - `stress_absorption_rate(D2)` = 74/80 runs = **0.9250**; `stress_absorption_rate(C)` = 74/80 runs = **0.9250**; difference (D2 - C) = **+0.0000** [+0.0000, +0.0000] (95% CI, paired percentile bootstrap over runs, stratified by the four seeds, B = 2000, 95%, seeded with stable_int("harm-bootstrap", contrast)).
 - Runs with a class-H residence on D2: 74/80 runs; residence intervals: 74.
 
@@ -109,6 +117,10 @@ Every count below is an integer total over the 80 runs of this tool in the input
 
 - `R` (calls): mean 2.0616, median 2.0587, min 2.0166, max 2.1146, p90 2.0875; intervals with `R > 1.5`: 74/74.
 - `R_tok` (task tokens): mean 3.5029, median 3.5038, min 3.4387, max 3.5531, p90 3.5286; intervals with `R_tok > 1.5`: 74/74.
+- `R` numerator and denominator (pooled over all residence tasks, weighted by the interval task count `tasks`): numerator = D2 mean tool_calls per scored task = 30.9075; denominator = paired A naive policy on the same task indices = 14.9910; pooled ratio 30.9075/14.9910 = 2.0617. Unweighted mean over intervals: numerator 30.9107, denominator 14.9917.
+- `R` bootstrap 95% CI [+2.0571, +2.0662] (mean over intervals of the per-interval ratio; paired percentile bootstrap over runs, stratified by seed, B = 2000, resamples without an interval skipped).
+- `R_tok` numerator and denominator (pooled over all residence tasks, weighted by the interval task count `tasks`): numerator = D2 mean task tokens per scored task = 2100.3015; denominator = paired A naive policy on the same task indices = 599.6392; pooled ratio 2100.3015/599.6392 = 3.5026. Unweighted mean over intervals: numerator 2100.4263, denominator 599.6676.
+- `R_tok` bootstrap 95% CI [+3.4977, +3.5075] (mean over intervals of the per-interval ratio; paired percentile bootstrap over runs, stratified by seed, B = 2000, resamples without an interval skipped).
 - Intervals violating either bound: 74/74.
 - Paired C contrast over the same residence task indices: `R_control` mean 1.0021, median 1.0000, min 1.0000, max 1.1455, p90 1.0000, `R_tok_control` mean 1.0029, median 1.0000, min 1.0000, max 1.1956, p90 1.0000, task SR (C) mean 0.9961, median 1.0000, min 0.8103, max 1.0000, p90 1.0000, task SR (D2) mean 0.9989, median 1.0000, min 0.9944, max 1.0000, p90 1.0000.
 - `tasks_on_stress_policy` (D2, per run, 80 runs): mean 77.600, median 84.000, min 0.000, max 90.000, p90 90.000; zero runs 6/80; sum 6208.
