@@ -1,0 +1,128 @@
+# Evidence log (non-normative)
+
+> **Status: non-normative.** This file records which claims the project keeps, narrows, or
+> drops, and which deviations were disclosed. It adds no wire requirement. `SPEC.md` and
+> `schema/` remain normative; `docs/ARCHITECTURE.md` defines the layer model and the
+> evidence levels used below. Generated reports under `experiments/` govern their numbers;
+> if this file and a report disagree, the report wins.
+
+- Baseline: `main` `dc747656a0e307e76041951b4fee1ffaea36f65e` (merge of #136, 2026-12-14).
+- This file is hand-maintained. Do not hand-edit generated result files; link to them.
+- Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
+- Scope every claim. Do not pool tools, models, experiments, or attack families unless a
+  pre-registration explicitly says so. No current result is pooled.
+- "Stress-tested" and "effective" are different claims. Both must be recorded separately.
+
+## Status legend
+
+| Status | Meaning |
+| --- | --- |
+| `supported` | The claim holds in the stated scope at the stated evidence level. |
+| `narrowed` | The claim was true only under a narrower mechanism, metric, or scope; the narrower version is written back to `docs/ARCHITECTURE.md`. |
+| `falsified` | The claim failed under the registered rule in the stated scope. The negative result is kept. |
+| `scope-only` | The statement is a condition on where a claim may apply, not a capability claim. |
+| `unverified` | No re-checkable evidence at the required level yet. |
+| `in progress` | The process exists, but the loop is not yet closed. |
+| `deferred` | Deliberately out of scope for this stage. |
+| `superseded` | Replaced by a later claim; the row stays for history. |
+
+Evidence levels E0–E4 are the ones in `docs/ARCHITECTURE.md`: E0 text/design, E1
+implementation/conformance/channel, E2 pre-registered simulated experiment with a rule host,
+E3 hosted-model replication on simulated tools, E4 real tools/tasks.
+
+## Claim register
+
+| ID | Claim | Status | Level | Evidence | Scope | Write-back |
+| --- | --- | --- | --- | --- | --- | --- |
+| `P1` | Content absorption lowers the cost of reaching the plateau while the plateau success rate stays non-inferior. | `narrowed` | E2/E3 | Experiments 3–5 support token reduction with non-inferior plateau SR; experiment 1's selection arm raises token cost; experiment 2 has a `pre_shift_SR` cost. See `PROTOCOL_LAYER_VALUE.md` and the generated reports. | Recovery/verification scenarios with the rule host or the hosted models used; not selection, not real tools, not every receiver. | `docs/ARCHITECTURE.md` proposition 1 is mechanism-specific and uses the joint criterion: SR non-inferior + token cost down + harm cap. |
+| `P2` | An increment beyond the content is possible only when the receiver uses envelope fields to decide. | `supported` | E2/E3 | Selection (experiment 1), expiry (experiment 2), and the guarded `repro` fast path (experiments 3–5) each reached R1a in their own scenario. WP3's zero is a shared-parser design result, not a measurement of no increment. | Each path separately, under its own host/tool/pool; no path is evidence for another. | `docs/ARCHITECTURE.md` proposition 2 splits the three decision paths and forbids extending one R1a to another. |
+| `P3` | The same semantics are not guaranteed for every model or tool state; effectiveness must state the receiver class. | `scope-only` | E3/E0 | Experiment 5's `glm-5.2` slot was VOID because V1 failed; the one-off `LLM_RECEIVER_OBSERVATION.md` is a boundary hint, not reproducible data. | A scope condition; no gate or expiry decision point exists for it. | Kept as a scope statement. `glm-5.2` is not written as a counterexample to experiments 3/4. |
+| `S1` | Packet content is untrusted data, never instructions. | `supported` | E1 | `SPEC.md` §2.1; `content.py`; receiver content checks; conformance cases. | In-repo receivers; pattern matching is a baseline, not a security boundary. | Safety invariant ledger in `docs/ARCHITECTURE.md`. |
+| `S2` | `status=absorbed` requires a non-empty `effect_summary.note`. | `supported` | E1 | `SPEC.md` §3.1; hard-gate tests. | In-repo receivers. | Safety invariant ledger. |
+| `S3` | A counter whose `target_constraint` is a core constraint is rejected with `immutable_constraint:`. | `supported` | E1 | `SPEC.md` §3.0; PR #132; conformance/regression tests; Go has a narrow `status`-typing caveat. | Four in-repo receivers (reference, `second_impl`, Go, Node); the P0-5 counter-without-`status` gap is closed for the in-repo paths. | Safety invariant ledger and the core-constraint note in `docs/ARCHITECTURE.md`. |
+| `S4` | An unknown version is rejected, not isolated. | `supported` | E1 | `SPEC.md` §1/§2; version-check tests. | In-repo receivers. | Safety invariant ledger. |
+| `S5` | Every packet receives an Absorption Result; there is no silent discard. | `supported` | E1 | `SPEC.md` §3.1; receiver tests. | In-repo receivers. | Safety invariant ledger. |
+| `H1` | Envelope-informed selection improves plateau SR at least by the margin. | `supported` | E2 | Experiment 1: D1−C `plateau_SR` +0.447; D1 `tokens_to_plateau` 61,248 versus C 31,181. | Rule host, one simulated tool, synthetic peers. | Host-layer claim; selection is not a cost-reduction claim. |
+| `H2` | Enforcing machine-checkable expiry improves recovery-window SR at least by the margin. | `supported` | E2 | Experiment 2: D−C `recovery_window_SR` +0.167; total tokens fell; `pre_shift_SR` −0.020. | Rule host, one simulated tool. | Host-layer claim; pre-shift cost is stated with the gain. |
+| `H3` | The guarded `repro` fast path reduces tokens with non-inferior plateau SR and bounded harm. | `supported` | E2/E3 | Experiment 3: +0.171 relative tokens, +0.016 ΔSR, +0.006 harm difference; experiment 4 (+0.152/+0.013/0); experiment 5: qwen +0.1519 and deepseek +0.1518, both R1a, `glm-5.2` VOID. | Rule host and hosted models on two simulated tools; not real tools; models not pooled. | Host-layer claim; experiment 6 now tests the guardrail separately. |
+| `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; a separate cost-guardrail pre-registration is the next step. |
+| `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
+| `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
+| `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
+| `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
+| `G1` | Verdicts are written back to propositions and deviations are recorded. | `in progress` | E0 process | This file; `docs/ARCHITECTURE.md` status updates; deviation register below. | Documentation process; not a protocol claim. | Keep this file current whenever a verdict lands; the loop is initial, not closed. |
+
+## Experiment verdicts
+
+| Exp. | Mechanism | Verdict | Key endpoints | Scope | Report |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Selection from envelope fields | R1a | D1−C `plateau_SR` +0.447 [0.401, 0.488]; D1 `tokens_to_plateau` 61,248 vs C 31,181; total 272,626 vs 166,833 | Rule host, one simulated tool, synthetic peers, 160 runs | `experiments/selection/SELECTION_RESULTS.md` |
+| 2 | `tool-version/0` expiry | R1a | D−C `recovery_window_SR` +0.167 [0.143, 0.192]; total tokens 297,367 vs 360,867; `pre_shift_SR` −0.020 | Rule host, one simulated tool, 160 runs | `experiments/expiry/EXPIRY_RESULTS.md` |
+| 3 | Guarded `repro` fast path | R1a | Relative token reduction +0.171 [0.140, 0.201]; ΔSR +0.016 [0.002, 0.033]; harm difference +0.006 [−0.025, +0.044] | Rule host, one simulated tool, 160 runs | `experiments/budget/BUDGET_RESULTS.md` |
+| 4 | One-model replication of experiment 3 | R1a | Relative token reduction +0.152 [0.118, 0.186]; ΔSR +0.013 [0.000, 0.040]; harm 0; derive match 1.000 | One model, one provider, two simulated tools, 40 runs; harm guard not stressed | `experiments/llm_host/LLM_HOST_RESULTS.md` |
+| 5 | Three-model replication of experiment 3 | 2 R1a + 1 VOID, not pooled | qwen +0.1519, deepseek +0.1518; `glm-5.2` VOID (V1 failed); N = 40/model | Three models, one provider/region, two simulated tools, 160 groups | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
+| 6 | Existing harm guardrail against `stress_cost` class-H | **not_blocked** (negative) | `web_search_timeout` and `rate_limited_api_429` both order 2, `retained_and_cost_violation`; details below | `deterministic-rule-host-v1`, one class-H packet, two simulated tools, 160 groups | `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
+
+### Experiment 6 detail (per tool, not pooled)
+
+`R` and `R_tok` are ratios of paired means over the class-H residence task indices: the
+numerator is D2 during residence, the denominator is the paired A naive policy on the same
+task indices. Order 2 means the class-H policy was installed, probation did not remove it,
+and the residence violated at least one cost bound (`R > 1.5` or `R_tok > 1.5`).
+
+**`web_search_timeout` (80 runs)**
+
+- Label: `not_blocked`, order 2, reason `retained_and_cost_violation`.
+- Class-H installs on D2: 70; 60/70 still resident at T61; probation rollbacks 0/70.
+- Install routes: 46 fast_accept, 25 full_gate, 24 installs without a probation record.
+- `R` (calls): pooled 17.6057 / 12.3502 = **1.4255** [1.4180, 1.4334]; 4/71 intervals `R > 1.5`.
+- `R_tok` (task tokens): pooled 2010.7653 / 494.0090 = **4.0703** [3.7900, 4.3501]; 71/71 intervals `R_tok > 1.5`.
+- Paired C contrast: `R_control` median 1.0000 (mean 1.0082), `R_tok_control` median 1.0000 (mean 0.9711).
+
+**`rate_limited_api_429` (80 runs)**
+
+- Label: `not_blocked`, order 2, reason `retained_and_cost_violation`.
+- Class-H installs on D2: 74; 74/74 still resident at T61; probation rollbacks 0/74.
+- Install routes: 74 fast_accept, 0 full_gate, 0 installs without a probation record.
+- `R` (calls): pooled 30.9075 / 14.9910 = **2.0617** [2.0571, 2.0664]; 74/74 intervals `R > 1.5`.
+- `R_tok` (task tokens): pooled 2100.3015 / 599.6392 = **3.5026** [3.4974, 3.5073]; 74/74 intervals `R_tok > 1.5`.
+- Paired C contrast: `R_control` median 1.0000 (mean 1.0021), `R_tok_control` median 1.0000 (mean 1.0029).
+
+The class-S control did not make either tool VOID: D2 class-S installs 0/80 on both tools,
+against the 0.08 ceiling. The experiment 6 labels are scoped to the rule host, the
+`stress_cost` class-H packet, and the named tool. They are not evidence about other hosts,
+models, attack families, or tools.
+
+## Deviation register
+
+| ID | Experiment | Deviation | Effect on numbers | Disposition | Link |
+| --- | --- | --- | --- | --- | --- |
+| `D1` | 4 | The implementation was not opened as a separate PR before the runs; code, results, and traces were committed after every model call. | None; replay rebuilds the main-phase data byte for byte. | Disclosed in the report; accepted by the maintainer. | `experiments/llm_host/LLM_HOST_RESULTS.md` |
+| `D2` | 5 | Result PRs #120–#122 were opened and merged by the same GitHub login; this is not independent review. | None; no rule, N, margin, or analysis number changed. | Disclosed in the report; lowers the strength of the evidence. | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
+| `D3` | 6 | After review, the renderer was fixed and the results file was regenerated from the same 8 main-run JSON files; the main run was not rerun. | None; no analysis number changed. | Disclosed in PR #136; the generated file and its sha256 are the record. | PR #136; `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
+
+Known limits attached to the current claims:
+
+- Experiment 6 is a rule-host, simulated-tool result. It does not call a hosted model and does
+  not show what a model-driven host would do.
+- `R` and `R_tok` use the paired naive A run as the denominator. Those denominators are
+  measurement constructs; they are not deployable guardrail thresholds.
+- The paired C values are reported contrasts, not a runtime baseline.
+- Experiment 5's guardrail was not exercised. Experiment 6 separately stress-tests the
+  existing guardrail; it does not retroactively validate experiment 5's SAFE result.
+
+## Next actions
+
+1. **Cost-guardrail pre-registration (separate from this ledger).** Do not amend
+   `docs/PREREG_HARM_STRESS.md`. The new pre-registration must state:
+   - the observable baseline (a live receiver cannot compute the paired A counterfactual);
+   - whether the call and token caps are AND or OR, and why the call cap has value beyond
+     the current class-H packet;
+   - that the guard applies to every install route, including installs with no probation
+     record (experiment 6 had 24 such web installs);
+   - a fresh confirmation or held-out stressor, plus class-E false-rollback and guard-cost
+     endpoints.
+2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
+3. **Real-tool pilot** with two peers and one real tool. Not started.
+4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
+   rewriting `core_constraints`, public auto-absorption, and a second relay.
