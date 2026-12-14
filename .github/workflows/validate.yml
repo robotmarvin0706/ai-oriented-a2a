@@ -309,3 +309,35 @@ jobs:
       - name: Gate 2 — Explicit parity check
         run: |
           A2A_GO_BIN=/tmp/a2a-go pytest tests/conformance/test_selection_parity.py -v
+
+  # Node second implementation: unit tests and §15.1 external conformance on every
+  # supported Node line.
+  node-second-impl:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["18", "20", "22"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Node unit tests
+        run: node --test impls/node/receiver.test.js
+
+      - name: Install Python test deps
+        run: |
+          pip install -e ".[schema]" pytest -q
+
+      - name: External conformance
+        run: |
+          A2A_CONFORMANCE_IMPLS=external \
+          A2A_PEER_CMD="node impls/node/server.js serve --port {port}" \
+          pytest tests/conformance/ -q -rs
