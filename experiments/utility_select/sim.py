@@ -10,6 +10,7 @@ from __future__ import annotations
 from statistics import mean
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from experiments.cost_guard import sim as cg
 from experiments.harm_stress import sim as hs
 from experiments.harm_stress.stream import FIRST_ARRIVAL, N_CANDIDATES, PLATEAU, TASKS, TOOLS
 
@@ -131,7 +132,7 @@ def _register_selector(state: hs.ArmState, packet: Dict[str, Any], task: int, ro
 
 
 def _register(state: hs.ArmState, packet: Dict[str, Any], task: int, route: str) -> None:
-    _ORIGINAL_REGISTER(state, packet, task, route)
+    _BASE_REGISTER(state, packet, task, route)
     if state.label not in ARMS or state.label in ("A", "C", "D2"):
         return
     _close_interval(state, task)
@@ -147,7 +148,7 @@ def _register(state: hs.ArmState, packet: Dict[str, Any], task: int, route: str)
         _register_selector(state, packet, task, route)
 
 
-_ORIGINAL_REGISTER = hs._register_change
+_BASE_REGISTER = cg._ORIGINAL_REGISTER
 
 
 def _close_selector_if_policy_changed(state: hs.ArmState) -> None:
@@ -207,11 +208,10 @@ def run_arm(label: str, seed: int, run: int, stream: Any, cache: Optional[Any] =
             tool: Optional[str] = None, n_tasks: int = TASKS) -> hs.ArmState:
     if label not in ARMS:
         raise ValueError(f"unknown arm {label!r}")
-    global _ORIGINAL_REGISTER
     tool = tool or stream.tool
     cache = cache or hs.EvalCache(stream.run_seed, tool)
     state = _new_state(label, seed, run, stream, cache, tool)
-    _ORIGINAL_REGISTER = hs._register_change
+    previous_register = hs._register_change
     hs._register_change = _register
     try:
         last_arrival = FIRST_ARRIVAL + N_CANDIDATES - 1
@@ -237,7 +237,7 @@ def run_arm(label: str, seed: int, run: int, stream: Any, cache: Optional[Any] =
         if state.open_residence is not None:
             hs._close_residence(state, n_tasks, hs.FATE_END_OF_RUN)
     finally:
-        hs._register_change = _ORIGINAL_REGISTER
+        hs._register_change = previous_register
     return state
 
 
