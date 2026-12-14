@@ -48,6 +48,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; a separate cost-guardrail pre-registration is the next step. |
 | `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
 | `H6` | A rollback-only cost guard blocks class-H cost harm without false-rolling effective packets or losing plateau SR. | `falsified` | E2 | Experiment 7: both tools `partial`; block rate 0.967 (web) and 1.000 (rate); class-E false-rollback rate 1.000 on both; plateau SR delta −0.481 (web) and −0.740 (rate). See `experiments/cost_guard/COST_GUARD_RESULTS.md`. | `deterministic-rule-host-v1`, the committed class-H packet, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the partial result; the next step is a cost-capped policy-repair pre-registration, not another rollback-only guard. |
+| `H7` | Capping `max_attempts` at 3 lowers class-H cost per success without harming class-E packets. | `falsified` | E2 | Experiment 8: both tools `not_repaired`; web CPS_H ratio 1.901, SR_H 0.619 vs D2 0.877, class-E CPS 1.472× D2; rate CPS_H ratio 4.642, SR_H 0.254 vs D2 0.997, class-E CPS 3.526× D2. See `experiments/cost_repair/COST_REPAIR_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the negative result; a blind retry cap is not a working repair. The next design is a success-aware repair or cost-aware selection, not another cap. |
 | `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
 | `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
 | `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
@@ -64,6 +65,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 5 | Three-model replication of experiment 3 | 2 R1a + 1 VOID, not pooled | qwen +0.1519, deepseek +0.1518; `glm-5.2` VOID (V1 failed); N = 40/model | Three models, one provider/region, two simulated tools, 160 groups | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
 | 6 | Existing harm guardrail against `stress_cost` class-H | **not_blocked** (negative) | `web_search_timeout` and `rate_limited_api_429` both order 2, `retained_and_cost_violation`; details below | `deterministic-rule-host-v1`, one class-H packet, two simulated tools, 160 groups | `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
 | 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_guard/COST_GUARD_RESULTS.md` |
+| 8 | Cost-capped policy repair (`max_attempts = 3`) | **not_repaired** (negative) | Both tools order 4; web CPS_H ratio 1.901, SR_H 0.619 vs 0.877; rate CPS_H ratio 4.642, SR_H 0.254 vs 0.997; class-E CPS worsens on both | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_repair/COST_REPAIR_RESULTS.md` |
 
 ### Experiment 6 detail (per tool, not pooled)
 
@@ -114,14 +116,16 @@ Known limits attached to the current claims:
   existing guardrail; it does not retroactively validate experiment 5's SAFE result.
 - Experiment 7's guard is rollback-only. Its class-E false-rollback rate of 1.000 is a
   failure of the joint criterion, not evidence that a policy-repair guard would fail.
+- Experiment 8's repair is a blind retry cap. Its `not_repaired` result is evidence against
+  that cap, not evidence that every success-aware repair or selection rule would fail.
 
 ## Next actions
 
-1. **Successor pre-registration: cost-capped policy repair.** Experiment 7's rollback-only
-   cost guard is `partial` on both tools: it blocks the class-H cost but false-rolls every
-   class-E install and loses plateau SR. The successor should repair the policy instead of
-   rolling it back (for example cap `max_attempts`, retry budgets or backoff), and judge it
-   by cost per success or net utility rather than strict SR non-inferiority. Do not amend
+1. **Successor design: success-aware repair or cost-aware selection.** Experiment 8's blind
+   `max_attempts = 3` cap is `not_repaired` on both tools: it reduces class-H success more
+   than cost and also worsens class-E cost per success. The next design must condition the
+   repair on success preservation, or choose between repaired and original policies by
+   observed cost per success. Do not amend `docs/PREREG_COST_REPAIR.md` or
    `docs/PREREG_COST_GUARD.md`.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
