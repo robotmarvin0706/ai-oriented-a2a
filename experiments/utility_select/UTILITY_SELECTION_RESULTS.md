@@ -9,7 +9,7 @@
 | --- | --- |
 | Pre-registration | `docs/PREREG_UTILITY_SELECTION.md` |
 | Prereg commit | `1f2229b4422534901d7a7a1aadfd436c3b74c9e4` |
-| Runner commit | `643db42` |
+| Runner commit | `a899a76` |
 | Groups | 240 |
 | Arms | A, C, D2, S_pareto, S_utility, R_cap |
 
