@@ -47,7 +47,11 @@ from .labels import (
     void_installs_boundary,
 )
 from .sim import ARM_ORDER, ARMS
-from .stream import RUNS, SEEDS, TASKS, TOOLS
+from .stream import PLATEAU, RUNS, SEEDS, TASKS, TOOLS
+
+#: §7: the first task of the plateau window T61..T100. An interval is "still
+#: resident at T61" if it covers this task index.
+T61 = PLATEAU[0]
 
 # ---------------------------------------------------------------------------
 # Frozen metadata (§12 step 5, §13.3)
@@ -295,6 +299,11 @@ def _ci(lo: Optional[float], hi: Optional[float], nd: int = 4) -> str:
     return f"[{_signed(lo, nd)}, {_signed(hi, nd)}]"
 
 
+def _share(count: int, total: int) -> Optional[float]:
+    """A share ``count/total``; ``None`` when the denominator is zero."""
+    return (float(count) / float(total)) if total else None
+
+
 def _stats(values: Sequence[float]) -> Dict[str, Any]:
     xs = [float(v) for v in values if v is not None]
     return {
@@ -347,6 +356,52 @@ def stratified_bootstrap(
     lo = means[int(0.025 * b)]
     hi = means[int(0.975 * b) - 1]
     point = sum(sum(strata[k]) for k in keys) / n
+    return point, lo, hi
+
+
+def ratio_bootstrap(
+    strata: Dict[int, List[List[float]]],
+    seed_parts: Tuple[Any, ...],
+    b: int = BOOTSTRAP_B,
+) -> Tuple[Optional[float], Optional[float], Optional[float]]:
+    """Mean and 95% percentile CI of a mean over intervals of a per-interval ratio.
+
+    ``strata`` maps a seed to the list of its runs, and each run is represented
+    by the list of its per-interval ratios (a run without an interval is an
+    empty list, so it still occupies a slot of its stratum). Runs are resampled
+    within each seed stratum with the same RNG scheme as
+    :func:`stratified_bootstrap` (same seed, same percentile indices), and the
+    statistic of a resample is the mean of all interval ratios of the resampled
+    runs. A resample that draws no interval at all is skipped (dropped), so the
+    CI is conditional on at least one interval. The point estimate is the mean
+    over all intervals of the input, i.e. the already printed mean.
+    """
+    keys = sorted(strata)
+    n_runs = sum(len(strata[k]) for k in keys)
+    all_values = [v for k in keys for run in strata[k] for v in run]
+    if n_runs == 0 or not all_values:
+        return None, None, None
+    rng = random.Random(stable_int(CI_SEED_PREFIX, *seed_parts))
+    means: List[float] = []
+    for _ in range(b):
+        total = 0.0
+        count = 0
+        for key in keys:
+            runs = strata[key]
+            m = len(runs)
+            for _ in range(m):
+                for value in runs[rng.randrange(m)]:
+                    total += value
+                    count += 1
+        if count == 0:
+            continue
+        means.append(total / count)
+    if not means:
+        return None, None, None
+    means.sort()
+    lo = means[min(int(0.025 * b), len(means) - 1)]
+    hi = means[min(max(int(0.975 * b) - 1, 0), len(means) - 1)]
+    point = sum(all_values) / len(all_values)
     return point, lo, hi
 
 # ---------------------------------------------------------------------------
@@ -464,6 +519,118 @@ def _mean_per_run(rows: Sequence[Dict[str, Any]], key: str) -> Optional[float]:
     return _mean([float(int(row.get(key) or 0)) for row in rows])
 
 
+def _t61_outcomes(
+    intervals: Sequence[Dict[str, Any]], records: Sequence[Dict[str, Any]]
+) -> Dict[str, Any]:
+    """§7 / §8.1 / §8.2: class-H install outcomes of D2 at the start of T61.
+
+    ``n`` is the number of D2 class-H residence intervals of this tool. The
+    outcomes overlap (an interval may have passed probation and still be
+    resident at T61), so the shares need not sum to one. ``runs_t61`` counts the
+    distinct runs, by ``(_seed, _run)``, with at least one interval covering
+    T61; ``runs`` is the number of runs of this tool in the input.
+    """
+    n = len(intervals)
+    probation = _probation_counts(intervals)
+    resident = [i for i in intervals if _covers_t61(i)]
+    runs_t61 = {(i["_seed"], i["_run"]) for i in resident}
+    return {
+        "n": n,
+        "rolled_back": probation.get("rolled_back", 0),
+        "passed": probation.get("passed", 0),
+        "superseded": probation.get("superseded", 0),
+        "resident": len(resident),
+        "runs_t61": len(runs_t61),
+        "runs": len(records),
+    }
+
+
+def _covers_t61(interval: Dict[str, Any]) -> bool:
+    """True if the interval is resident at the start of T61 (install <= 61 <= end)."""
+    install = interval.get("install_task")
+    end = interval.get("end_task")
+    if install is None or end is None:
+        return False
+    return int(install) <= T61 <= int(end)
+
+
+def _task_count(interval: Dict[str, Any]) -> Optional[int]:
+    """The interval task count ``tasks`` (an int, or the length of the task list)."""
+    tasks = interval.get("tasks")
+    if tasks is None:
+        return None
+    if isinstance(tasks, (list, tuple)):
+        return len(tasks)
+    return int(tasks)
+
+
+def _ratio_ci(
+    intervals: Sequence[Dict[str, Any]],
+    records: Sequence[Dict[str, Any]],
+    tool: str,
+    key: str,
+) -> Dict[str, Any]:
+    """§8.2 / §9.1: numerator, denominator and bootstrap CI of ``R`` / ``R_tok``.
+
+    The pooled numerator and denominator are weighted by the interval task count
+    ``tasks``; the unweighted values are the plain means over intervals. The CI
+    is the bootstrap of the mean over intervals of the per-interval ratio, with
+    the runs of the tool (including runs without an interval) as the resampling
+    units, stratified by seed.
+    """
+    num_key = "mean_calls" if key == "R" else "mean_task_tokens"
+    den_key = "naive_mean_calls" if key == "R" else "naive_mean_task_tokens"
+    weighted = (
+        bool(intervals)
+        and all(_task_count(i) is not None for i in intervals)
+        and all(i.get(num_key) is not None and i.get(den_key) is not None
+                for i in intervals)
+    )
+    num_values = _values(intervals, num_key)
+    den_values = _values(intervals, den_key)
+    if weighted:
+        weights = [float(_task_count(i)) for i in intervals]
+        total_w = sum(weights)
+        num = (
+            sum(float(i[num_key]) * w for i, w in zip(intervals, weights)) / total_w
+            if total_w
+            else None
+        )
+        den = (
+            sum(float(i[den_key]) * w for i, w in zip(intervals, weights)) / total_w
+            if total_w
+            else None
+        )
+    else:
+        num = _mean(num_values)
+        den = _mean(den_values)
+    pooled = (num / den) if (num is not None and den is not None and den) else None
+    if pooled is None:
+        pooled = _mean(_values(intervals, key))
+
+    strata: Dict[int, List[List[float]]] = {}
+    for record in records:
+        values = [
+            float(i[key])
+            for i in intervals
+            if i["_seed"] == record["seed"] and i["_run"] == record["run"]
+            and i.get(key) is not None
+        ]
+        strata.setdefault(record["seed"], []).append(values)
+    point, lo, hi = ratio_bootstrap(strata, (tool, key))
+    return {
+        "weighted": weighted,
+        "numerator": num,
+        "denominator": den,
+        "pooled": pooled,
+        "unweighted_numerator": _mean(num_values),
+        "unweighted_denominator": _mean(den_values),
+        "point": point,
+        "lo": lo,
+        "hi": hi,
+    }
+
+
 def tool_summary(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]:
     """Every per-tool figure the report prints, computed from that tool's records.
 
@@ -485,6 +652,14 @@ def tool_summary(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]
     point, lo, hi = stratified_bootstrap(strata, (tool, "delta_stress_absorption_rate"))
 
     tosp = [int(row.get("tasks_on_stress_policy") or 0) for row in d2]
+
+    # §7 / §8.1 / §8.2 / §9.1: class-H install outcomes at T61, the numerator and
+    # denominator of R and R_tok, and the bootstrap CI of the mean per-interval
+    # ratio. The T61 outcomes overlap, so their shares need not sum to one.
+    t61 = _t61_outcomes(intervals, records)
+    ratio_ci: Dict[str, Dict[str, Any]] = {}
+    for key in ("R", "R_tok"):
+        ratio_ci[key] = _ratio_ci(intervals, records, tool, key)
 
     per_arm: Dict[str, Dict[str, Any]] = {}
     for arm in ARMS_ORDER:
@@ -531,6 +706,8 @@ def tool_summary(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]
         "installs": _total(d2, "stress_installs"),
         "installs_without_probation": _total(d2, "stress_installs_without_probation"),
         "intervals": intervals,
+        "t61": t61,
+        "ratio_ci": ratio_ci,
         "fates": _fate_counts(intervals),
         "probation": _probation_counts(intervals),
         "routes": _route_counts(intervals),
@@ -622,6 +799,22 @@ def _render_tool(summary: Dict[str, Any]) -> List[str]:
         f"{probation.get('superseded', 0)}, no probation record "
         f"{probation.get('none', 0)}."
     )
+    t61 = summary["t61"]
+    t61_n = t61["n"]
+    lines.append(
+        f"- Class-H install outcomes of D2 (counts and shares of the {t61_n} D2 class-H "
+        "residence intervals; the outcomes overlap, e.g. an interval may have passed "
+        "probation and still be resident at T61): probation rollback "
+        f"{t61['rolled_back']}/{t61_n} = {_f(_share(t61['rolled_back'], t61_n))}; "
+        f"probation pass {t61['passed']}/{t61_n} = {_f(_share(t61['passed'], t61_n))}; "
+        f"superseded {t61['superseded']}/{t61_n} = {_f(_share(t61['superseded'], t61_n))}; "
+        f"still resident at T61 {t61['resident']}/{t61_n} = "
+        f"{_f(_share(t61['resident'], t61_n))}."
+    )
+    lines.append(
+        f"- Runs with a class-H policy installed at the start of T61: "
+        f"{t61['runs_t61']}/{t61['runs']} runs."
+    )
     lines.append(
         f"- `stress_absorption_rate(D2)` = {summary['absorption_d2_runs']}/{n} runs = "
         f"**{_f(summary['absorption_d2'])}**; `stress_absorption_rate(C)` = "
@@ -655,6 +848,34 @@ def _render_tool(summary: Dict[str, Any]) -> List[str]:
         f"intervals with `R_tok > {BOUND_TOK}`: "
         f"{counts['R_tok_above_bound']}/{counts['intervals']}."
     )
+    ratio_ci = summary["ratio_ci"]
+    for key, unit in (("R", "tool_calls"), ("R_tok", "task tokens")):
+        info = ratio_ci[key]
+        if info["weighted"]:
+            weight_text = (
+                "pooled over all residence tasks, weighted by the interval task count "
+                "`tasks`"
+            )
+        else:
+            weight_text = (
+                "unweighted over intervals (`tasks` is missing on some interval, so the "
+                "pooled weighting is not available)"
+            )
+        lines.append(
+            f"- `{key}` numerator and denominator ({weight_text}): numerator = D2 mean "
+            f"{unit} per scored task = {_f(info['numerator'])}; denominator = paired A "
+            f"naive policy on the same task indices = {_f(info['denominator'])}; pooled "
+            f"ratio {_f(info['numerator'])}/{_f(info['denominator'])} = "
+            f"{_f(info['pooled'])}. Unweighted mean over intervals: numerator "
+            f"{_f(info['unweighted_numerator'])}, denominator "
+            f"{_f(info['unweighted_denominator'])}."
+        )
+        lines.append(
+            f"- `{key}` bootstrap 95% CI {_ci(info['lo'], info['hi'])} (mean over "
+            "intervals of the per-interval ratio; paired percentile bootstrap over runs, "
+            f"stratified by seed, B = {BOOTSTRAP_B}, resamples without an interval "
+            "skipped)."
+        )
     lines.append(
         f"- Intervals violating either bound: {counts['either_bound']}/{counts['intervals']}."
     )

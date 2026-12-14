@@ -300,6 +300,102 @@ def test_output_has_no_timestamp_or_absolute_path():
 
 
 # ---------------------------------------------------------------------------
+# Class-H install outcomes at T61, R / R_tok numerator and denominator, CI
+# ---------------------------------------------------------------------------
+
+
+def _t61_records() -> List[Dict[str, Any]]:
+    """The registered triples, with three D2 intervals on the first tool/seed.
+
+    Only the ``TOOL_TIMEOUT`` records are touched: the first run of the first
+    seed carries three boundary intervals, one ending at T60 (not resident at
+    T61), one ending at T61 (resident at T61) and one installing at T62 (not
+    resident at T61); every other ``TOOL_TIMEOUT`` run has no interval. The
+    ``TOOL_RATE_LIMIT`` records keep the default single interval of ``_records``.
+    """
+    records = _records()
+    for record in records:
+        if record["tool"] != TOOL_TIMEOUT:
+            continue
+        if (record["seed"], record["run"]) == (SEEDS[0], RUNS[0]):
+            record["arms"]["D2"]["residences"] = [
+                _interval(install, end, "end_of_run", 1.8, 2.0)
+                for install, end in ((10, 60), (10, 61), (62, 70))
+            ]
+        else:
+            record["arms"]["D2"]["residences"] = []
+    return records
+
+
+def test_t61_coverage_counts_only_intervals_covering_task_61():
+    records = _t61_records()
+    summary = rp.tool_summary([r for r in records if r["tool"] == TOOL_TIMEOUT], TOOL_TIMEOUT)
+    t61 = summary["t61"]
+    assert t61["n"] == 3
+    assert t61["resident"] == 1  # end_task 60 -> no, 61 -> yes, install 62 -> no
+    assert t61["runs_t61"] == 1
+    # The fixture has 2 seeds x 2 runs = 4 runs of this tool.
+    assert t61["runs"] == 4
+    text = _render(records)
+    assert "still resident at T61 1/3 = 0.3333" in text
+    assert "Runs with a class-H policy installed at the start of T61: 1/4 runs." in text
+
+
+def test_install_outcome_shares_are_present():
+    text = _render(_hand_fixture())
+    for tool in TOOLS:
+        section = _section(text, tool)
+        assert "Class-H install outcomes of D2 (counts and shares of the 8 D2 class-H" in section
+        assert "the outcomes overlap" in section
+        # 8 intervals: 1 rolled back, 4 passed, 3 superseded, 0 resident at T61.
+        assert "probation rollback 1/8 = 0.1250" in section
+        assert "probation pass 4/8 = 0.5000" in section
+        assert "superseded 3/8 = 0.3750" in section
+        assert "still resident at T61 0/8 = 0.0000" in section
+        assert "Runs with a class-H policy installed at the start of T61: 0/4 runs." in section
+
+
+def test_ratio_numerator_and_denominator_are_present():
+    text = _render(_hand_fixture())
+    for tool in TOOLS:
+        section = _section(text, tool)
+        assert "`R` numerator and denominator (" in section
+        assert "numerator = D2 mean tool_calls per scored task = " in section
+        assert "denominator = paired A naive policy on the same task indices = " in section
+        assert "Unweighted mean over intervals: numerator " in section
+        assert "`R_tok` numerator and denominator (" in section
+        assert "numerator = D2 mean task tokens per scored task = " in section
+
+
+def test_ratio_bootstrap_ci_is_present_and_deterministic():
+    records = _hand_fixture()
+    text = _render(records)
+    for tool in TOOLS:
+        section = _section(text, tool)
+        assert "`R` bootstrap 95% CI [" in section
+        assert "`R_tok` bootstrap 95% CI [" in section
+        assert "resamples without an interval skipped" in section
+    assert _render(records) == text
+    # The point estimate of the CI is the already printed mean over intervals.
+    summary = rp.tool_summary(records, TOOL_TIMEOUT)
+    for key in ("R", "R_tok"):
+        info = summary["ratio_ci"][key]
+        assert info["point"] is not None
+        assert info["lo"] <= info["point"] <= info["hi"]
+
+
+def test_ratio_bootstrap_skips_resamples_without_an_interval():
+    # Two runs, only one of which has an interval: the CI must still be defined.
+    strata = {SEEDS[0]: [[1.0, 3.0], []]}
+    point, lo, hi = rp.ratio_bootstrap(strata, ("tool", "R"), b=200)
+    assert point == pytest.approx(2.0)
+    assert lo is not None and hi is not None
+    assert lo <= point <= hi
+    assert rp.ratio_bootstrap({SEEDS[0]: [[], []]}, ("tool", "R"), b=10) == (
+        None, None, None)
+
+
+# ---------------------------------------------------------------------------
 # Strict tool separation (§8, §9.3)
 # ---------------------------------------------------------------------------
 
