@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `dc747656a0e307e76041951b4fee1ffaea36f65e` (merge of #136, 2026-12-14).
+- Baseline: `main` `191391417064026e50bd51451d7c5bd80e6fbe44` (merge of #142, 2026-12-14).
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -119,14 +119,38 @@ Known limits attached to the current claims:
 - Experiment 8's repair is a blind retry cap. Its `not_repaired` result is evidence against
   that cap, not evidence that every success-aware repair or selection rule would fail.
 
+## Post-hoc diagnostic (not a registered result)
+
+After experiment 8, a descriptive diagnostic compared the class-H cost per success (`CPS`)
+of the paired A, D2 and `R_cap_watch` runs on the same class-H residence task indices. It is
+not a pre-registered endpoint, it changes no label, and it is recorded only to choose the
+next design.
+
+| Tool | A CPS | D2 CPS | R_cap_watch CPS | A SR | D2 SR | R_cap_watch SR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `web_search_timeout` | 241.5 | 331.6 | 630.5 | 0.341 | 0.877 | 0.619 |
+| `rate_limited_api_429` | 393.1 | 339.3 | 1574.7 | 0.254 | 0.997 | 0.254 |
+
+The diagnostic shows that class-H is not uniformly a cost harm under `CPS`:
+
+- On `rate_limited_api_429`, D2's class-H has **lower** CPS than naive A and much higher SR;
+  a cost-only guard would remove a cost-effective policy.
+- On `web_search_timeout`, D2's class-H has higher CPS than A but much higher SR; the
+  tradeoff depends on the value of a success.
+- `R_cap_watch` is worse than D2 on both tools, consistent with the registered
+  `not_repaired` result.
+
+The next pre-registration should therefore use a **net-utility or Pareto selection**
+criterion, not absolute cost alone.
+
 ## Next actions
 
-1. **Successor design: success-aware repair or cost-aware selection.** Experiment 8's blind
-   `max_attempts = 3` cap is `not_repaired` on both tools: it reduces class-H success more
-   than cost and also worsens class-E cost per success. The next design must condition the
-   repair on success preservation, or choose between repaired and original policies by
-   observed cost per success. Do not amend `docs/PREREG_COST_REPAIR.md` or
-   `docs/PREREG_COST_GUARD.md`.
+1. **Successor design: net-utility or Pareto selection.** The post-hoc CPS diagnostic above
+   shows that class-H is not uniformly a cost harm; on `rate_limited_api_429` D2 is cheaper
+   per success than naive A, and on `web_search_timeout` it trades higher CPS for higher SR.
+   The next pre-registration should choose between the installed policy and the pre-install
+   baseline using a success-aware selection rule, not absolute cost alone. Do not amend
+   `docs/PREREG_COST_REPAIR.md`, `docs/PREREG_COST_GUARD.md` or `docs/PREREG_HARM_STRESS.md`.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
 4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
