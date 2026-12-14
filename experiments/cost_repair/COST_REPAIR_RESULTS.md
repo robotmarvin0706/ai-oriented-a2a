@@ -9,7 +9,7 @@
 | --- | --- |
 | Pre-registration | `docs/PREREG_COST_REPAIR.md` |
 | Prereg commit | `c15bc5b9e079e5bffe0d40fe9358f9b6136bf66a` |
-| Runner commit | `14f06b4` |
+| Runner commit | `6a50ffa` |
 | Groups | 240 |
 | Arms | A, C, D2, R_cap, R_watch, R_cap_watch, RB |
 
