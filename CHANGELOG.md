@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- `experiments/utility_select/`: runner, JSON output and generated report for the net-utility / Pareto selection experiment (`docs/PREREG_UTILITY_SELECTION.md`). Both tools are `not_improved`: the tested selectors do not beat D2, which remains on the frontier. No wire change; the frozen pre-registrations and earlier results are unchanged.
+
 - `experiments/cost_repair/`: runner, JSON output and generated report for the cost-capped policy-repair experiment (`docs/PREREG_COST_REPAIR.md`). Both tools are `not_repaired`: a blind `max_attempts = 3` cap worsens class-H cost per success and also worsens class-E cost per success. No wire change; the frozen pre-registrations and earlier results are unchanged.
 
 - `experiments/cost_guard/`: runner, JSON output and generated report for the cost-guardrail experiment (`docs/PREREG_COST_GUARD.md`). Both simulated tools are `partial`: the rollback-only guard blocks 0.967/1.000 of class-H installs but false-rolls every class-E install and loses plateau SR. No wire change; the pre-registration and harm-stress results are unchanged.
