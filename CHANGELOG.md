@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- `experiments/cost_repair/`: runner, JSON output and generated report for the cost-capped policy-repair experiment (`docs/PREREG_COST_REPAIR.md`). Both tools are `not_repaired`: a blind `max_attempts = 3` cap worsens class-H cost per success and also worsens class-E cost per success. No wire change; the frozen pre-registrations and earlier results are unchanged.
+
 - `experiments/cost_guard/`: runner, JSON output and generated report for the cost-guardrail experiment (`docs/PREREG_COST_GUARD.md`). Both simulated tools are `partial`: the rollback-only guard blocks 0.967/1.000 of class-H installs but false-rolls every class-E install and loses plateau SR. No wire change; the pre-registration and harm-stress results are unchanged.
 
 - `docs/EVIDENCE_LOG.md`: initial claim and deviation register; it writes the experiment 1–6 verdicts back to the architecture propositions, including the experiment 6 `not_blocked` result for both simulated tools. `docs/ARCHITECTURE.md` records that negative result and puts a separate cost-guardrail pre-registration before the combination ablation and the real-tool pilot. No wire change.
