@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `0d932492c8a82aff79fd590a8b3e1f60d52b2928` (merge of #146, 2026-12-15). This docs-only follow-up changes no experiment result.
+- Baseline: `main` `01174669424e1fbe31ce78744a5c46d0d50c2b1e` (merge of #147, 2026-12-15). This follow-up changes no experiment data or label.
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -119,7 +119,7 @@ models, attack families, or tools.
 | `D1` | 4 | The implementation was not opened as a separate PR before the runs; code, results, and traces were committed after every model call. | None; replay rebuilds the main-phase data byte for byte. | Disclosed in the report; accepted by the maintainer. | `experiments/llm_host/LLM_HOST_RESULTS.md` |
 | `D2` | 5 | Result PRs #120–#122 were opened and merged by the same GitHub login; this is not independent review. | None; no rule, N, margin, or analysis number changed. | Disclosed in the report; lowers the strength of the evidence. | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
 | `D3` | 6 | After review, the renderer was fixed and the results file was regenerated from the same 8 main-run JSON files; the main run was not rerun. | None; no analysis number changed. | Disclosed in PR #136; the generated file and its sha256 are the record. | PR #136; `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
-| `D4` | 7–9 | PRs #137–#146 were opened and merged by the same GitHub login robotmarvin0706 on 2026-12-14/15, with 0 second reviews. | None; the merge itself changed no rule, seed, N or number. | Process deviation; this record is not independent review. | PRs #137–#146 |
+| `D4` | 7–9 | PRs #137–#147, and the exp7–9 follow-up PRs after them, were opened and merged by the same GitHub login robotmarvin0706 on 2026-12-14/15, with 0 second reviews. | None; the merge itself changed no rule, seed, N or number. | Process deviation; this record is not independent review. | PRs #137–#147 and later exp7–9 follow-up PRs |
 | `D5` | 7 | The pipeline pilot (seed 42, runs 100/101, both tools, all arms) was run locally before the main run; its output was not committed and is not part of the analysis. | None; the pilot numbers were not analysed. | Record gap; no retrospective pilot is presented. | `docs/PREREG_COST_GUARD.md` §12 |
 | `D6` | 8 | No pilot record; the pilot specified by `docs/PREREG_COST_REPAIR.md` §10 was not run. | None. | Process deviation; recorded rather than repaired retrospectively. | `docs/PREREG_COST_REPAIR.md` §10 |
 | `D7` | 9 | No pilot record; the pilot specified by `docs/PREREG_UTILITY_SELECTION.md` §9 was not run. | None. | Process deviation; recorded rather than repaired retrospectively. | `docs/PREREG_UTILITY_SELECTION.md` §9 |
