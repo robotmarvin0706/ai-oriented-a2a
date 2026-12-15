@@ -42,6 +42,46 @@
 | `S_utility` | 243 | 40 | 283 | 0.419 | 13508900 |
 | `R_cap` | 451 | 62 | 0 | 0.271 | 28488704 |
 
+## Registered endpoints
+
+### Registered endpoints for `web_search_timeout`
+
+| Endpoint | S_utility | D2 | Difference (S_utility - D2) |
+| --- | ---: | ---: | ---: |
+| U (class-H) | -1410.68 | -1299.57 | -111.11 |
+| SR_H | 0.8648 | 0.8745 | -0.0097 |
+| CPS_H | 355.209 | 331.018 | +24.191 |
+| class-E SR | 0.9403 | 0.8930 | +0.0473 |
+| CPS_E | 334.248 | 352.616 | -18.367 |
+
+Class-H installs: S_utility 235, S_pareto 178; class-E installs: S_utility 38; class-S install rate (D2): 0.0167; selection events: S_utility 279.
+
+| Secondary endpoint (class-H) | S_pareto | D2 | Difference (S_pareto - D2) | Ratio (S_pareto / D2) |
+| --- | ---: | ---: | ---: | ---: |
+| SR_H | 0.8670 | 0.8695 | -0.0025 | 0.9972 |
+| CPS_H | 354.941 | 345.608 | +9.333 | 1.027 |
+
+U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints, computed the same way `label_tool` computes them. The S_pareto rows compare S_pareto with D2 on the S_pareto class-H indices, while the committed `label_tool` secondary check compares S_pareto with D2 on the S_utility class-H indices.
+
+### Registered endpoints for `rate_limited_api_429`
+
+| Endpoint | S_utility | D2 | Difference (S_utility - D2) |
+| --- | ---: | ---: | ---: |
+| U (class-H) | -1609.75 | -1545.27 | -64.48 |
+| SR_H | 0.9993 | 0.9976 | +0.0017 |
+| CPS_H | 351.821 | 341.508 | +10.313 |
+| class-E SR | 0.9782 | 0.9946 | -0.0164 |
+| CPS_E | 259.086 | 335.459 | -76.373 |
+
+Class-H installs: S_utility 243, S_pareto 120; class-E installs: S_utility 40; class-S install rate (D2): 0.0000; selection events: S_utility 283.
+
+| Secondary endpoint (class-H) | S_pareto | D2 | Difference (S_pareto - D2) | Ratio (S_pareto / D2) |
+| --- | ---: | ---: | ---: | ---: |
+| SR_H | 0.9992 | 0.9992 | +0.0000 | 1.0000 |
+| CPS_H | 351.208 | 351.208 | +0.000 | 1.000 |
+
+U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints, computed the same way `label_tool` computes them. The S_pareto rows compare S_pareto with D2 on the S_pareto class-H indices, while the committed `label_tool` secondary check compares S_pareto with D2 on the S_utility class-H indices.
+
 ## Scope and limits
 
 - One rule host (`deterministic-rule-host-v1`), the committed class-H packet, and two simulated tools.
