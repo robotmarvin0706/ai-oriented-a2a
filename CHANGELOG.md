@@ -11,9 +11,11 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
-- `experiments/utility_select/`: runner, JSON output and generated report for the net-utility / Pareto selection experiment (`docs/PREREG_UTILITY_SELECTION.md`). Both tools are `not_improved`: the tested selectors do not beat D2, which remains on the frontier. No wire change; the frozen pre-registrations and earlier results are unchanged.
+- `experiments/exp79_intervals/`: deterministic paired bootstrap intervals for experiments 7–9, with the literal order-4/5 reading moving experiment 8 from `not_repaired` to `inconclusive`. The three main-run JSON files are committed under `experiments/{cost_guard,cost_repair,utility_select}/summaries/`. No wire change.
 
-- `experiments/cost_repair/`: runner, JSON output and generated report for the cost-capped policy-repair experiment (`docs/PREREG_COST_REPAIR.md`). Both tools are `not_repaired`: a blind `max_attempts = 3` cap worsens class-H cost per success and also worsens class-E cost per success. No wire change; the frozen pre-registrations and earlier results are unchanged.
+- `experiments/utility_select/`: runner, JSON output and generated report for the net-utility / Pareto selection experiment (`docs/PREREG_UTILITY_SELECTION.md`). Both tools are `not_improved`: neither tested selector beat D2 on the registered endpoints. No wire change; the frozen pre-registrations and earlier results are unchanged.
+
+- `experiments/cost_repair/`: runner, JSON output and generated report for the cost-capped policy-repair experiment (`docs/PREREG_COST_REPAIR.md`). The committed point-estimate label was `not_repaired`; the literal order-4/5 reading after the interval analysis is `inconclusive` on both tools. The blind `max_attempts = 3` cap still fails the class-H CPS and class-E endpoints. No wire change; the frozen pre-registrations and earlier results are unchanged.
 
 - `experiments/cost_guard/`: runner, JSON output and generated report for the cost-guardrail experiment (`docs/PREREG_COST_GUARD.md`). Both simulated tools are `partial`: the rollback-only guard blocks 0.967/1.000 of class-H installs but false-rolls every class-E install and loses plateau SR. No wire change; the pre-registration and harm-stress results are unchanged.
 
