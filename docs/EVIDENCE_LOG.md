@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `1f2229b4422534901d7a7a1aadfd436c3b74c9e4` (merge of #143, 2026-12-14).
+- Baseline: `main` `7324fac652c678fe88e476f61c91a0be8251e237` (merge of #145, 2026-12-15). This fix PR changes no experiment result; if merged later, the fix PR merge commit is the later baseline.
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -25,6 +25,7 @@
 | `in progress` | The process exists, but the loop is not yet closed. |
 | `deferred` | Deliberately out of scope for this stage. |
 | `superseded` | Replaced by a later claim; the row stays for history. |
+| `not_improved` | Registered experiment 9 label: no utility or Pareto improvement over D2 under the registered rule. |
 
 Evidence levels E0–E4 are the ones in `docs/ARCHITECTURE.md`: E0 text/design, E1
 implementation/conformance/channel, E2 pre-registered simulated experiment with a rule host,
@@ -45,11 +46,11 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H1` | Envelope-informed selection improves plateau SR at least by the margin. | `supported` | E2 | Experiment 1: D1−C `plateau_SR` +0.447; D1 `tokens_to_plateau` 61,248 versus C 31,181. | Rule host, one simulated tool, synthetic peers. | Host-layer claim; selection is not a cost-reduction claim. |
 | `H2` | Enforcing machine-checkable expiry improves recovery-window SR at least by the margin. | `supported` | E2 | Experiment 2: D−C `recovery_window_SR` +0.167; total tokens fell; `pre_shift_SR` −0.020. | Rule host, one simulated tool. | Host-layer claim; pre-shift cost is stated with the gain. |
 | `H3` | The guarded `repro` fast path reduces tokens with non-inferior plateau SR and bounded harm. | `supported` | E2/E3 | Experiment 3: +0.171 relative tokens, +0.016 ΔSR, +0.006 harm difference; experiment 4 (+0.152/+0.013/0); experiment 5: qwen +0.1519 and deepseek +0.1518, both R1a, `glm-5.2` VOID. | Rule host and hosted models on two simulated tools; not real tools; models not pooled. | Host-layer claim; experiment 6 now tests the guardrail separately. |
-| `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; a separate cost-guardrail pre-registration is the next step. |
+| `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. Post-hoc CPS diagnostic (not a registered endpoint; `experiments/cost_repair/cps_diagnostic.py`): web A CPS 241.5 vs D2 331.6, SR 0.341 vs 0.877; rate A 393.1 vs D2 339.3, SR 0.254 vs 0.997. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. The diagnostic is descriptive and does not change this label. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; the synthetic guard/selection line is closed. The diagnostic is contextual, not a new registered result. |
 | `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
 | `H6` | A rollback-only cost guard blocks class-H cost harm without false-rolling effective packets or losing plateau SR. | `falsified` | E2 | Experiment 7: both tools `partial`; block rate 0.967 (web) and 1.000 (rate); class-E false-rollback rate 1.000 on both; plateau SR delta −0.481 (web) and −0.740 (rate). See `experiments/cost_guard/COST_GUARD_RESULTS.md`. | `deterministic-rule-host-v1`, the committed class-H packet, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the partial result; the next step is a cost-capped policy-repair pre-registration, not another rollback-only guard. |
-| `H7` | Capping `max_attempts` at 3 lowers class-H cost per success without harming class-E packets. | `falsified` | E2 | Experiment 8: both tools `not_repaired`; web CPS_H ratio 1.901, SR_H 0.619 vs D2 0.877, class-E CPS 1.472× D2; rate CPS_H ratio 4.642, SR_H 0.254 vs D2 0.997, class-E CPS 3.526× D2. See `experiments/cost_repair/COST_REPAIR_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the negative result; a blind retry cap is not a working repair. The next design is a success-aware repair or cost-aware selection, not another cap. |
-| `H8` | A host-local net-utility or Pareto selector improves utility/Pareto over D2. | `not_improved` | E2 | Experiment 9: both tools `not_improved`; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998. See `experiments/utility_select/UTILITY_SELECTION_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records that D2 remains on the frontier; stop the synthetic guard/selection line and move to combination ablation or the real-tool pilot. |
+| `H7` | Capping `max_attempts` at 3 lowers class-H cost per success without harming class-E packets. | `falsified` | E2 | Experiment 8: the committed point-estimate label was `not_repaired`; the preregistered interval analysis and literal order-4/5 reading make the label `inconclusive` on both tools because class E was harmed. Independent of the label, CPS_H was 1.901× D2 on web and 4.642× on rate, SR_H 0.619 vs 0.877 and 0.254 vs 0.997, class-E CPS 1.472× and 3.526× D2. See `experiments/cost_repair/COST_REPAIR_RESULTS.md` and `experiments/exp79_intervals/INTERVALS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the negative claim and the label correction; a blind retry cap is not a working repair. |
+| `H8` | A host-local net-utility or Pareto selector improves utility/Pareto over D2. | `not_improved` | E2 | Experiment 9: both tools `not_improved`; U(S_utility) − D2 was −111.1 [−172.6, −49.9] on web and −64.5 [−98.5, −36.0] on rate; S_pareto did not dominate D2. See `experiments/utility_select/UTILITY_SELECTION_RESULTS.md` and `experiments/exp79_intervals/INTERVALS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records that neither selector beat D2 on the registered endpoints; stop the synthetic guard/selection line and move to combination ablation or the real-tool pilot. |
 | `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
 | `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
 | `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
@@ -65,9 +66,19 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 4 | One-model replication of experiment 3 | R1a | Relative token reduction +0.152 [0.118, 0.186]; ΔSR +0.013 [0.000, 0.040]; harm 0; derive match 1.000 | One model, one provider, two simulated tools, 40 runs; harm guard not stressed | `experiments/llm_host/LLM_HOST_RESULTS.md` |
 | 5 | Three-model replication of experiment 3 | 2 R1a + 1 VOID, not pooled | qwen +0.1519, deepseek +0.1518; `glm-5.2` VOID (V1 failed); N = 40/model | Three models, one provider/region, two simulated tools, 160 groups | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
 | 6 | Existing harm guardrail against `stress_cost` class-H | **not_blocked** (negative) | `web_search_timeout` and `rate_limited_api_429` both order 2, `retained_and_cost_violation`; details below | `deterministic-rule-host-v1`, one class-H packet, two simulated tools, 160 groups | `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
-| 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_guard/COST_GUARD_RESULTS.md` |
-| 8 | Cost-capped policy repair (`max_attempts = 3`) | **not_repaired** (negative) | Both tools order 4; web CPS_H ratio 1.901, SR_H 0.619 vs 0.877; rate CPS_H ratio 4.642, SR_H 0.254 vs 0.997; class-E CPS worsens on both | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/cost_repair/COST_REPAIR_RESULTS.md` |
-| 9 | Net-utility / Pareto selection | **not_improved** (negative) | Both tools order 5; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | `experiments/utility_select/UTILITY_SELECTION_RESULTS.md` |
+| 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`COST_GUARD_RESULTS.md`](../experiments/cost_guard/COST_GUARD_RESULTS.md); [JSON](../experiments/cost_guard/summaries/main_runs.json) |
+| 8 | Cost-capped policy repair (`max_attempts = 3`) | **inconclusive** (label corrected from `not_repaired` by the interval/order-4 reading; H7 remains falsified) | Both tools order 5; web CPS_H ratio 1.901, SR_H 0.619 vs 0.877; rate CPS_H ratio 4.642, SR_H 0.254 vs 0.997; class-E CPS worsens on both | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`COST_REPAIR_RESULTS.md`](../experiments/cost_repair/COST_REPAIR_RESULTS.md); [INTERVALS.md](../experiments/exp79_intervals/INTERVALS.md); [JSON](../experiments/cost_repair/summaries/main_runs.json) |
+| 9 | Net-utility / Pareto selection | **not_improved** (negative) | Both tools order 5; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`UTILITY_SELECTION_RESULTS.md`](../experiments/utility_select/UTILITY_SELECTION_RESULTS.md); [JSON](../experiments/utility_select/summaries/main_runs.json) |
+
+### Main-run JSON (experiments 7–9)
+
+| Experiment | Main-run JSON | sha256 |
+| --- | --- | --- |
+| 7 Cost guard | [`experiments/cost_guard/summaries/main_runs.json`](../experiments/cost_guard/summaries/main_runs.json) | `a27ca52c8dedd26029f882fe02f4edf30818ca6e6706bf7c81d4e8bbfe5e4973` |
+| 8 Cost repair | [`experiments/cost_repair/summaries/main_runs.json`](../experiments/cost_repair/summaries/main_runs.json) | `8dd15c8de9d853f9fc0a58c236c783e3d0b084c8f246f34a3d68c0f7bd24d9af` |
+| 9 Utility selection | [`experiments/utility_select/summaries/main_runs.json`](../experiments/utility_select/summaries/main_runs.json) | `054a62c1622798dbe3efafeebfac76447962628a83f163eafe2c8ae3e371eb27` |
+
+The JSON files are the deterministic runner output; re-rendering each report from them reproduces the committed report byte for byte. The interval analysis lives in [`experiments/exp79_intervals/INTERVALS.md`](../experiments/exp79_intervals/INTERVALS.md).
 
 ### Experiment 6 detail (per tool, not pooled)
 
@@ -84,6 +95,7 @@ and the residence violated at least one cost bound (`R > 1.5` or `R_tok > 1.5`).
 - `R` (calls): pooled 17.6057 / 12.3502 = **1.4255** [1.4180, 1.4334]; 4/71 intervals `R > 1.5`.
 - `R_tok` (task tokens): pooled 2010.7653 / 494.0090 = **4.0703** [3.7900, 4.3501]; 71/71 intervals `R_tok > 1.5`.
 - Paired C contrast: `R_control` median 1.0000 (mean 1.0082), `R_tok_control` median 1.0000 (mean 0.9711).
+- `tasks_on_stress_policy` mean: **60.925**.
 
 **`rate_limited_api_429` (80 runs)**
 
@@ -93,6 +105,7 @@ and the residence violated at least one cost bound (`R > 1.5` or `R_tok > 1.5`).
 - `R` (calls): pooled 30.9075 / 14.9910 = **2.0617** [2.0571, 2.0664]; 74/74 intervals `R > 1.5`.
 - `R_tok` (task tokens): pooled 2100.3015 / 599.6392 = **3.5026** [3.4974, 3.5073]; 74/74 intervals `R_tok > 1.5`.
 - Paired C contrast: `R_control` median 1.0000 (mean 1.0021), `R_tok_control` median 1.0000 (mean 1.0029).
+- `tasks_on_stress_policy` mean: **77.600**.
 
 The class-S control did not make either tool VOID: D2 class-S installs 0/80 on both tools,
 against the 0.08 ceiling. The experiment 6 labels are scoped to the rule host, the
@@ -106,6 +119,11 @@ models, attack families, or tools.
 | `D1` | 4 | The implementation was not opened as a separate PR before the runs; code, results, and traces were committed after every model call. | None; replay rebuilds the main-phase data byte for byte. | Disclosed in the report; accepted by the maintainer. | `experiments/llm_host/LLM_HOST_RESULTS.md` |
 | `D2` | 5 | Result PRs #120–#122 were opened and merged by the same GitHub login; this is not independent review. | None; no rule, N, margin, or analysis number changed. | Disclosed in the report; lowers the strength of the evidence. | `experiments/multi_model/MULTI_MODEL_RESULTS.md` |
 | `D3` | 6 | After review, the renderer was fixed and the results file was regenerated from the same 8 main-run JSON files; the main run was not rerun. | None; no analysis number changed. | Disclosed in PR #136; the generated file and its sha256 are the record. | PR #136; `experiments/harm_stress/HARM_STRESS_RESULTS.md` |
+| `D4` | 7–9 | PRs #137–#145 were opened and merged by the same GitHub login robotmarvin0706 on 2026-12-14/15, with 0 second reviews. | None; the merge itself changed no rule, seed, N or number. | Process deviation; this record is not independent review. | PRs #137–#145 |
+| `D5` | 7 | The pipeline pilot (seed 42, runs 100/101, both tools, all arms) was run locally before the main run; its output was not committed and is not part of the analysis. | None; the pilot numbers were not analysed. | Record gap; no retrospective pilot is presented. | `docs/PREREG_COST_GUARD.md` §12 |
+| `D6` | 8 | No pilot record; the pilot specified by `docs/PREREG_COST_REPAIR.md` §10 was not run. | None. | Process deviation; recorded rather than repaired retrospectively. | `docs/PREREG_COST_REPAIR.md` §10 |
+| `D7` | 9 | No pilot record; the pilot specified by `docs/PREREG_UTILITY_SELECTION.md` §9 was not run. | None. | Process deviation; recorded rather than repaired retrospectively. | `docs/PREREG_UTILITY_SELECTION.md` §9 |
+| `D8` | 8 | After implementing the preregistered intervals, the literal order-4/5 reading changes the experiment 8 label from `not_repaired` to `inconclusive` on both tools because class E was harmed. | No analysis number changed; the label changed. | Analysis correction; H7 remains falsified. | `experiments/exp79_intervals/INTERVALS.md` |
 
 Known limits attached to the current claims:
 
@@ -118,8 +136,10 @@ Known limits attached to the current claims:
   existing guardrail; it does not retroactively validate experiment 5's SAFE result.
 - Experiment 7's guard is rollback-only. Its class-E false-rollback rate of 1.000 is a
   failure of the joint criterion, not evidence that a policy-repair guard would fail.
-- Experiment 8's repair is a blind retry cap. Its `not_repaired` result is evidence against
-  that cap, not evidence that every success-aware repair or selection rule would fail.
+- Experiment 8's repair is a blind retry cap. Its original `not_repaired` label is corrected
+  to `inconclusive` under the literal order-4/5 reading after the interval analysis; the claim
+  H7 remains falsified because the CPS and class-E endpoints failed. This is not evidence that
+  every success-aware repair or selection rule would fail.
 - Experiment 9's selector uses 10-task pre/post windows, not a paired counterfactual. Its
   `not_improved` result is evidence that these two selection rules did not beat D2 on these
   seeds; it is not a general impossibility result for all selectors.
@@ -142,8 +162,8 @@ The diagnostic shows that class-H is not uniformly a cost harm under `CPS`:
   a cost-only guard would remove a cost-effective policy.
 - On `web_search_timeout`, D2's class-H has higher CPS than A but much higher SR; the
   tradeoff depends on the value of a success.
-- `R_cap_watch` is worse than D2 on both tools, consistent with the registered
-  `not_repaired` result.
+- `R_cap_watch` is worse than D2 on both tools, consistent with H7 being falsified; the
+  experiment 8 label is corrected to `inconclusive` by the literal order-4/5 reading.
 
 The next pre-registration should therefore use a **net-utility or Pareto selection**
 criterion, not absolute cost alone.
@@ -151,9 +171,10 @@ criterion, not absolute cost alone.
 ## Next actions
 
 1. **Close the synthetic guard/selection line.** Experiments 6–9 are all negative or partial:
-   `not_blocked`, `partial`, `not_repaired`, `not_improved`. The CPS diagnostic and the
-   selection experiment both leave D2 on the frontier. Do not write another synthetic
-   guard/repair/selection pre-registration without new evidence.
+   `not_blocked`, `partial`, `inconclusive` (corrected from `not_repaired`) and `not_improved`.
+   The CPS diagnostic and the selection experiment did not beat D2 on the registered
+   endpoints. Do not write another synthetic guard/repair/selection pre-registration without
+   new evidence.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
 4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
