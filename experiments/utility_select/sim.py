@@ -358,15 +358,20 @@ def label_tool(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]:
                 and e_cps_s is not None and e_cps_d is not None and e_cps_s <= e_cps_d)
     if improved:
         return {**base, "label": "improved", "order": 2, "reason": "net utility improved without class-E harm"}
-    # Secondary Pareto label.
+    # Secondary Pareto label. Compare S_pareto with D2 on the same
+    # S_pareto class-H task indices, not on the S_utility indices.
     p_h = [x["h"] for x in p if x["h"]]
     if p_h:
         ps = sum(x["successes"] for x in p_h); pe = sum(x["episodes"] for x in p_h)
         pt = sum(x["tokens"] for x in p_h)
+        p_ds = sum(x["d2_successes"] for x in p_h)
+        p_de = sum(x["d2_episodes"] for x in p_h)
+        p_dt = sum(x["d2_tokens"] for x in p_h)
         p_sr = ps / pe if pe else None; p_cps = pt / ps if ps else None
-        if (p_sr is not None and p_cps is not None and sr_d is not None and cps_d is not None
-                and p_sr >= sr_d and p_cps <= cps_d
-                and (p_sr > sr_d or p_cps < cps_d)):
+        p_d_sr = p_ds / p_de if p_de else None; p_d_cps = p_dt / p_ds if p_ds else None
+        if (p_sr is not None and p_cps is not None and p_d_sr is not None
+                and p_d_cps is not None and p_sr >= p_d_sr and p_cps <= p_d_cps
+                and (p_sr > p_d_sr or p_cps < p_d_cps)):
             return {**base, "label": "pareto_improved", "order": 3,
                     "reason": "S_pareto dominates D2 on SR and CPS"}
     if u_s is not None and u_d is not None and u_s > u_d:

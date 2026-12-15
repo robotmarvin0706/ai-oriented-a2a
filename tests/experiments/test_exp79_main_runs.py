@@ -112,9 +112,9 @@ def test_utility_results_print_pareto_d2_on_pareto_indices() -> None:
     # rate_limited_api_429: S_pareto and D2 coincide on the S_pareto indices.
     assert "| SR_H | 0.9992 | 0.9992 | +0.0000 | 1.0000 |" in text
     assert "| CPS_H | 351.208 | 351.208 | +0.000 | 1.000 |" in text
-    # The note states which D2 comparator each table uses.
+    # The note now matches label_tool: both use the S_pareto class-H indices.
     assert "compare S_pareto with D2 on the S_pareto class-H indices" in text
-    assert "compares S_pareto with D2 on the S_utility class-H indices" in text
+    assert "compares S_pareto with D2 on the S_utility class-H indices" not in text
 
 
 def test_pareto_stats_use_d2_on_pareto_indices() -> None:
