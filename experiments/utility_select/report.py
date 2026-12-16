@@ -33,13 +33,16 @@ def _ratio(a: Any, b: Any, nd: int = 3) -> str:
 def _pareto_stats(records: Sequence[Dict[str, Any]], tool: str) -> Dict[str, Any]:
     """Class-H statistics of S_pareto and of D2 on the S_pareto class-H indices.
 
-    The S_pareto rows pool the class-H task indices of the S_pareto runs and
-    divide the pooled successes by the pooled episodes (SR_H) and the pooled
-    tokens by the pooled successes (CPS_H). The D2 comparator of these rows is
-    D2 measured on the *same* S_pareto class-H task indices, so it is pooled
-    from the `d2_successes`, `d2_episodes` and `d2_tokens` fields that the
-    runner stores next to each S_pareto class-H block; the committed
-    `label_tool` secondary check now uses the same indices.
+    The printed S_pareto table pools the class-H task indices of the S_pareto
+    runs and divides the pooled successes by the pooled episodes (SR_H) and the
+    pooled tokens by the pooled successes (CPS_H). The D2 comparator of these
+    rows is D2 measured on the *same* S_pareto class-H task indices, so it is
+    pooled from the `d2_successes`, `d2_episodes` and `d2_tokens` fields that
+    the runner stores next to each S_pareto class-H block. This is the reading
+    of the current code after pull request #148, which changed the tier-3
+    comparator of `label_tool` to these indices. The version of `label_tool`
+    that produced the published results compared S_pareto with D2 on the
+    S_utility class-H indices.
     """
     p = [x["arms"]["S_pareto"] for x in records if x["tool"] == tool]
     p_h = [x["h"] for x in p if x["h"]]
@@ -100,8 +103,11 @@ def _endpoint_lines(tool: str, lab: Dict[str, Any], pareto: Dict[str, Any]) -> L
         "U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled "
         "ratios of sums over the class-H task indices of the paired runs; the class-E rows "
         "use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` "
-        "endpoints; both these rows and the committed `label_tool` secondary check compare "
-        "S_pareto with D2 on the S_pareto class-H indices.",
+        "endpoints. Pull request #148 changed `label_tool` so that it now compares S_pareto "
+        "with D2 on the S_pareto class-H indices; the version of `label_tool` that was run "
+        "for the published results compared S_pareto with D2 on the S_utility class-H "
+        "indices. The table above uses the post-#148 index set so it matches the current "
+        "`label_tool`.",
     ]
     return lines
 

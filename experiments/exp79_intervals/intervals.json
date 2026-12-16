@@ -384,6 +384,18 @@
               "name": "pareto_cps_h_ratio",
               "point": 1.0
             },
+            "pareto_orig_cps_h_ratio": {
+              "hi": 1.045186217426189,
+              "lo": 1.0144120214491215,
+              "name": "pareto_orig_cps_h_ratio",
+              "point": 1.028403560346547
+            },
+            "pareto_orig_sr_h_diff": {
+              "hi": 0.002738149645576504,
+              "lo": 0.0006752306445194645,
+              "name": "pareto_orig_sr_h_diff",
+              "point": 0.0015948676350371338
+            },
             "pareto_sr_h_diff": {
               "hi": 0.0,
               "lo": 0.0,
@@ -414,6 +426,104 @@
           "new_order": 5,
           "new_reason": "no utility improvement over D2",
           "old_label": "not_improved",
+          "pareto_readings": {
+            "original_label_tool": {
+              "cps_h_ratio": {
+                "hi": 1.045186217426189,
+                "lo": 1.0144120214491215,
+                "name": "pareto_orig_cps_h_ratio",
+                "point": 1.028403560346547
+              },
+              "description": "Pre-#148 label_tool: S_pareto vs D2 on the S_utility class-H indices",
+              "order3": {
+                "conditions": [
+                  {
+                    "hi": 0.002738149645576504,
+                    "lo": 0.0006752306445194645,
+                    "name": "sr_h_diff >= 0",
+                    "point": 0.0015948676350371338,
+                    "verdict": "PASS"
+                  },
+                  {
+                    "hi": 1.045186217426189,
+                    "lo": 1.0144120214491215,
+                    "name": "cps_h_ratio <= 1.0",
+                    "point": 1.028403560346547,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 0.002738149645576504,
+                    "lo": 0.0006752306445194645,
+                    "name": "sr_h_diff > 0",
+                    "point": 0.0015948676350371338,
+                    "verdict": "PASS"
+                  },
+                  {
+                    "hi": 1.045186217426189,
+                    "lo": 1.0144120214491215,
+                    "name": "cps_h_ratio < 1.0",
+                    "point": 1.028403560346547,
+                    "verdict": "FAIL"
+                  }
+                ],
+                "outcome": "does_not_dominate"
+              },
+              "sr_h_diff": {
+                "hi": 0.002738149645576504,
+                "lo": 0.0006752306445194645,
+                "name": "pareto_orig_sr_h_diff",
+                "point": 0.0015948676350371338
+              }
+            },
+            "s_pareto_indices": {
+              "cps_h_ratio": {
+                "hi": 1.0,
+                "lo": 1.0,
+                "name": "pareto_cps_h_ratio",
+                "point": 1.0
+              },
+              "description": "Current code / post-#148: S_pareto vs D2 on the S_pareto class-H indices",
+              "order3": {
+                "conditions": [
+                  {
+                    "hi": 0.0,
+                    "lo": 0.0,
+                    "name": "sr_h_diff >= 0",
+                    "point": 0.0,
+                    "verdict": "PASS"
+                  },
+                  {
+                    "hi": 1.0,
+                    "lo": 1.0,
+                    "name": "cps_h_ratio <= 1.0",
+                    "point": 1.0,
+                    "verdict": "PASS"
+                  },
+                  {
+                    "hi": 0.0,
+                    "lo": 0.0,
+                    "name": "sr_h_diff > 0",
+                    "point": 0.0,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 1.0,
+                    "lo": 1.0,
+                    "name": "cps_h_ratio < 1.0",
+                    "point": 1.0,
+                    "verdict": "FAIL"
+                  }
+                ],
+                "outcome": "does_not_dominate"
+              },
+              "sr_h_diff": {
+                "hi": 0.0,
+                "lo": 0.0,
+                "name": "pareto_sr_h_diff",
+                "point": 0.0
+              }
+            }
+          },
           "rng_seed": 16980495943557266158,
           "tool": "rate_limited_api_429"
         },
@@ -476,6 +586,18 @@
               "name": "pareto_cps_h_ratio",
               "point": 1.0270048275547237
             },
+            "pareto_orig_cps_h_ratio": {
+              "hi": 1.112447334759518,
+              "lo": 1.031586302279121,
+              "name": "pareto_orig_cps_h_ratio",
+              "point": 1.072270416679974
+            },
+            "pareto_orig_sr_h_diff": {
+              "hi": -0.00015048601834222186,
+              "lo": -0.01537054751793887,
+              "name": "pareto_orig_sr_h_diff",
+              "point": -0.007438086059324722
+            },
             "pareto_sr_h_diff": {
               "hi": -0.0001709109553922339,
               "lo": -0.0056340547308173505,
@@ -506,6 +628,104 @@
           "new_order": 5,
           "new_reason": "no utility improvement over D2",
           "old_label": "not_improved",
+          "pareto_readings": {
+            "original_label_tool": {
+              "cps_h_ratio": {
+                "hi": 1.112447334759518,
+                "lo": 1.031586302279121,
+                "name": "pareto_orig_cps_h_ratio",
+                "point": 1.072270416679974
+              },
+              "description": "Pre-#148 label_tool: S_pareto vs D2 on the S_utility class-H indices",
+              "order3": {
+                "conditions": [
+                  {
+                    "hi": -0.00015048601834222186,
+                    "lo": -0.01537054751793887,
+                    "name": "sr_h_diff >= 0",
+                    "point": -0.007438086059324722,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 1.112447334759518,
+                    "lo": 1.031586302279121,
+                    "name": "cps_h_ratio <= 1.0",
+                    "point": 1.072270416679974,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": -0.00015048601834222186,
+                    "lo": -0.01537054751793887,
+                    "name": "sr_h_diff > 0",
+                    "point": -0.007438086059324722,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 1.112447334759518,
+                    "lo": 1.031586302279121,
+                    "name": "cps_h_ratio < 1.0",
+                    "point": 1.072270416679974,
+                    "verdict": "FAIL"
+                  }
+                ],
+                "outcome": "does_not_dominate"
+              },
+              "sr_h_diff": {
+                "hi": -0.00015048601834222186,
+                "lo": -0.01537054751793887,
+                "name": "pareto_orig_sr_h_diff",
+                "point": -0.007438086059324722
+              }
+            },
+            "s_pareto_indices": {
+              "cps_h_ratio": {
+                "hi": 1.055998313944804,
+                "lo": 0.9997186622340131,
+                "name": "pareto_cps_h_ratio",
+                "point": 1.0270048275547237
+              },
+              "description": "Current code / post-#148: S_pareto vs D2 on the S_pareto class-H indices",
+              "order3": {
+                "conditions": [
+                  {
+                    "hi": -0.0001709109553922339,
+                    "lo": -0.0056340547308173505,
+                    "name": "sr_h_diff >= 0",
+                    "point": -0.002473396606269773,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 1.055998313944804,
+                    "lo": 0.9997186622340131,
+                    "name": "cps_h_ratio <= 1.0",
+                    "point": 1.0270048275547237,
+                    "verdict": "SPANS"
+                  },
+                  {
+                    "hi": -0.0001709109553922339,
+                    "lo": -0.0056340547308173505,
+                    "name": "sr_h_diff > 0",
+                    "point": -0.002473396606269773,
+                    "verdict": "FAIL"
+                  },
+                  {
+                    "hi": 1.055998313944804,
+                    "lo": 0.9997186622340131,
+                    "name": "cps_h_ratio < 1.0",
+                    "point": 1.0270048275547237,
+                    "verdict": "SPANS"
+                  }
+                ],
+                "outcome": "does_not_dominate"
+              },
+              "sr_h_diff": {
+                "hi": -0.0001709109553922339,
+                "lo": -0.0056340547308173505,
+                "name": "pareto_sr_h_diff",
+                "point": -0.002473396606269773
+              }
+            }
+          },
           "rng_seed": 9521659399667473425,
           "tool": "web_search_timeout"
         }

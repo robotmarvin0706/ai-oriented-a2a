@@ -644,6 +644,28 @@ def _us_pareto_cps_h_ratio(records: Sequence[Dict[str, Any]]) -> Optional[float]
     return cps / d2_cps
 
 
+def _us_pareto_orig_sr_h_diff(records: Sequence[Dict[str, Any]]) -> Optional[float]:
+    """S_pareto SR_H minus D2 SR_H on the S_utility class-H indices (pre-#148 reading)."""
+    p = _us_h_sums(records, "S_pareto")
+    u = _us_h_sums(records, "S_utility")
+    if not p["episodes"] or not u["d2_episodes"]:
+        return None
+    return p["successes"] / p["episodes"] - u["d2_successes"] / u["d2_episodes"]
+
+
+def _us_pareto_orig_cps_h_ratio(records: Sequence[Dict[str, Any]]) -> Optional[float]:
+    """S_pareto CPS_H / D2 CPS_H on the S_utility class-H indices (pre-#148 reading)."""
+    p = _us_h_sums(records, "S_pareto")
+    u = _us_h_sums(records, "S_utility")
+    if not p["successes"] or not u["d2_successes"]:
+        return None
+    cps = p["tokens"] / p["successes"]
+    d2_cps = u["d2_tokens"] / u["d2_successes"]
+    if not d2_cps:
+        return None
+    return cps / d2_cps
+
+
 def _us_counts(records: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     arm = [_us_arm(r, "S_utility") for r in records]
     d2 = [_us_arm(r, "D2") for r in records]
@@ -670,6 +692,10 @@ def utility_select_endpoints(
         ("cps_e_ratio", _us_cps_e_ratio),
         ("pareto_sr_h_diff", _us_pareto_sr_h_diff),
         ("pareto_cps_h_ratio", _us_pareto_cps_h_ratio),
+        # Appended after the six endpoints above so the shared RNG stream of the
+        # existing endpoints does not move.
+        ("pareto_orig_sr_h_diff", _us_pareto_orig_sr_h_diff),
+        ("pareto_orig_cps_h_ratio", _us_pareto_orig_cps_h_ratio),
     )
     for name, statistic in specs:
         point, lo, hi = bootstrap(groups, statistic, rng)
@@ -731,6 +757,58 @@ def utility_select_decision(
                     [u_cond] + pareto_conds + strict_conds)
 
 
+def pareto_order3_outcome(
+    sr_h_diff: Dict[str, Any], cps_h_ratio: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Evaluate order-3 Pareto dominance from one (SR_H diff, CPS_H ratio) pair.
+
+    The span rules are the ones ``utility_select_decision`` uses at order 3:
+    the weak conditions are ``sr_diff >= 0`` and ``cps_ratio <= 1.0``, the
+    strict conditions are ``sr_diff > 0`` and ``cps_ratio < 1.0``. S_pareto
+    dominates D2 when every weak condition PASSes and at least one strict
+    condition PASSes. Dominance is clearly false when a weak condition FAILs or
+    when both strict conditions FAIL; otherwise the outcome is undecided.
+    """
+    weak = [
+        condition("sr_h_diff >= 0", sr_h_diff, ge(0.0)),
+        condition("cps_h_ratio <= 1.0", cps_h_ratio, le(1.0)),
+    ]
+    strict = [
+        condition("sr_h_diff > 0", sr_h_diff, gt(0.0)),
+        condition("cps_h_ratio < 1.0", cps_h_ratio, lt(1.0)),
+    ]
+    if all_pass(weak) and any(c["verdict"] == PASS for c in strict):
+        outcome = "dominates"
+    elif any_fail(weak) or all(c["verdict"] == FAIL for c in strict):
+        outcome = "does_not_dominate"
+    else:
+        outcome = "undecided"
+    return {"outcome": outcome, "conditions": weak + strict}
+
+
+def pareto_readings(endpoints: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """Return the two S_pareto secondary readings of one utility_select tool.
+
+    ``s_pareto_indices`` is the current code after #148: S_pareto compared with
+    D2 on the S_pareto class-H indices. ``original_label_tool`` is the reading
+    of the version of ``label_tool`` that produced the published results:
+    S_pareto compared with D2 on the S_utility class-H indices.
+    """
+    s_pareto = {
+        "description": "Current code / post-#148: S_pareto vs D2 on the S_pareto class-H indices",
+        "sr_h_diff": endpoints["pareto_sr_h_diff"],
+        "cps_h_ratio": endpoints["pareto_cps_h_ratio"],
+    }
+    s_pareto["order3"] = pareto_order3_outcome(s_pareto["sr_h_diff"], s_pareto["cps_h_ratio"])
+    original = {
+        "description": "Pre-#148 label_tool: S_pareto vs D2 on the S_utility class-H indices",
+        "sr_h_diff": endpoints["pareto_orig_sr_h_diff"],
+        "cps_h_ratio": endpoints["pareto_orig_cps_h_ratio"],
+    }
+    original["order3"] = pareto_order3_outcome(original["sr_h_diff"], original["cps_h_ratio"])
+    return {"s_pareto_indices": s_pareto, "original_label_tool": original}
+
+
 # ---------------------------------------------------------------------------
 # Report assembly
 # ---------------------------------------------------------------------------
@@ -782,7 +860,7 @@ def analyse_tool(
     endpoints, counts = endpoints_fn(records, tool, rng)
     verdict = decision_fn(endpoints, counts)
     committed = committed_label(experiment, records, tool)
-    return {
+    row: Dict[str, Any] = {
         "experiment": experiment,
         "tool": tool,
         "old_label": old_label(experiment, tool, root),
@@ -797,6 +875,11 @@ def analyse_tool(
         "endpoints": endpoints,
         "rng_seed": rng_seed(experiment, tool),
     }
+    if experiment == "utility_select":
+        # Both S_pareto secondary readings, side by side. The published decision
+        # above still uses the S_pareto-index endpoints only.
+        row["pareto_readings"] = pareto_readings(endpoints)
+    return row
 
 
 def method_choices() -> Dict[str, Any]:
@@ -946,6 +1029,36 @@ def render_tool(row: Dict[str, Any]) -> List[str]:
                 f"{fmt(cond.get('lo'))} | {fmt(cond.get('hi'))} |"
             )
         lines.append("")
+    readings = row.get("pareto_readings")
+    if readings:
+        lines.extend(render_pareto_readings(readings))
+    return lines
+
+
+PARETO_READING_LABELS = {
+    "s_pareto_indices": "S_pareto class-H indices (current code, post-#148)",
+    "original_label_tool": "S_utility class-H indices (original label_tool, pre-#148)",
+}
+
+
+def render_pareto_readings(readings: Dict[str, Any]) -> List[str]:
+    """Render the two S_pareto secondary readings side by side."""
+    lines = [
+        "#### S_pareto secondary readings (order 3)",
+        "",
+        "| Reading | SR_H diff point | Lo | Hi | CPS_H ratio point | Lo | Hi | Order-3 outcome |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    ]
+    for key in ("s_pareto_indices", "original_label_tool"):
+        reading = readings[key]
+        sr = reading["sr_h_diff"]
+        cps = reading["cps_h_ratio"]
+        lines.append(
+            f"| {PARETO_READING_LABELS[key]} | {fmt(sr.get('point'))} | {fmt(sr.get('lo'))} | "
+            f"{fmt(sr.get('hi'))} | {fmt(cps.get('point'))} | {fmt(cps.get('lo'))} | "
+            f"{fmt(cps.get('hi'))} | `{reading['order3']['outcome']}` |"
+        )
+    lines.append("")
     return lines
 
 
