@@ -876,8 +876,9 @@ def analyse_tool(
         "rng_seed": rng_seed(experiment, tool),
     }
     if experiment == "utility_select":
-        # Both S_pareto secondary readings, side by side. The published decision
-        # above still uses the S_pareto-index endpoints only.
+        # The post-#148 reading is the official order-3 S_pareto result. The
+        # pre-#148 reading is retained as a sensitivity footnote only. The
+        # published decision above still uses the S_pareto-index endpoints only.
         row["pareto_readings"] = pareto_readings(endpoints)
     return row
 
@@ -1014,6 +1015,14 @@ def render_tool(row: Dict[str, Any]) -> List[str]:
             f"{fmt(ep.get('hi'))} | {fmt(ep.get('wilson_lo'))} | {fmt(ep.get('wilson_hi'))} |"
         )
     lines.append("")
+    if row["experiment"] == "utility_select" and any(
+        name.startswith("pareto_orig_") for name in row["endpoints"]
+    ):
+        lines.append(
+            "Rows named `pareto_orig_*` are sensitivity references to the pre-#148 "
+            "`label_tool` reading, not official endpoints."
+        )
+        lines.append("")
     lines.append("| Count | Value |")
     lines.append("| --- | ---: |")
     for name in sorted(row["counts"]):
@@ -1042,24 +1051,35 @@ PARETO_READING_LABELS = {
 
 
 def render_pareto_readings(readings: Dict[str, Any]) -> List[str]:
-    """Render the two S_pareto secondary readings side by side."""
-    lines = [
-        "#### S_pareto secondary readings (order 3)",
+    """Render the official post-#148 reading and the pre-#148 sensitivity footnote."""
+    official = readings["s_pareto_indices"]
+    sr = official["sr_h_diff"]
+    cps = official["cps_h_ratio"]
+    original = readings["original_label_tool"]
+    old_sr = original["sr_h_diff"]
+    old_cps = original["cps_h_ratio"]
+    return [
+        "#### S_pareto secondary result (order 3)",
+        "",
+        "The official experiment 9 order-3 S_pareto result uses the post-#148 comparator: "
+        "S_pareto vs D2 on the S_pareto class-H indices.",
         "",
         "| Reading | SR_H diff point | Lo | Hi | CPS_H ratio point | Lo | Hi | Order-3 outcome |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        f"| {PARETO_READING_LABELS['s_pareto_indices']} | {fmt(sr.get('point'))} | "
+        f"{fmt(sr.get('lo'))} | {fmt(sr.get('hi'))} | {fmt(cps.get('point'))} | "
+        f"{fmt(cps.get('lo'))} | {fmt(cps.get('hi'))} | `{official['order3']['outcome']}` |",
+        "",
+        "**Sensitivity footnote (not an official result).** The original pre-#148 "
+        f"`label_tool` reading: {PARETO_READING_LABELS['original_label_tool']}. "
+        f"SR_H diff {fmt(old_sr.get('point'))} "
+        f"[{fmt(old_sr.get('lo'))}, {fmt(old_sr.get('hi'))}], "
+        f"CPS_H ratio {fmt(old_cps.get('point'))} "
+        f"[{fmt(old_cps.get('lo'))}, {fmt(old_cps.get('hi'))}], "
+        f"order-3 outcome `{original['order3']['outcome']}`. It is retained only as a "
+        "sensitivity footnote.",
+        "",
     ]
-    for key in ("s_pareto_indices", "original_label_tool"):
-        reading = readings[key]
-        sr = reading["sr_h_diff"]
-        cps = reading["cps_h_ratio"]
-        lines.append(
-            f"| {PARETO_READING_LABELS[key]} | {fmt(sr.get('point'))} | {fmt(sr.get('lo'))} | "
-            f"{fmt(sr.get('hi'))} | {fmt(cps.get('point'))} | {fmt(cps.get('lo'))} | "
-            f"{fmt(cps.get('hi'))} | `{reading['order3']['outcome']}` |"
-        )
-    lines.append("")
-    return lines
 
 
 def write_outputs(root: Path = ROOT, out_dir: Path = OUT_DIR) -> Tuple[Path, Path]:
