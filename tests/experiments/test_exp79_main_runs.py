@@ -103,7 +103,14 @@ def test_utility_results_print_registered_endpoints() -> None:
 
 
 def test_utility_results_print_pareto_d2_on_pareto_indices() -> None:
-    """The S_pareto rows compare S_pareto with D2 on the S_pareto class-H indices."""
+    """The S_pareto rows use the post-#148 indices and the note says so.
+
+    The printed table compares S_pareto with D2 on the S_pareto class-H indices,
+    which is the reading of the current code after pull request #148. The note
+    also states that the version of `label_tool` that was run for the published
+    results compared S_pareto with D2 on the S_utility class-H indices, so the
+    change of comparator is visible in the results file rather than hidden.
+    """
     text = (ROOT / MAIN_RUNS["utility_select"]["results"]).read_text()
     # web_search_timeout: S_pareto SR_H 0.8670 / CPS_H 354.941, D2 on the same
     # class-H indices SR_H 0.8695 / CPS_H 345.608.
@@ -112,9 +119,16 @@ def test_utility_results_print_pareto_d2_on_pareto_indices() -> None:
     # rate_limited_api_429: S_pareto and D2 coincide on the S_pareto indices.
     assert "| SR_H | 0.9992 | 0.9992 | +0.0000 | 1.0000 |" in text
     assert "| CPS_H | 351.208 | 351.208 | +0.000 | 1.000 |" in text
-    # The note now matches label_tool: both use the S_pareto class-H indices.
-    assert "compare S_pareto with D2 on the S_pareto class-H indices" in text
-    assert "compares S_pareto with D2 on the S_utility class-H indices" not in text
+    # The note names #148 and both readings: the current code compares S_pareto
+    # with D2 on the S_pareto class-H indices, and the version of label_tool
+    # that was run for the published results used the S_utility class-H indices.
+    assert "Pull request #148 changed `label_tool`" in text
+    assert "it now compares S_pareto with D2 on the S_pareto class-H indices" in text
+    assert (
+        "the version of `label_tool` that was run for the published results compared "
+        "S_pareto with D2 on the S_utility class-H indices"
+    ) in text
+    assert "The S_pareto rows are the secondary `pareto_improved` endpoints." in text
 
 
 def test_pareto_stats_use_d2_on_pareto_indices() -> None:
@@ -130,7 +144,8 @@ def test_pareto_stats_use_d2_on_pareto_indices() -> None:
     assert round(rate["cps_h"], 3) == 351.208
     assert round(rate["sr_h_d2"], 4) == 0.9992
     assert round(rate["cps_h_d2"], 3) == 351.208
-    # The D2 comparator is not the label_tool one (D2 on the S_utility indices).
+    # The D2 comparator of the printed table is not the one the published
+    # label_tool used (D2 on the S_utility class-H indices).
     lab = us_report.label_tool(records, "web_search_timeout")
     assert round(lab["cps_h_d2"], 3) == 331.018
     assert round(web["cps_h_d2"], 3) != round(lab["cps_h_d2"], 3)

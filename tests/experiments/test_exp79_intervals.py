@@ -12,6 +12,19 @@ from experiments.exp79_intervals import analysis
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "experiments" / "exp79_intervals"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+BASELINE_662FF4E = DATA_DIR / "exp79_intervals_baseline_662ff4e.json"
+BASELINE_662FF4E_SHA256 = (
+    "3dee42154757042a594ff0d1e4b9d6793035033507bde70abc18e00fafbeca88"
+)
+BASELINE_ENDPOINT_NAMES = {
+    "cps_e_ratio",
+    "pareto_cps_h_ratio",
+    "pareto_sr_h_diff",
+    "sr_e_diff",
+    "sr_h_diff",
+    "u_diff",
+}
 
 
 @pytest.fixture(scope="module")
@@ -237,6 +250,58 @@ def test_utility_select_undecided_dominance_is_inconclusive() -> None:
     out = analysis.utility_select_decision(eps, US_COUNTS)
     assert out["label"] == "inconclusive"
     assert out["order"] == 6
+
+
+def test_utility_select_original_label_tool_reading(report: dict) -> None:
+    """The pre-#148 reading: S_pareto vs D2 on the S_utility class-H indices.
+
+    The version of `label_tool` that produced the published results compared
+    S_pareto with D2 measured on the S_utility class-H indices. The two
+    `pareto_orig_*` endpoints record that reading next to the post-#148 one.
+    """
+    tools = report["experiments"]["utility_select"]["tools"]
+    web = tools["web_search_timeout"]["endpoints"]
+    rate = tools["rate_limited_api_429"]["endpoints"]
+    assert round(web["pareto_orig_sr_h_diff"]["point"], 4) == -0.0074
+    assert round(web["pareto_orig_cps_h_ratio"]["point"], 4) == 1.0723
+    assert round(rate["pareto_orig_sr_h_diff"]["point"], 4) == 0.0016
+    assert round(rate["pareto_orig_cps_h_ratio"]["point"], 4) == 1.0284
+    # Neither reading makes S_pareto dominate D2 on either tool.
+    for tool in ("web_search_timeout", "rate_limited_api_429"):
+        readings = tools[tool]["pareto_readings"]
+        assert readings["s_pareto_indices"]["order3"]["outcome"] == "does_not_dominate"
+        assert readings["original_label_tool"]["order3"]["outcome"] == "does_not_dominate"
+        assert tools[tool]["new_label"] == "not_improved"
+
+
+def test_existing_endpoints_unchanged_by_the_original_reading(report: dict) -> None:
+    """The pre-existing utility_select endpoints keep their committed values.
+
+    The two `pareto_orig_*` endpoints were appended after the six existing ones
+    so the shared RNG stream of the existing endpoints did not move. The
+    reference values are the intervals.json committed at 662ff4e, stored as the
+    fixture ``tests/experiments/data/exp79_intervals_baseline_662ff4e.json`` so
+    the test does not depend on git history being available.
+    """
+    baseline_bytes = BASELINE_662FF4E.read_bytes()
+    assert hashlib.sha256(baseline_bytes).hexdigest() == BASELINE_662FF4E_SHA256
+    committed = json.loads(baseline_bytes.decode("utf-8"))
+    old_tools = committed["experiments"]["utility_select"]["tools"]
+    # The baseline must stay non-empty and carry exactly the six pre-existing
+    # endpoints per tool, so the comparison loop below cannot become a no-op.
+    assert old_tools
+    for tool, old_row in old_tools.items():
+        assert set(old_row["endpoints"]) == BASELINE_ENDPOINT_NAMES, tool
+    new_tools = report["experiments"]["utility_select"]["tools"]
+    for tool, old_row in old_tools.items():
+        for name, old_ep in old_row["endpoints"].items():
+            new_ep = new_tools[tool]["endpoints"][name]
+            for key in ("point", "lo", "hi", "wilson_lo", "wilson_hi"):
+                assert new_ep.get(key) == old_ep.get(key), (tool, name, key)
+    # The new endpoints exist for both tools and are the only additions.
+    for tool, new_row in new_tools.items():
+        added = set(new_row["endpoints"]) - set(old_tools[tool]["endpoints"])
+        assert added == {"pareto_orig_sr_h_diff", "pareto_orig_cps_h_ratio"}
 
 
 def test_report_records_method_choices(report: dict) -> None:
