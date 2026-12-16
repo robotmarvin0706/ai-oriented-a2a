@@ -107,7 +107,8 @@ def _endpoint_lines(tool: str, lab: Dict[str, Any], pareto: Dict[str, Any]) -> L
         "with D2 on the S_pareto class-H indices; the version of `label_tool` that was run "
         "for the published results compared S_pareto with D2 on the S_utility class-H "
         "indices. The table above uses the post-#148 index set so it matches the current "
-        "`label_tool`.",
+        "`label_tool`. The pre-#148 reading is retained only as a sensitivity footnote in "
+        "`experiments/exp79_intervals/INTERVALS.md`.",
     ]
     return lines
 

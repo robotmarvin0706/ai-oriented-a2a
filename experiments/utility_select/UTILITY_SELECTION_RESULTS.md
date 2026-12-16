@@ -61,7 +61,7 @@ Class-H installs: S_utility 235, S_pareto 178; class-E installs: S_utility 38; c
 | SR_H | 0.8670 | 0.8695 | -0.0025 | 0.9972 |
 | CPS_H | 354.941 | 345.608 | +9.333 | 1.027 |
 
-U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints. Pull request #148 changed `label_tool` so that it now compares S_pareto with D2 on the S_pareto class-H indices; the version of `label_tool` that was run for the published results compared S_pareto with D2 on the S_utility class-H indices. The table above uses the post-#148 index set so it matches the current `label_tool`.
+U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints. Pull request #148 changed `label_tool` so that it now compares S_pareto with D2 on the S_pareto class-H indices; the version of `label_tool` that was run for the published results compared S_pareto with D2 on the S_utility class-H indices. The table above uses the post-#148 index set so it matches the current `label_tool`. The pre-#148 reading is retained only as a sensitivity footnote in `experiments/exp79_intervals/INTERVALS.md`.
 
 ### Registered endpoints for `rate_limited_api_429`
 
@@ -80,7 +80,7 @@ Class-H installs: S_utility 243, S_pareto 120; class-E installs: S_utility 40; c
 | SR_H | 0.9992 | 0.9992 | +0.0000 | 1.0000 |
 | CPS_H | 351.208 | 351.208 | +0.000 | 1.000 |
 
-U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints. Pull request #148 changed `label_tool` so that it now compares S_pareto with D2 on the S_pareto class-H indices; the version of `label_tool` that was run for the published results compared S_pareto with D2 on the S_utility class-H indices. The table above uses the post-#148 index set so it matches the current `label_tool`.
+U = SR_H * V - tokens per class-H task, with `V = 500`. SR_H and CPS_H are pooled ratios of sums over the class-H task indices of the paired runs; the class-E rows use the class-E task indices. The S_pareto rows are the secondary `pareto_improved` endpoints. Pull request #148 changed `label_tool` so that it now compares S_pareto with D2 on the S_pareto class-H indices; the version of `label_tool` that was run for the published results compared S_pareto with D2 on the S_utility class-H indices. The table above uses the post-#148 index set so it matches the current `label_tool`. The pre-#148 reading is retained only as a sensitivity footnote in `experiments/exp79_intervals/INTERVALS.md`.
 
 ## Scope and limits
 
