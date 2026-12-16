@@ -1015,6 +1015,14 @@ def render_tool(row: Dict[str, Any]) -> List[str]:
             f"{fmt(ep.get('hi'))} | {fmt(ep.get('wilson_lo'))} | {fmt(ep.get('wilson_hi'))} |"
         )
     lines.append("")
+    if row["experiment"] == "utility_select" and any(
+        name.startswith("pareto_orig_") for name in row["endpoints"]
+    ):
+        lines.append(
+            "Rows named `pareto_orig_*` are sensitivity references to the pre-#148 "
+            "`label_tool` reading, not official endpoints."
+        )
+        lines.append("")
     lines.append("| Count | Value |")
     lines.append("| --- | ---: |")
     for name in sorted(row["counts"]):
