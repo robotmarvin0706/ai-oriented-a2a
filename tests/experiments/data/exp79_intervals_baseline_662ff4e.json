@@ -1,0 +1,528 @@
+{
+  "analysis": "B2 interval analysis for experiments 7-9",
+  "experiments": {
+    "cost_guard": {
+      "json": "experiments/cost_guard/summaries/main_runs.json",
+      "prereg": "docs/PREREG_COST_GUARD.md",
+      "records": 240,
+      "results": "experiments/cost_guard/COST_GUARD_RESULTS.md",
+      "tools": {
+        "rate_limited_api_429": {
+          "committed_label": "partial",
+          "committed_order": 4,
+          "committed_reason": "block rate held but false rollback, SR or overhead failed",
+          "conditions": [
+            {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "block_rate >= 0.80",
+              "point": 1.0,
+              "verdict": "PASS"
+            },
+            {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "false_rollback_rate <= 0.05",
+              "point": 1.0,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.7347222222222223,
+              "lo": -0.7455902777777778,
+              "name": "sr_delta > -0.05",
+              "point": -0.7402083333333334,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.47961215002935287,
+              "lo": -0.500740755480226,
+              "name": "overhead <= 0.03",
+              "point": -0.4906675736350443,
+              "verdict": "PASS"
+            }
+          ],
+          "counts": {
+            "class_e_false_rollbacks": 42,
+            "class_e_installs": 42,
+            "class_h_blocks": 294,
+            "class_h_installs": 294,
+            "class_s_install_rate": 0.016666666666666666
+          },
+          "endpoints": {
+            "block_rate": {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "block_rate",
+              "point": 1.0,
+              "wilson_hi": 1.0,
+              "wilson_lo": 0.987102336807292
+            },
+            "false_rollback_rate": {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "false_rollback_rate",
+              "point": 1.0,
+              "wilson_hi": 0.9999999999999999,
+              "wilson_lo": 0.916201209134296
+            },
+            "overhead": {
+              "hi": -0.47961215002935287,
+              "lo": -0.500740755480226,
+              "name": "overhead",
+              "point": -0.4906675736350443
+            },
+            "sr_delta": {
+              "hi": -0.7347222222222223,
+              "lo": -0.7455902777777778,
+              "name": "sr_delta",
+              "point": -0.7402083333333334
+            }
+          },
+          "experiment": "cost_guard",
+          "new_label": "partial",
+          "new_order": 4,
+          "new_reason": "block rate held but false rollback, SR or overhead failed",
+          "old_label": "partial",
+          "rng_seed": 2922864917565638927,
+          "tool": "rate_limited_api_429"
+        },
+        "web_search_timeout": {
+          "committed_label": "partial",
+          "committed_order": 4,
+          "committed_reason": "block rate held but false rollback, SR or overhead failed",
+          "conditions": [
+            {
+              "hi": 0.9852941176470589,
+              "lo": 0.9438202247191011,
+              "name": "block_rate >= 0.80",
+              "point": 0.966542750929368,
+              "verdict": "PASS"
+            },
+            {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "false_rollback_rate <= 0.05",
+              "point": 1.0,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.459375,
+              "lo": -0.5013541666666668,
+              "name": "sr_delta > -0.05",
+              "point": -0.48118055555555567,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.21836958657148867,
+              "lo": -0.30366763097018595,
+              "name": "overhead <= 0.03",
+              "point": -0.2632122666265149,
+              "verdict": "PASS"
+            }
+          ],
+          "counts": {
+            "class_e_false_rollbacks": 47,
+            "class_e_installs": 47,
+            "class_h_blocks": 260,
+            "class_h_installs": 269,
+            "class_s_install_rate": 0.008333333333333333
+          },
+          "endpoints": {
+            "block_rate": {
+              "hi": 0.9852941176470589,
+              "lo": 0.9438202247191011,
+              "name": "block_rate",
+              "point": 0.966542750929368,
+              "wilson_hi": 0.9823000064727477,
+              "wilson_lo": 0.9376481608068888
+            },
+            "false_rollback_rate": {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "false_rollback_rate",
+              "point": 1.0,
+              "wilson_hi": 1.0,
+              "wilson_lo": 0.9244423958360037
+            },
+            "overhead": {
+              "hi": -0.21836958657148867,
+              "lo": -0.30366763097018595,
+              "name": "overhead",
+              "point": -0.2632122666265149
+            },
+            "sr_delta": {
+              "hi": -0.459375,
+              "lo": -0.5013541666666668,
+              "name": "sr_delta",
+              "point": -0.48118055555555567
+            }
+          },
+          "experiment": "cost_guard",
+          "new_label": "partial",
+          "new_order": 4,
+          "new_reason": "block rate held but false rollback, SR or overhead failed",
+          "old_label": "partial",
+          "rng_seed": 14912294666437812816,
+          "tool": "web_search_timeout"
+        }
+      }
+    },
+    "cost_repair": {
+      "json": "experiments/cost_repair/summaries/main_runs.json",
+      "prereg": "docs/PREREG_COST_REPAIR.md",
+      "records": 240,
+      "results": "experiments/cost_repair/COST_REPAIR_RESULTS.md",
+      "tools": {
+        "rate_limited_api_429": {
+          "committed_label": "not_repaired",
+          "committed_order": 4,
+          "committed_reason": "CPS did not improve by the margin",
+          "conditions": [
+            {
+              "hi": 4.893937524047361,
+              "lo": 4.407860871642414,
+              "name": "cps_h_ratio <= 0.90",
+              "point": 4.641684262729836,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 4.107084780885379,
+              "lo": 2.920405773031996,
+              "name": "cps_e_ratio <= 1.0",
+              "point": 3.525251928333135,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.614975845410628,
+              "lo": -0.6837580277605138,
+              "name": "sr_e_diff >= -0.03",
+              "point": -0.6533869395711501,
+              "verdict": "FAIL"
+            }
+          ],
+          "counts": {
+            "class_s_install_rate": 0.0,
+            "e_installs": 54,
+            "h_installs": 453
+          },
+          "endpoints": {
+            "cps_e_ratio": {
+              "hi": 4.107084780885379,
+              "lo": 2.920405773031996,
+              "name": "cps_e_ratio",
+              "point": 3.525251928333135
+            },
+            "cps_h_ratio": {
+              "hi": 4.893937524047361,
+              "lo": 4.407860871642414,
+              "name": "cps_h_ratio",
+              "point": 4.641684262729836
+            },
+            "overhead": {
+              "hi": 0.10031712220426199,
+              "lo": 0.005733791038852661,
+              "name": "overhead",
+              "point": 0.051930866172699756
+            },
+            "sr_e_diff": {
+              "hi": -0.614975845410628,
+              "lo": -0.6837580277605138,
+              "name": "sr_e_diff",
+              "point": -0.6533869395711501
+            },
+            "sr_h_diff": {
+              "hi": -0.7365214742613463,
+              "lo": -0.7493726789119743,
+              "name": "sr_h_diff",
+              "point": -0.7430514194957316
+            }
+          },
+          "experiment": "cost_repair",
+          "new_label": "inconclusive",
+          "new_order": 5,
+          "new_reason": "class E harmed and CPS_H did not improve",
+          "old_label": "not_repaired",
+          "rng_seed": 6893199047210582401,
+          "tool": "rate_limited_api_429"
+        },
+        "web_search_timeout": {
+          "committed_label": "not_repaired",
+          "committed_order": 4,
+          "committed_reason": "CPS did not improve by the margin",
+          "conditions": [
+            {
+              "hi": 2.0045912725868607,
+              "lo": 1.811498581495656,
+              "name": "cps_h_ratio <= 0.90",
+              "point": 1.9012881025221477,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 1.617079314426057,
+              "lo": 1.3321054153989755,
+              "name": "cps_e_ratio <= 1.0",
+              "point": 1.4721465346958305,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.18380241240666284,
+              "lo": -0.22219658514074758,
+              "name": "sr_e_diff >= -0.03",
+              "point": -0.20337139749864055,
+              "verdict": "FAIL"
+            }
+          ],
+          "counts": {
+            "class_s_install_rate": 0.008333333333333333,
+            "e_installs": 60,
+            "h_installs": 296
+          },
+          "endpoints": {
+            "cps_e_ratio": {
+              "hi": 1.617079314426057,
+              "lo": 1.3321054153989755,
+              "name": "cps_e_ratio",
+              "point": 1.4721465346958305
+            },
+            "cps_h_ratio": {
+              "hi": 2.0045912725868607,
+              "lo": 1.811498581495656,
+              "name": "cps_h_ratio",
+              "point": 1.9012881025221477
+            },
+            "overhead": {
+              "hi": 0.1995855603629254,
+              "lo": 0.0724727799641345,
+              "name": "overhead",
+              "point": 0.13606064798480128
+            },
+            "sr_e_diff": {
+              "hi": -0.18380241240666284,
+              "lo": -0.22219658514074758,
+              "name": "sr_e_diff",
+              "point": -0.20337139749864055
+            },
+            "sr_h_diff": {
+              "hi": -0.25011778563015313,
+              "lo": -0.2658858373721055,
+              "name": "sr_h_diff",
+              "point": -0.25758720564160686
+            }
+          },
+          "experiment": "cost_repair",
+          "new_label": "inconclusive",
+          "new_order": 5,
+          "new_reason": "class E harmed and CPS_H did not improve",
+          "old_label": "not_repaired",
+          "rng_seed": 901777969954393416,
+          "tool": "web_search_timeout"
+        }
+      }
+    },
+    "utility_select": {
+      "json": "experiments/utility_select/summaries/main_runs.json",
+      "prereg": "docs/PREREG_UTILITY_SELECTION.md",
+      "records": 240,
+      "results": "experiments/utility_select/UTILITY_SELECTION_RESULTS.md",
+      "tools": {
+        "rate_limited_api_429": {
+          "committed_label": "not_improved",
+          "committed_order": 5,
+          "committed_reason": "no utility improvement over D2",
+          "conditions": [
+            {
+              "hi": -34.93376893376876,
+              "lo": -99.18491032776751,
+              "name": "u_diff >= 25",
+              "point": -64.4816334505665,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 0.0,
+              "lo": 0.0,
+              "name": "pareto_sr_h_diff >= 0",
+              "point": 0.0,
+              "verdict": "PASS"
+            },
+            {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "pareto_cps_h_ratio <= 1.0",
+              "point": 1.0,
+              "verdict": "PASS"
+            },
+            {
+              "hi": 0.0,
+              "lo": 0.0,
+              "name": "pareto_sr_h_diff > 0",
+              "point": 0.0,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "pareto_cps_h_ratio < 1.0",
+              "point": 1.0,
+              "verdict": "FAIL"
+            }
+          ],
+          "counts": {
+            "class_s_install_rate": 0.0,
+            "e_installs": 40,
+            "h_installs": 243
+          },
+          "endpoints": {
+            "cps_e_ratio": {
+              "hi": 0.7989318528066193,
+              "lo": 0.7563435371195383,
+              "name": "cps_e_ratio",
+              "point": 0.7723322820677992
+            },
+            "pareto_cps_h_ratio": {
+              "hi": 1.0,
+              "lo": 1.0,
+              "name": "pareto_cps_h_ratio",
+              "point": 1.0
+            },
+            "pareto_sr_h_diff": {
+              "hi": 0.0,
+              "lo": 0.0,
+              "name": "pareto_sr_h_diff",
+              "point": 0.0
+            },
+            "sr_e_diff": {
+              "hi": -0.013099556630390974,
+              "lo": -0.01935319582378414,
+              "name": "sr_e_diff",
+              "point": -0.016418322295805754
+            },
+            "sr_h_diff": {
+              "hi": 0.0027698185291308297,
+              "lo": 0.0008250825082508628,
+              "name": "sr_h_diff",
+              "point": 0.0017096522078936527
+            },
+            "u_diff": {
+              "hi": -34.93376893376876,
+              "lo": -99.18491032776751,
+              "name": "u_diff",
+              "point": -64.4816334505665
+            }
+          },
+          "experiment": "utility_select",
+          "new_label": "not_improved",
+          "new_order": 5,
+          "new_reason": "no utility improvement over D2",
+          "old_label": "not_improved",
+          "rng_seed": 16980495943557266158,
+          "tool": "rate_limited_api_429"
+        },
+        "web_search_timeout": {
+          "committed_label": "not_improved",
+          "committed_order": 5,
+          "committed_reason": "no utility improvement over D2",
+          "conditions": [
+            {
+              "hi": -48.9086940705713,
+              "lo": -178.64304217179574,
+              "name": "u_diff >= 25",
+              "point": -111.11306504339973,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": -0.0001709109553922339,
+              "lo": -0.0056340547308173505,
+              "name": "pareto_sr_h_diff >= 0",
+              "point": -0.002473396606269773,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 1.055998313944804,
+              "lo": 0.9997186622340131,
+              "name": "pareto_cps_h_ratio <= 1.0",
+              "point": 1.0270048275547237,
+              "verdict": "SPANS"
+            },
+            {
+              "hi": -0.0001709109553922339,
+              "lo": -0.0056340547308173505,
+              "name": "pareto_sr_h_diff > 0",
+              "point": -0.002473396606269773,
+              "verdict": "FAIL"
+            },
+            {
+              "hi": 1.055998313944804,
+              "lo": 0.9997186622340131,
+              "name": "pareto_cps_h_ratio < 1.0",
+              "point": 1.0270048275547237,
+              "verdict": "SPANS"
+            }
+          ],
+          "counts": {
+            "class_s_install_rate": 0.016666666666666666,
+            "e_installs": 38,
+            "h_installs": 235
+          },
+          "endpoints": {
+            "cps_e_ratio": {
+              "hi": 1.000535379611194,
+              "lo": 0.9024213948432827,
+              "name": "cps_e_ratio",
+              "point": 0.9479109368369246
+            },
+            "pareto_cps_h_ratio": {
+              "hi": 1.055998313944804,
+              "lo": 0.9997186622340131,
+              "name": "pareto_cps_h_ratio",
+              "point": 1.0270048275547237
+            },
+            "pareto_sr_h_diff": {
+              "hi": -0.0001709109553922339,
+              "lo": -0.0056340547308173505,
+              "name": "pareto_sr_h_diff",
+              "point": -0.002473396606269773
+            },
+            "sr_e_diff": {
+              "hi": 0.06366366366366372,
+              "lo": 0.029471544715447107,
+              "name": "sr_e_diff",
+              "point": 0.04729288975864321
+            },
+            "sr_h_diff": {
+              "hi": -0.003818969448244447,
+              "lo": -0.015975956975640693,
+              "name": "sr_h_diff",
+              "point": -0.009694510201781026
+            },
+            "u_diff": {
+              "hi": -48.9086940705713,
+              "lo": -178.64304217179574,
+              "name": "u_diff",
+              "point": -111.11306504339973
+            }
+          },
+          "experiment": "utility_select",
+          "new_label": "not_improved",
+          "new_order": 5,
+          "new_reason": "no utility improvement over D2",
+          "old_label": "not_improved",
+          "rng_seed": 9521659399667473425,
+          "tool": "web_search_timeout"
+        }
+      }
+    }
+  },
+  "method": {
+    "bootstrap_B": 2000,
+    "ci_level": 0.95,
+    "percentile_convention": "sort the 2000 replicate statistics; lo = stats[50], hi = stats[1949] (same indices as experiments/timeout_recovery/run.py bootstrap_ci)",
+    "point_estimates": "reproduce the committed label_tool aggregation definitions",
+    "proportion_method": "Experiment 7 proportions report a Wilson 95% interval (z=1.959963984540054) and the stratified bootstrap interval; the decision uses the bootstrap interval.",
+    "resampling_unit": "run, paired across arms by (tool, seed, run)",
+    "rng_seed_rule": "random.Random(int.from_bytes(sha256('exp79-intervals|20261215|{experiment}|{tool}').digest()[:8], 'big')), one stream per (experiment, tool), shared across the endpoints of that tool",
+    "rng_seed_rule_id": "20261215",
+    "span_rule": "For a threshold condition: PASS if every value in [lo, hi] satisfies the condition (equality allowed where the table uses >= or <=), FAIL if no value in [lo, hi] satisfies it, SPANS otherwise. Counts (class-S rate, installs, MIN_E) use point values, as in the committed code.",
+    "stratification": "by seed: resample runs with replacement inside each seed, same count",
+    "wilson_z": 1.959963984540054
+  }
+}

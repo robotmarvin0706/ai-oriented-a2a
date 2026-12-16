@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,19 @@ from experiments.exp79_intervals import analysis
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "experiments" / "exp79_intervals"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+BASELINE_662FF4E = DATA_DIR / "exp79_intervals_baseline_662ff4e.json"
+BASELINE_662FF4E_SHA256 = (
+    "3dee42154757042a594ff0d1e4b9d6793035033507bde70abc18e00fafbeca88"
+)
+BASELINE_ENDPOINT_NAMES = {
+    "cps_e_ratio",
+    "pareto_cps_h_ratio",
+    "pareto_sr_h_diff",
+    "sr_e_diff",
+    "sr_h_diff",
+    "u_diff",
+}
 
 
 @pytest.fixture(scope="module")
@@ -267,15 +279,19 @@ def test_existing_endpoints_unchanged_by_the_original_reading(report: dict) -> N
 
     The two `pareto_orig_*` endpoints were appended after the six existing ones
     so the shared RNG stream of the existing endpoints did not move. The
-    reference values are the ones committed at 662ff4e.
+    reference values are the intervals.json committed at 662ff4e, stored as the
+    fixture ``tests/experiments/data/exp79_intervals_baseline_662ff4e.json`` so
+    the test does not depend on git history being available.
     """
-    committed = json.loads(
-        subprocess.run(
-            ["git", "show", "662ff4e:experiments/exp79_intervals/intervals.json"],
-            cwd=ROOT, check=True, capture_output=True, text=True,
-        ).stdout
-    )
+    baseline_bytes = BASELINE_662FF4E.read_bytes()
+    assert hashlib.sha256(baseline_bytes).hexdigest() == BASELINE_662FF4E_SHA256
+    committed = json.loads(baseline_bytes.decode("utf-8"))
     old_tools = committed["experiments"]["utility_select"]["tools"]
+    # The baseline must stay non-empty and carry exactly the six pre-existing
+    # endpoints per tool, so the comparison loop below cannot become a no-op.
+    assert old_tools
+    for tool, old_row in old_tools.items():
+        assert set(old_row["endpoints"]) == BASELINE_ENDPOINT_NAMES, tool
     new_tools = report["experiments"]["utility_select"]["tools"]
     for tool, old_row in old_tools.items():
         for name, old_ep in old_row["endpoints"].items():
