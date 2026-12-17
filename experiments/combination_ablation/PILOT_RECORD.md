@@ -15,9 +15,9 @@
 | Tool / host | `web_search` / `deterministic-rule-host-v1` |
 | Arms | eight factorial arms `none, E, S, F, ES, EF, SF, ESF` plus `V1` and `V2` |
 | Runner command | `python -m experiments.combination_ablation.run --phase pilot --pilot-record experiments/combination_ablation/PILOT_RECORD.md` |
-| Pilot started (Asia/Shanghai) | `2026-12-17T10:37:11+08:00` |
-| Pilot finished (Asia/Shanghai) | `2026-12-17T10:37:11+08:00` |
-| Commit of code that ran the pilot | `4955646321c31e55a2fb9737c454865eb14f9064` |
+| Pilot started (Asia/Shanghai) | `2026-12-17T10:48:15+08:00` |
+| Pilot finished (Asia/Shanghai) | `2026-12-17T10:48:16+08:00` |
+| Commit of code that ran the pilot | `9705a999f3a7330422702fada5daac87dcd63996` |
 
 ## Checks
 
