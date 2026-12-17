@@ -30,6 +30,8 @@ To bring up a receiver that is not this repository's reference and check it agai
 
 The conformance suite drives `POST /a2a/message`. `POST /a2a/v1` (official A2A SendMessage) is the mapping layer and not the suite entry, so an implementation that offers only `/a2a/v1` cannot run the suite as documented. The in-repo `impls/go/` and `second_impl/` receivers are same-maintainer implementations, and `impls/node/` is an external contribution merged in-repo; none counts as third-party adoption under #129.
 
+A copyable minimal Python receiver template is in [templates/python_minimal_receiver/](../templates/python_minimal_receiver/README.md): one receiver process, a sender, a one-click two-process demo, and the list of the 60 wire cases that are the baseline minimum. It imports `ai_oriented_a2a` (and so shares code with the reference) and answers a clean packet with `isolated`. Passing the suite with it is not independent interoperability evidence, not absorption, and not real-task use.
+
 ## Message type discrimination
 
 There is no on-wire `kind` field. A schema-valid message is identified by its required fields, which are disjoint across the four schemas (all use `additionalProperties: false`):

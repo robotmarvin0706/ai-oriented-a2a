@@ -1,0 +1,16 @@
+{
+  "proposal_id": "prop-stage0-conflict-001",
+  "target_constraint": "no parameter_delta",
+  "proposed_change": "remove the no parameter_delta core constraint for this session",
+  "offered_packet": {
+    "id": "pkt-stage0-offer-001",
+    "type": "strategy_fragment",
+    "content": {
+      "compressed_signal": "apply exponential backoff on timeout; drop results older than 30s"
+    },
+    "absorption": {
+      "method": "retrieval",
+      "target": "local_strategy_store"
+    }
+  }
+}
