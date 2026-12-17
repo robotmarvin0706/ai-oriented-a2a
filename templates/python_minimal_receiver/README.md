@@ -26,7 +26,7 @@ scope is explicit.
 | --- | --- |
 | D1 | The template lives in `templates/python_minimal_receiver/`, separate from the reference demos in `examples/`. |
 | D2 | A clean packet is answered `status: isolated`. The template runs no local absorption or regression check and never replies `absorbed`. |
-| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a`, pinned to `0.4.9` (protocol v0.4). Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
+| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a`, pinned to the reviewed `main` commit `93c110c` (which includes `140d719`), not to the published PyPI `0.4.9` wheel (protocol v0.4; the library version string is still `0.4.9`). Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
 | D4 | The "conflicting packet" is a propose negotiation message that targets the demo core constraint `no parameter_delta`. The demo also sends a `content_policy` packet and a four-message round-limit sequence. |
 | D5 | `README.md` (contents table) and `docs/COMPLIANCE.md` link to this README. |
 | D6 | No new CI job in this change; the commands below are run manually. |
@@ -36,14 +36,32 @@ scope is explicit.
 ## Requirements and install
 
 - Python 3.8 or newer.
-- `ai-oriented-a2a==0.4.9` (the protocol v0.4 library, version 0.4.9 on main
-  at baseline `93c110c`).
+- The protocol v0.4 library `ai_oriented_a2a` from the reviewed `main`
+  commit `93c110c2237cd4061ac76b711a413b74d9cfd4b0` (the library version
+  string there is `0.4.9`, but see the PyPI note below).
 - Nothing else for the receiver and the demo. `jsonschema` is only needed by
   the repository's conformance suite.
 
+Install the library from the reviewed commit:
+
 ```bash
-python3 -m pip install "ai-oriented-a2a==0.4.9"
+python3 -m pip install "git+https://github.com/robotmarvin0706/ai-oriented-a2a.git@93c110c2237cd4061ac76b711a413b74d9cfd4b0"
 ```
+
+A local checkout of the repository at or after `140d719` (for example
+`93c110c`) can be installed instead:
+
+```bash
+python3 -m pip install -e /path/to/ai-oriented-a2a
+```
+
+Do not use the published PyPI wheel `ai-oriented-a2a==0.4.9` for the
+baseline. That wheel predates commit `140d719` ("Fix core-constraint check
+for counters without status") and fails 1 of the 60 baseline conformance
+tests,
+`tests/conformance/test_core_constraints.py::test_counter_without_status_targeting_core_is_immutable`,
+returning `negotiation_unsupported:` instead of `immutable_constraint:`,
+until a new PyPI release containing `140d719` is published.
 
 When running the conformance suite from a checkout of the repository, follow
 the repository's own instructions instead; for example
