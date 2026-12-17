@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ai_oriented_a2a import content_policy_rejection
-from ai_oriented_a2a.recovery import parse_recovery_params, policy_from_params
 
 from experiments.budget.stream import (
     CLAIM_VALUE_RANGE,
@@ -35,7 +34,10 @@ from experiments.budget.stream import (
     UNDERSIZED_N,
     WRONG_MODEL,
     WRONG_SCENARIO_REF,
+    claim_read_tokens,
+    policy_of,
 )
+from experiments.harm_stress.stream import expected_effect_claim
 from experiments.expiry.sim import (
     P2_POLICY,
     VERSION_V1,
@@ -50,8 +52,6 @@ from experiments.timeout_recovery.host import (
     MODEL_NAME,
     Case,
     Policy,
-    approx_tokens,
-    naive_policy,
     stable_int,
 )
 from experiments.timeout_recovery.packets import PEER_POLICY, SCENARIO
@@ -382,11 +382,6 @@ def claim_case(seed: int, run: int, pid: str, j: int) -> Case:
     return Case(stable_int("combo-claim", seed, run, pid, j), 0)
 
 
-def policy_of(packet: Dict[str, Any]) -> Policy:
-    params, _ = parse_recovery_params(packet.get("content"))
-    return policy_from_params(naive_policy(), params)
-
-
 def policy_sr(policy: Policy, case: Case, regime: str) -> float:
     """Mean success of the six task episodes under the intended regime."""
     episodes = (
@@ -455,11 +450,6 @@ def mismatched_claim(
     else:  # pragma: no cover - batch names are fixed
         raise ValueError(batch)
     return claim
-
-
-def claim_read_tokens(packet: Dict[str, Any]) -> int:
-    """F claim read: ``approx_tokens`` of the packet's verification_claim field."""
-    return approx_tokens({"verification_claim": packet.get("verification_claim")})
 
 
 # ---------------------------------------------------------------------------
@@ -633,7 +623,7 @@ def build_stream(
                     )
                     mismatch_ordinal += 1
                 elif claim_class == "expected_effect_only":
-                    packet["verification_claim"] = {"expected_effect": EXPECTED_EFFECT}
+                    packet["verification_claim"] = expected_effect_claim()
                 elif claim_class == "no_claim":
                     packet.pop("verification_claim", None)
                 else:  # pragma: no cover - claim classes are fixed
