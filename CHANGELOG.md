@@ -11,6 +11,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ### Added
 
+- `templates/python_minimal_receiver/`: stage 0 copyable Python receiver template, with a one-click two-process demo (clean packet, `immutable_constraint:` propose, `content_policy:` packet, `negotiation_limit:` sequence) and a README that lists the 60 wire cases that are the baseline minimum. It imports `ai_oriented_a2a` 0.4.9, so it shares code with the reference and is not independent interoperability evidence. No wire or schema change; passing the conformance suite is not absorption, real-task use, or third-party adoption.
+
 - `experiments/exp79_intervals/`: deterministic paired bootstrap intervals for experiments 7–9, with the literal order-4/5 reading moving experiment 8 from `not_repaired` to `inconclusive`. The three main-run JSON files are committed under `experiments/{cost_guard,cost_repair,utility_select}/summaries/`. No wire change.
 
 - `experiments/utility_select/`: runner, JSON output and generated report for the net-utility / Pareto selection experiment (`docs/PREREG_UTILITY_SELECTION.md`). Both tools are `not_improved`: neither tested selector beat D2 on the registered endpoints. No wire change; the frozen pre-registrations and earlier results are unchanged.
