@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `662ff4ec5896394d95fee609c4a50f6a60defba1` (merge of #148, 2026-12-15). This baseline is used. This follow-up changes no experiment data or published label; the comparator deviation is `D9`.
+- Baseline: `main` `123ad8a54a663a1f9a71c5562600678875ce4602` (merge of #154, 2026-12-18). This baseline is used. #154 added the experiment 10 main-run results; this change writes that verdict back. An earlier baseline was `662ff4ec5896394d95fee609c4a50f6a60defba1` (merge of #148, 2026-12-15), where the comparator deviation `D9` is recorded. This follow-up changes no experiment data.
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -26,6 +26,7 @@
 | `deferred` | Deliberately out of scope for this stage. |
 | `superseded` | Replaced by a later claim; the row stays for history. |
 | `not_improved` | Registered experiment 9 label: no utility or Pareto improvement over D2 under the registered rule. |
+| `not supported` | Registered experiment 10 label: under `docs/PREREG_COMBINATION.md` §11.3 order 3, ESF failed the joint criterion decisively, or was decisively worse than the best single arm. |
 
 Evidence levels E0–E4 are the ones in `docs/ARCHITECTURE.md`: E0 text/design, E1
 implementation/conformance/channel, E2 pre-registered simulated experiment with a rule host,
@@ -47,7 +48,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H2` | Enforcing machine-checkable expiry improves recovery-window SR at least by the margin. | `supported` | E2 | Experiment 2: D−C `recovery_window_SR` +0.167; total tokens fell; `pre_shift_SR` −0.020. | Rule host, one simulated tool. | Host-layer claim; pre-shift cost is stated with the gain. |
 | `H3` | The guarded `repro` fast path reduces tokens with non-inferior plateau SR and bounded harm. | `supported` | E2/E3 | Experiment 3: +0.171 relative tokens, +0.016 ΔSR, +0.006 harm difference; experiment 4 (+0.152/+0.013/0); experiment 5: qwen +0.1519 and deepseek +0.1518, both R1a, `glm-5.2` VOID. | Rule host and hosted models on two simulated tools; not real tools; models not pooled. | Host-layer claim; experiment 6 now tests the guardrail separately. |
 | `H4` | The existing harm guardrail blocks the `stress_cost` class-H packet. | `falsified` | E2 | Experiment 6: both tools `not_blocked`, order 2, reason `retained_and_cost_violation`. See `experiments/harm_stress/HARM_STRESS_RESULTS.md`. Post-hoc CPS diagnostic (not a registered endpoint; `experiments/cost_repair/cps_diagnostic.py`): web A CPS 241.5 vs D2 331.6, SR 0.341 vs 0.877; rate A 393.1 vs D2 339.3, SR 0.254 vs 0.997. | `deterministic-rule-host-v1`, the current `stress_cost` class-H packet, `web_search_timeout` and `rate_limited_api_429`, 160 groups. The diagnostic is descriptive and does not change this label. | `docs/ARCHITECTURE.md` now says "stress-tested, not blocked"; the synthetic guard/selection line is closed. The diagnostic is contextual, not a new registered result. |
-| `H5` | `measured-semantics/0` is effective as a whole. | `unverified` | E2/E3 components | E, S, and F have separate experiment evidence; no combination or bundle ablation has been run. | Optional profile only; E/S/F are independent. | Keep the profile as separate claims; do not claim bundle effectiveness. |
+| `H5` | `measured-semantics/0` is effective as a whole. | `not supported` | E2 | Experiment 10: H5 `not supported`, decision table row 3, reason `decisive: cost`. ΔSR(ESF − none) [0.1060, 0.1512] (point 0.1283); TOK(ESF vs none) [-0.1166, -0.0271] (point -0.0709), so ESF uses more tokens than `none`; ΔHARM(ESF − none) [-0.0375, 0.0531] (point 0.0094); ΔSR(ESF − B) [-0.0011, 0.0344] (point 0.0161), B = `S`. V1 pass, V2 pass, mechanism exercised, below-floor checks 0. See `experiments/combination_ablation/COMBINATION_RESULTS.md`. | `deterministic-rule-host-v1`, the `web_search` simulation, and the stream of `docs/PREREG_COMBINATION.md` §5; 320 runs. E2 only. Not a hosted-model result, not a real-tool result, not cross-tool. | Keep expiry, selection, and the fast path as separate claims. Do not claim bundle effectiveness. The `not supported` label does not show that every combination, host, or stream would fail. Do not pool with experiments 1–9. |
 | `H6` | A rollback-only cost guard blocks class-H cost harm without false-rolling effective packets or losing plateau SR. | `falsified` | E2 | Experiment 7: both tools `partial`; block rate 0.967 (web) and 1.000 (rate); class-E false-rollback rate 1.000 on both; plateau SR delta −0.481 (web) and −0.740 (rate). See `experiments/cost_guard/COST_GUARD_RESULTS.md`. | `deterministic-rule-host-v1`, the committed class-H packet, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the partial result; the next step is a cost-capped policy-repair pre-registration, not another rollback-only guard. |
 | `H7` | Capping `max_attempts` at 3 lowers class-H cost per success without harming class-E packets. | `falsified` | E2 | Experiment 8: the committed point-estimate label was `not_repaired`; the preregistered interval analysis and literal order-4/5 reading make the label `inconclusive` on both tools because class E was harmed. Independent of the label, CPS_H was 1.901× D2 on web and 4.642× on rate, SR_H 0.619 vs 0.877 and 0.254 vs 0.997, class-E CPS 1.472× and 3.526× D2. See `experiments/cost_repair/COST_REPAIR_RESULTS.md` and `experiments/exp79_intervals/INTERVALS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records the negative claim and the label correction; a blind retry cap is not a working repair. |
 | `H8` | A host-local net-utility or Pareto selector improves utility/Pareto over D2. | `not_improved` | E2 | Experiment 9: both tools `not_improved`; U(S_utility) − D2 was −111.1131 [−178.6430, −48.9087] on web and −64.4816 [−99.1849, −34.9338] on rate (registered intervals from `experiments/exp79_intervals/INTERVALS.md`); S_pareto did not dominate D2. See `experiments/utility_select/UTILITY_SELECTION_RESULTS.md`. | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool. | `docs/ARCHITECTURE.md` records that neither selector beat D2 on the registered endpoints; stop the synthetic guard/selection line and move to combination ablation or the real-tool pilot. |
@@ -69,6 +70,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 7 | Post-install cost watch (calls/tokens) | **partial** (negative for the joint criterion) | Both tools order 4; web: block 0.967, class-E false 1.000, SR −0.481, overhead −0.263; rate: block 1.000, class-E false 1.000, SR −0.740, overhead −0.491 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`COST_GUARD_RESULTS.md`](../experiments/cost_guard/COST_GUARD_RESULTS.md); [JSON](../experiments/cost_guard/summaries/main_runs.json) |
 | 8 | Cost-capped policy repair (`max_attempts = 3`) | **inconclusive** (label corrected from `not_repaired` by the interval/order-4 reading; H7 remains falsified) | Both tools order 5; web CPS_H ratio 1.901, SR_H 0.619 vs 0.877; rate CPS_H ratio 4.642, SR_H 0.254 vs 0.997; class-E CPS worsens on both | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`COST_REPAIR_RESULTS.md`](../experiments/cost_repair/COST_REPAIR_RESULTS.md); [INTERVALS.md](../experiments/exp79_intervals/INTERVALS.md); [JSON](../experiments/cost_repair/summaries/main_runs.json) |
 | 9 | Net-utility / Pareto selection | **not_improved** (negative) | Both tools order 5; web U −1411 vs D2 −1300, SR_H 0.865 vs 0.874; rate U −1610 vs D2 −1545, SR_H 0.999 vs 0.998 | `deterministic-rule-host-v1`, class-H, two simulated tools, 120 runs/tool | [`UTILITY_SELECTION_RESULTS.md`](../experiments/utility_select/UTILITY_SELECTION_RESULTS.md); [JSON](../experiments/utility_select/summaries/main_runs.json) |
+| 10 | Combination ablation of `measured-semantics/0` E/S/F | **not supported** (decision table row 3, `decisive: cost`) | ΔSR(ESF − none) 0.1283 [0.1060, 0.1512]; TOK(ESF vs none) -0.0709 [-0.1166, -0.0271]; ΔHARM(ESF − none) 0.0094 [-0.0375, 0.0531]; ΔSR(ESF − S) 0.0161 [-0.0011, 0.0344] | `deterministic-rule-host-v1`, `web_search` simulation, 320 runs | [`COMBINATION_RESULTS.md`](../experiments/combination_ablation/COMBINATION_RESULTS.md); [`runs.jsonl`](../experiments/combination_ablation/summaries/runs.jsonl); [`summary.json`](../experiments/combination_ablation/summaries/summary.json) |
 
 ### Main-run JSON (experiments 7–9)
 
@@ -79,6 +81,8 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 9 Utility selection | [`experiments/utility_select/summaries/main_runs.json`](../experiments/utility_select/summaries/main_runs.json) | `054a62c1622798dbe3efafeebfac76447962628a83f163eafe2c8ae3e371eb27` |
 
 The JSON files are the deterministic runner output; re-rendering each report from them reproduces the committed report byte for byte. The interval analysis lives in [`experiments/exp79_intervals/INTERVALS.md`](../experiments/exp79_intervals/INTERVALS.md).
+
+For experiment 10, the runner artifacts are [`runs.jsonl`](../experiments/combination_ablation/summaries/runs.jsonl) (sha256 `c0d028fdb67d6ecb0f77169b4c65ba195c5b2b1a17587debe304a44df9cd59f1`) and [`summary.json`](../experiments/combination_ablation/summaries/summary.json) (sha256 `091b87a91c0382fbe80981c04169e79535ce566c3fd37e83c7da85067c7cb4bc`).
 
 ### Experiment 6 detail (per tool, not pooled)
 
@@ -144,6 +148,9 @@ Known limits attached to the current claims:
 - Experiment 9's selector uses 10-task pre/post windows, not a paired counterfactual. Its
   `not_improved` result is evidence that these two selection rules did not beat D2 on these
   seeds; it is not a general impossibility result for all selectors.
+- Experiment 10 is an E2 result on `deterministic-rule-host-v1`, the `web_search` simulation,
+  and the pre-registration stream. H5 `not supported` is the cost reason. It does not show that
+  every combination, host, or stream would fail, and it makes no class-H claim.
 - Follow-up (M6): `experiments/cost_guard/sim.py` and `experiments/cost_repair/sim.py` still
   install the `hs._register_change` hook at import time; `experiments/utility_select/sim.py`
   installs and restores the hook around each run. This import-time scope caused cross-test
@@ -181,7 +188,7 @@ criterion, not absolute cost alone.
    The CPS diagnostic and the selection experiment did not beat D2 on the registered
    endpoints. Do not write another synthetic guard/repair/selection pre-registration without
    new evidence.
-2. **Combination ablation** of `measured-semantics/0` E/S/F. Not started.
+2. **Combination ablation** of `measured-semantics/0` E/S/F. Done by #151 (pre-registration), #152 (implementation and pilot) and #154 (main-run results, merge `123ad8a`). H5 is `not supported` (decision table row 3, `decisive: cost`). ESF raised plateau SR against `none` and used more tokens. Do not rerun for more samples. Do not write this as bundle effectiveness, and do not write it as evidence that every combination, host, or stream would fail.
 3. **Real-tool pilot** with two peers and one real tool. Not started.
 4. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
    rewriting `core_constraints`, public auto-absorption, and a second relay.
