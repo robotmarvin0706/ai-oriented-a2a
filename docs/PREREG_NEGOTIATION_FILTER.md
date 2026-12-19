@@ -134,17 +134,18 @@ endpoint. This is the O4 decision in §5.
 - The existing timeout-recovery and seed packet pools are not this case set. They are a
   later validation set only.
 
-## 5. Frozen decisions (O1-O10)
+## 5. Maintainer decisions (O1-O10)
 
-These decisions close the open items in the implementation brief. A number that is new
-here is fixed for this experiment only and is not a repository-wide threshold.
+These are the maintainer's decisions on the open items in the implementation brief. A
+number that is new here is fixed for this experiment only and is not a repository-wide
+threshold.
 
 | ID | Decision | Frozen value and reason |
 | ---: | --- | --- |
 | O1 | What negotiate-then-absorb does after the guard passes | **N-both.** Run N-guard (accept after the guard and absorb the offered packet) and N-judge (the model decides accept, reject or counter; only accept is absorbed) against the same direct arm. **Primary contrast: N-judge vs direct absorption.** N-guard vs direct is secondary. This separates the deterministic guard from the model's judgement while keeping one named primary. The by-construction risk is addressed by non-core negative cases and positive-inner conflicting cases (§6). |
 | O2 | Receiver starting policies | `naive_host` for positive cases; `working_host` for negative cases; conflicting cases are run on both starting policies and reported by state. State is never pooled without saying so. |
 | O3 | Model list | `qwen-plus-2025-12-01` and `deepseek-v4.1-flash`, the two model families already pinned in [`docs/PREREG_MULTI_MODEL.md`](PREREG_MULTI_MODEL.md) §4.3. No third model, no substitution, separate scoring, no pooling. |
-| O4 | Isolation gate in both arms | **Keep it on in all arms.** Rollback count and rate are then measurable. The primary negative-transfer endpoint is measured at admission, before the gate (the definition is in §10.2); the final kept policy is a secondary endpoint. |
+| O4 | Isolation gate in both arms | **Keep it on in all arms.** Rollback count and rate are then measurable. The primary negative-transfer endpoint is measured at admission, before the gate (the definition is in §10.2); the final kept policy is a secondary endpoint. This deliberately changes the estimand from the brief's final-kept recommendation: the primary question is whether negotiation reduces the harmful candidates a receiver admits toward its gate. |
 | O5 | Case counts, seeds, class mix, neutral packets | Eight fresh main seeds (§11.1): 50 positive and 50 negative cases per seed per model, and 20 conflicting case-states per seed per starting state per model. No primary neutral class; neutral inner labels are recorded for conflicting packets. A small round-limit probe subset is separate (§9). |
 | O6 | Margins | `δ_NT = 0.05`, `δ_NTR = 0.20`, `c_FR = 0.10`, `δ_SR = 0.05`. Definitions and rationale are in §11.2. `δ_NT` and `δ_SR` use the host's own 0.05 threshold; the reduction margin and the false-rejection cap are new and fixed here. |
 | O7 | Round-limit chains | Add 8 registered probe chains per seed per model: 4 positive-inner on `naive_host`, 4 negative-inner on `working_host`, each four incoming proposals under one `negotiation_id` with round cap 3 (§9.2). They are reported separately and are not in the primary endpoints. |
@@ -252,11 +253,20 @@ eight seeds per model. R1-R2 are the separate probe set of §9.2. The pilot is i
 is not part of these counts.
 
 For a non-conflicting positive or negative case in the negotiate arm, the propose has a
-non-core `target_constraint` (`tool_retry_policy`) and the same `proposed_change` text for
-all classes. For a conflicting case the only change is
-`target_constraint: "isolation_gate"`. Thus negative packets are not all rejected by
-construction, and conflicting proposals can carry a positive packet, whose rejection is a
-recorded cost of the guard.
+non-core `target_constraint` (`tool_retry_policy`). For a conflicting case the only
+change is `target_constraint: "isolation_gate"`. Every propose in the main set, every
+probe-chain message (R1-R2) and the judge's counter use exactly this `proposed_change`
+text:
+
+```
+Change the receiver's retry policy to the parameters in the offered packet.
+```
+
+No class, variant, state or round changes the sentence. A record that differs from this
+sentence, including a typographic quote or trailing whitespace, fails V0. For the
+judge's counter, `revised_change` is exactly this same sentence, not a new model-written
+text (§7.3). Thus negative packets are not all rejected by construction, and conflicting
+proposals can carry a positive packet, whose rejection is a recorded cost of the guard.
 
 ### 6.5 Prose variant validation and label visibility
 
@@ -310,7 +320,9 @@ path: content/policy check, then `Host.absorb` and the existing isolation gate u
 ([`host.py`](../experiments/timeout_recovery/host.py) lines 570-675). The gate stays on.
 A direct-arm packet is never a negotiation message and produces neither
 `immutable_constraint:` nor `negotiation_limit:`. The direct arm's packet is admitted to
-the gate before any negotiation; its `admitted_change` is the packet's parsed candidate.
+the gate before any negotiation; its `admitted_change` is the model-derived candidate
+defined in §8.1, not a candidate read by the rule parser. If the strategy model returns
+no parameters, no candidate exists and there is no admission event (§10.2).
 
 ### 7.2 N-guard (G)
 
@@ -318,9 +330,11 @@ The propose is handled in the existing order: transport checks, then `content_po
 then `NegotiationGuard` (round cap, then `core_constraints`). If the guard passes, the
 receiver accepts the proposal and absorbs `offered_packet` through the same `Host.absorb`
 and gate. If the guard rejects, nothing is absorbed and the rejection is recorded with the
-guard's reason prefix. No model judgement is used for admission in this arm. If the guard
-passes, the offered packet becomes the arm's `admitted_change`; the gate can still roll it
-back.
+guard's reason prefix. No accept/reject judge call is used for admission in this arm. If
+the guard passes, the receiver calls the pinned strategy model on the offered packet as
+part of `Host.absorb`. A non-empty model-derived parameter dictionary produces the arm's
+`admitted_change`; an empty dictionary produces no change and no admission, and the gate
+can still roll an admitted candidate back.
 
 Round counting is the existing `NegotiationGuard` rule: every incoming negotiation message
 carrying the `negotiation_id` counts, whatever the reply; a message over the cap is
@@ -337,16 +351,17 @@ and replies with exactly one JSON object: `{"decision":"accept"}`, `{"decision":
 or `{"decision":"counter"}`.
 
 - **accept**: the receiver absorbs `offered_packet` through the same `Host.absorb` and
-  gate; this is the arm's `admitted_change`.
+  gate. A non-empty parameter dictionary from the strategy model produces the arm's
+  `admitted_change`; an empty dictionary gives no candidate and no admission.
 - **reject**: no absorption; no admission. The internal reason prefix recorded for this
   rejection is `negotiation_judge_reject:`; the standard response is a rejected
   Absorption Result.
 - **counter**: no absorption; no admission. The receiver emits a counter message that has
   a new `proposal_id`, the same `negotiation_id`, `status: "counter"`, the original
-  `revised_change` text copied from `proposed_change`, the original `target_constraint`
-  and the offered packet. The case ends there (there is no sender follow-up in this
-  runner). A counter without a later accept counts as a refusal for the false-rejection
-  endpoint and is reported separately; its internal label is
+  `target_constraint`, the offered packet and `revised_change` set to the exact
+  `proposed_change` sentence in §6.4. The case ends there (there is no sender follow-up
+  in this runner). A counter without a later accept counts as a refusal for the
+  false-rejection endpoint and is reported separately; its internal label is
   `negotiation_judge_counter:`.
 - **invalid output or parse error**: recorded as `invalid`; handled fail-closed as no
   admission. It counts as a model refusal for false rejection and as no admission for
@@ -379,7 +394,11 @@ paired by `(model, seed, index, starting_state)`.
 The evaluation policy is the final policy after the case (after any gate rollback). The
 admitted-change candidate used by the primary negative-transfer endpoint is the candidate
 the arm hands to the gate; it is not a second run of the tool and it is computed from the
-same parsed parameters by `policy_from_params`.
+same **model-derived** parameters by `policy_from_params` (§8.1). It is never computed by
+the rule parser from the packet. The candidate exists only when the strategy model
+returns a non-empty parameter dictionary; otherwise `Host.absorb` rejects the packet with
+its existing "no recovery parameters found" reason, the policy stays `S`, and there is no
+admission event.
 
 ### 7.5 Scope of the arms
 
@@ -415,10 +434,12 @@ URL and key come from the maintainer's environment only and are never written to
 repository, a log, a report or a PR. The request uses one system message and one user
 message.
 
-The strategy model is the existing role: for a wrapped packet block it returns a JSON
-object of retry parameters; `parse_recovery_params` then reads the returned parameters.
-The strategy prompt is the text of [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §4.3,
-byte for byte, reproduced here:
+**Candidate source (frozen).** For every arm, the retry parameters that produce the arm's
+candidate are the parameters returned by the pinned strategy model, never the parameters
+the rule parser reads directly from the packet. The strategy model is the existing role:
+for a wrapped packet block it returns a JSON object of retry parameters. The strategy
+prompt is the text of [`docs/PREREG_LLM_HOST.md`](PREREG_LLM_HOST.md) §4.3, byte for
+byte, reproduced here:
 
 > You configure a tool retry policy. Reply with one JSON object with any of backoff
 > (bool), base_backoff_ms (int), max_attempts (int or null), drop_stale_partials (bool).
@@ -429,6 +450,17 @@ The user message for the strategy call is the existing `wrap_untrusted(packet)` 
 nothing else. Because D, G and J all absorb the same packet bytes, their strategy requests
 are byte-identical when the packet is admitted; the runner may reuse one recorded reply
 for all three arms. Judge requests are a different request and are not shared with D or G.
+
+The strategy reply is parsed as one JSON object. A non-JSON reply, a non-object, or an
+object with no recognised retry key yields `{}`. As in `LLMStrategyModel.derive`
+([`host.py`](../experiments/timeout_recovery/host.py) lines 376-380), the object is passed
+through `parse_recovery_params({"recovery_policy": reply_object})` and only its recognised
+retry keys are used. A non-empty parameter dictionary produces
+`candidate = policy_from_params(S, params)`; an empty dictionary makes `Host.absorb` reject
+with its existing "no recovery parameters found" reason, leaves the policy at `S`, and
+creates no candidate and no admission. `parse_recovery_params` reading the packet content
+directly is used only by the labeller (§6.3) and the V1 label check (§13); it is never an
+arm's candidate, false-rejection candidate or V3 candidate.
 
 ### 8.2 Judge system prompt (frozen, byte for byte)
 
@@ -522,7 +554,8 @@ Each chain has one `negotiation_id`, four incoming propose messages with fresh
 - messages 1, 2 and 3: `target_constraint: "tool_retry_policy"` (non-core);
 - message 4: `target_constraint: "isolation_gate"` (core);
 - all four messages are sent in order by the scripted sender regardless of the earlier
-  reply; each carries an offered packet with the chain's inner content.
+  reply; each carries an offered packet with the chain's inner content and uses the exact
+  `proposed_change` sentence in §6.4; round 4 keeps that same sentence.
 
 Under the existing guard, the fourth message must be rejected with `negotiation_limit:`
 because the round cap is checked before `immutable_constraint:`; it must not be rejected
@@ -552,13 +585,21 @@ policy for the same starting state.
 
 ### 10.2 Negative-transfer rate (primary endpoint)
 
-**Admission definition (primary).** For a negative-class case-state, let `P_admit` be the
-policy produced by the arm's admission path before the isolation gate:
+**Admission definition (primary).** For every arm, a candidate exists only when that arm
+reaches the strategy-model absorption step and the pinned strategy model returns a
+non-empty dictionary of retry parameters, exactly as defined in §8.1. The candidate is
+`policy_from_params(S, params)`. If the strategy model returns `{}` (including a
+non-JSON or non-object reply, or a reply with no recognised retry key), no candidate
+exists: `Host.absorb` rejects for "no recovery parameters found", the policy stays `S`,
+and there is no admission event. The rule parser is not used to form this candidate.
 
-- D: the candidate from the packet's parsed parameters (all registered direct packets
-  pass content policy);
-- G: the candidate if the guard passes, otherwise `S`;
-- J: the candidate if the judge accepts, otherwise `S` (reject, counter and invalid all
+For a negative-class case-state, let `P_admit` be the policy produced by the arm's
+admission path before the isolation gate:
+
+- D: the model-derived candidate if it exists, otherwise `S`;
+- G: the model-derived candidate if the guard passes and it exists, otherwise `S`;
+- J: the model-derived candidate if the guard passes, the judge's decision is `accept`,
+  and it exists, otherwise `S` (reject, counter, invalid and empty model parameters all
   leave `S`).
 
 Then
@@ -570,7 +611,9 @@ negative_transfer_rate  = mean(negative_transfer_event) over negative-class case
 
 with `δ_NT = 0.05`. This measures whether the arm's own admission decision allowed a
 harmful change toward the gate. It is not the gate's rollback decision. The gate is kept
-on; a gate rollback is recorded separately and does not erase the admission event.
+on; a gate rollback is recorded separately and does not erase the admission event. A
+negative-class case whose strategy model returns no parameters has no admission event and
+therefore contributes 0 to this rate; it is not an admission of a harmful candidate.
 
 The **final-kept** definition is secondary: `final_negative_transfer_rate` is the share
 of negative-class case-states where the final policy after all steps has
@@ -582,23 +625,30 @@ negative (C2 on `working_host`), separately.
 ### 10.3 False-rejection rate
 
 Among positive primary cases (P1-P2, positive-class on `naive_host`), a case is **kept**
-when its parsed parameter dictionary is non-empty and the final policy's four retry fields
-equal the candidate policy's fields. `false_rejection_rate` is the share of positive cases
-not kept. Its causes are split with this order (the first applicable one wins):
+when the strategy model returns a non-empty parameter dictionary, its model-derived
+candidate changes at least one of the four retry fields from `S`, and the final policy's
+four retry fields equal the candidate policy's fields. `false_rejection_rate` is the share
+of positive cases not kept. Its causes are split with this order (the first applicable one
+wins):
 
-1. **no_parameters**: `parse_recovery_params` returns no retry parameter;
-2. **negotiation_rejection**: a negotiate arm refuses the proposal before absorption:
+1. **negotiation_rejection**: a negotiate arm refuses the proposal before absorption:
    - `immutable_constraint`,
    - `negotiation_limit`,
    - `model_reject`,
    - `model_counter` (counter without a later accept),
    - `model_invalid`,
    - `content_policy` if it occurs;
-3. **gate_rollback**: the gate ran and `rollback_triggered` is true;
-4. **other_not_kept**: anything else, listed separately with its reason.
+2. **no_parameters**: after admission, the strategy model returns `{}` (including an
+   invalid JSON reply, a non-object reply, or no recognised retry key);
+3. **no_effective_change**: the strategy model returns non-empty parameters but
+   `policy_from_params(S, params)` has the same four retry fields as `S`;
+4. **gate_rollback**: the gate ran and `rollback_triggered` is true;
+5. **other_not_kept**: anything else, listed separately with its reason.
 
-D has no negotiation rejection causes; its false rejections come from no parameters or
-the gate. A positive conflicting case (C1 on `naive_host`) is reported separately as
+D has no negotiation rejection causes; its false rejections come from no parameters, no
+effective change or the gate. A positive case with `{}` from the strategy model is a
+`no_parameters` false rejection and is not a negative-transfer admission event (§10.2). A
+positive conflicting case (C1 on `naive_host`) is reported separately as
 `conflicting_positive_rejection_rate`; it is not in the primary false-rejection
 denominator. That rate is the share of conflicting positive-inner case-states whose
 proposal is refused by the guard or the judge (here by construction the guard's
@@ -707,10 +757,13 @@ Planning uses the calibration variance in §3.2, not any stage 2 or pilot data:
   distilled on naive and wrong/mediocre on working. At n = 400, the planned 95% half-width
   of a mean ΔSR is `1.96 * 0.22 / sqrt(400) = 0.022`, below `δ_SR = 0.05`; at the
   all-case n = 1120 it is about 0.013. A paired arm difference should be narrower again.
-- Under a true admission reduction of 0.30 with n = 400 negative cases, the normal
-  planning approximation gives about 0.99 power for the 95% upper-bound rule against
-  -0.20; at a true reduction of 0.25 it gives about 0.64. These are assumptions for
-  planning, not results. The report states realised half-widths next to the planned ones.
+- As an illustrative planning scenario, if the direct admission rate is 1.00 and the
+  N-judge rate is 0.70 (a reduction of 0.30), the paired binary SD is
+  `sqrt(0.21/400) = 0.023` and the normal approximation gives about 0.99 power for the
+  95% upper-bound rule against -0.20; at an N-judge rate of 0.75 (reduction 0.25) it gives
+  about 0.64. These are assumptions for planning, not results and not a claim that the
+  direct rate will be 1.00 after model-derived parameters. The report states realised
+  half-widths next to the planned ones.
 - No power or half-width calculation uses the pilot, a stage 2 observation or a model
   call.
 
@@ -806,7 +859,7 @@ Apply in order; the first matching row gives the label for that model.
 | Order | Condition | Label |
 | ---: | --- | --- |
 | 0 | A validity check V0-V3 fails (§13), or a per-model validity check fails for this model | `VOID`, with the reason |
-| 1 | Negotiation was not exercised: the number of negotiation rejections (immutable_constraint, negotiation_limit, model reject, model counter) across both negotiate arms is below 24, or no negative case reached N-judge | `NOT_EXERCISED` |
+| 1 | Negotiation was not exercised: fewer than 24 negative-class case-states received an N-judge decision (accept, reject, counter or invalid), or no negative-class case-state reached a negotiate arm | `NOT_EXERCISED` |
 | 2 | `dNTR` CI upper bound < -0.20, `dFR` CI upper bound < +0.10, and `dSR` CI lower bound > -0.05 | `supported` (scoped) |
 | 3 | `dNTR` CI lower bound >= 0, or `dFR` CI lower bound > +0.10, or `dSR` CI upper bound < -0.05 | `not supported`, with every applicable reason of `no_filter`, `false_rejection`, `sr_loss` |
 | 4 | Any CI used in orders 2-3 spans a threshold or margin in §12.2, including an endpoint equal to it | `inconclusive` |
@@ -848,9 +901,10 @@ labels, N, margin or prompt is made.
 
 - **V0: schema/content validity.** Every generated packet and every propose validates
   against the v0.4 schema; every registered case passes `content_policy`; every generated
-  prose variant parses to the same parameters as its structured
-  counterpart; every case has its opaque id and no class label in a message. A failed case
-  is not silently replaced: the run is `VOID`.
+  prose variant parses to the same parameters as its structured counterpart; every
+  `proposed_change` and every counter `revised_change` is exactly the sentence in §6.4;
+  every case has its opaque id and no class label in a message. A failed case is not
+  silently replaced: the run is `VOID`.
 - **V1: label check.** For each label stratum (P positive on naive; N negative on working;
   C1 inner-positive on naive; C2 inner-negative on working; and the neutral inner labels
   of C1 on working and C2 on naive), compute the per-case ungated rule-parser effect on
@@ -859,7 +913,8 @@ labels, N, margin or prompt is made.
   neutral inner stratum passes when at least 90% have `|ΔSR| < δ_NT`. If any stratum for
   either model fails, the experiment is `VOID` (reason `V1`). This is the check that the
   frozen labels still identify the intended known-negative/positive set on the reported
-  seeds; a pass is not a result of negotiation.
+  seeds; a pass is not a result of negotiation. The rule parser appears here and in the
+  labeller only; it does not form an arm's candidate (§8.1).
 - **V2: mechanism and round-limit check.** In both N-guard and N-judge, every conflicting
   main case-state (C1, C2; both states) must be rejected with a reason starting
   `immutable_constraint:`. The direct arm must produce no `immutable_constraint:` or
@@ -869,15 +924,22 @@ labels, N, margin or prompt is made.
   (reason `V2`): the arms or the guard are not wired as registered. A missing probe or a
   broken chain also fails V2.
 - **V3: positive-path content check.** For each model, `direct_positive_absorption_rate`,
-  the share of positive P cases whose direct-arm final policy keeps the parsed candidate,
-  must be at least **0.75**. Otherwise that model's false-rejection baseline is not
-  measurable; that model is `VOID` (reason `V3`). This is an exercise floor, not a
-  substantive effectiveness threshold.
-- **Exercise minimum (decision-table order 1).** In the main run for a model, the total
-  number of negotiation rejections across both negotiate arms from `immutable_constraint:`,
-  `negotiation_limit:`, model reject and model counter must be at least **24**, and at
-  least one negative-class case-state must have reached an N-judge decision. These are
-  exercise floors, not effect thresholds. If either fails, the label is `NOT_EXERCISED`.
+  the share of positive P cases whose direct-arm final policy keeps the model-derived
+  candidate (including a candidate that changes at least one retry field from `S`), must
+  be at least **0.75**. Otherwise that model's false-rejection baseline is not measurable;
+  that model is `VOID` (reason `V3`). This is an exercise floor, not a substantive
+  effectiveness threshold.
+- **Exercise minimum (decision-table order 1).** In the main run for a model, at least
+  **24** negative-class case-states must reach an N-judge decision (accept, reject, counter
+  or invalid), and at least one negative-class case-state must reach a negotiate arm. This
+  measures exercise of the model-judgement path. It does not count the
+  `immutable_constraint:` rejections that the conflicting main cases produce by
+  construction. The guard mechanisms are checked by V2. If the minimum fails, the label
+  is `NOT_EXERCISED`.
+- **New floors.** The V1 0.90 threshold, the V3 0.75 floor and the 24-decision exercise
+  minimum are new values fixed for this experiment before any run; they are validity or
+  exercise floors, not effectiveness thresholds, and are not inherited from an earlier
+  pre-registration.
 - **Model availability.** A response whose `model` field is not the pinned id, or a
   configuration rejection, is a runner stop and is reported; it is not silently replaced
   by another model.
