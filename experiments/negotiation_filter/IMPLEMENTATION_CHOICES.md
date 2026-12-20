@@ -109,8 +109,31 @@ CNY 60.00, whichever comes first. Before every attempt it checks
 `tokens + 1,000 <= token_cap` and `spend + 1,000 tokens at the current
 model's output price <= spend_cap`; equality is allowed. A warning flag is
 recorded at 75% of either cap. A stop writes `cost_cap_reached`, refuses all
-later calls, and is reported as `VOID` for the incomplete model; no run is
-resumed or dropped.
+later calls, and is reported as `VOID` with reason `cost_cap_reached` only
+for a model whose registered runs had not all finished. Because the model
+order is qwen then deepseek, a stop during qwen marks both models `VOID`,
+while a stop during deepseek after qwen finished keeps qwen's decision-table
+label. No run is resumed, restarted or dropped.
+
+A model with five or more main case-states still missing after the one
+registered rerun is marked `incomplete` and reported as incomplete with its
+realised N and realised 95% half-widths of the primary contrasts. Its
+decision-table label is not replaced with `VOID`. A rerun that succeeds is
+not missing; a missing probe chain is not a main case and is not counted
+towards the five. Each missing case remains in the failure-case list.
+
+Provider usage is not counted as zero for the cap. `usage_tokens` requires
+both `prompt_tokens` and `completion_tokens` to be integers. On a completed
+reply (HTTP 200 or a non-retried 4xx) with missing or incomplete usage, the
+ledger keeps `usage_missing` and `usage_missing_stopped`, does not add the
+attempt to the token or spend totals, and further calls raise
+`UsageMissing` and stop. The returned call record has `null` token fields and
+`usage_missing: true` rather than 0. Retryable 429/5xx/network attempts still
+follow the frozen 2/4/8-second retry ladder; their missing usage is recorded
+as `usage_missing` but does not suppress the registered retries. This is the
+brief's recommendation: it stops further calls and reports the missing usage
+instead of guessing a count. No new decision-table label is invented for
+missing usage.
 
 The pre-registration does not freeze a price. Prices are required as a JSON
 file via `--prices`, with one entry per pinned model and the keys

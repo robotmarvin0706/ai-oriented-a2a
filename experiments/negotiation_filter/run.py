@@ -40,8 +40,9 @@ from .client import (
     HttpTransport,
     ModelClient,
     RunAborted,
-    Transport,
     StopRunner,
+    Transport,
+    UsageMissing,
     validate_price_table,
 )
 from .prompts import prompt_hashes
@@ -175,7 +176,9 @@ def run_phase(
         model: {arm: _empty_cost() for arm in ARM_ORDER} for model in MODELS
     }
     extra_failures: Dict[str, List[Dict[str, Any]]] = {model: [] for model in MODELS}
-    stopped = False
+    completed_models: set[str] = set()
+    stop_kind: Optional[str] = None
+    stop_reason: Optional[str] = None
 
     def factory(model_id: str) -> Transport:
         if transport_factory is not None:
@@ -216,6 +219,10 @@ def run_phase(
                                     _append_jsonl(rows_path, rows)
                             except RunAborted:
                                 aborted.append(state)
+                            if ledger.usage_missing_stopped:
+                                raise UsageMissing(
+                                    "provider usage is missing: further calls are stopped"
+                                )
                         # One rerun of each aborted case, in the same run cache.
                         for state in aborted:
                             try:
@@ -233,8 +240,13 @@ def run_phase(
                                         "kind": "missing_case_after_rerun",
                                         "model_id": model_id,
                                         "case_state_id": state.case_state_id,
+                                        "probe": bool(state.probe),
                                         "reason": "provider_run_aborted_after_rerun: " + str(exc),
                                     }
+                                )
+                            if ledger.usage_missing_stopped:
+                                raise UsageMissing(
+                                    "provider usage is missing: further calls are stopped"
                                 )
                         if ledger.warned and progress is not None:
                             progress("warning: 75% of the shared cost cap was reached")
@@ -242,14 +254,22 @@ def run_phase(
                         _append_jsonl(calls_path, recorder.records)
                         for arm, cost in recorder.cost_by_arm.items():
                             _merge_cost(cost_by_model[model_id][arm], cost)
+            completed_models.add(model_id)
     except CostCapReached as exc:
-        stopped = True
-        for model_id in MODELS:
+        stop_kind = "cost_cap_reached"
+        stop_reason = str(exc)
+    except UsageMissing as exc:
+        stop_kind = "usage_missing"
+        stop_reason = str(exc)
+
+    unfinished_models = [model_id for model_id in MODELS if model_id not in completed_models]
+    if stop_kind is not None:
+        for model_id in unfinished_models:
             extra_failures[model_id].append(
                 {
-                    "kind": "cost_cap_reached",
+                    "kind": stop_kind,
                     "model_id": model_id,
-                    "reason": str(exc),
+                    "reason": str(stop_reason),
                 }
             )
 
@@ -269,7 +289,9 @@ def run_phase(
             extra_failures=extra_failures[model_id],
             b=b,
         )
-        if stopped:
+        if model_id in unfinished_models and stop_kind == "cost_cap_reached":
+            summary["incomplete"] = True
+            summary.setdefault("incomplete_reasons", []).append("cost_cap_reached")
             summary["validity"]["void_reasons"].append("cost_cap_reached")
             summary["primary_decision"] = {
                 "label": "VOID",
@@ -278,6 +300,9 @@ def run_phase(
             }
             summary["secondary_decision"]["label"] = "secondary:VOID"
             summary["secondary_decision"]["reasons"] = ["cost_cap_reached"]
+        if model_id in unfinished_models and stop_kind == "usage_missing":
+            summary["incomplete"] = True
+            summary.setdefault("incomplete_reasons", []).append("usage_missing")
         summaries[model_id] = summary
 
     summary_all = {
@@ -288,7 +313,8 @@ def run_phase(
         "models": summaries,
         "ledger": ledger.as_dict(),
         "calls_by_model": dict(ledger.calls_by_model),
-        "stopped": "cost_cap_reached" if stopped else None,
+        "stopped": stop_kind,
+        "stop_reason": stop_reason,
         "completed_at": _now().isoformat(),
     }
     _write_text(

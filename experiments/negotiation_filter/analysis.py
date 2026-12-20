@@ -734,6 +734,22 @@ def failure_cases(
 # ---------------------------------------------------------------------------
 
 
+MISSING_MAIN_CASE_THRESHOLD = 5
+MISSING_AFTER_RERUN_KIND = "missing_case_after_rerun"
+
+
+def missing_main_case_state_count(
+    extra_failures: Optional[Sequence[Mapping[str, Any]]],
+) -> int:
+    """Main case-states still missing after the registered rerun (no probes)."""
+    return sum(
+        1
+        for item in extra_failures or []
+        if item.get("kind") == MISSING_AFTER_RERUN_KIND
+        and not item.get("probe")
+    )
+
+
 def summarise_model(
     rows: Sequence[Mapping[str, Any]],
     probe_rows: Sequence[Mapping[str, Any]],
@@ -769,6 +785,20 @@ def summarise_model(
     }
     exercise = exercise_counts(rows)
     contrasts = decision_contrasts(rows, model_id, b=b)
+    missing_main = missing_main_case_state_count(extra_failures)
+    incomplete_reasons: List[str] = []
+    if missing_main >= MISSING_MAIN_CASE_THRESHOLD:
+        incomplete_reasons.append("missing_main_case_states")
+    realised_N = len(
+        {row.get("case_state_id") for row in rows if row.get("arm") == "D"}
+    )
+    realised_half_widths: Dict[str, Optional[float]] = {}
+    for key in ("dNTR", "dFR", "dSR"):
+        value = contrasts["primary"].get(key) or {}
+        if value.get("lo") is not None and value.get("hi") is not None:
+            realised_half_widths[key] = _r((value["hi"] - value["lo"]) / 2.0)
+        else:
+            realised_half_widths[key] = None
     primary_decision = decision_table(validity, exercise, contrasts["primary"])
     secondary_decision = decision_table(validity, exercise, contrasts["secondary"])
     secondary_decision = {
@@ -784,6 +814,12 @@ def summarise_model(
     return {
         "model_id": model_id,
         "N": len([r for r in rows if r.get("arm") == "D"]),
+        "realised_N": realised_N,
+        "realised_half_widths": realised_half_widths,
+        "realised_half_width": realised_half_widths.get("dNTR"),
+        "missing_main_case_states": missing_main,
+        "incomplete": bool(incomplete_reasons),
+        "incomplete_reasons": incomplete_reasons,
         "arms": arms,
         "contrasts": contrasts,
         "primary_decision": primary_decision,
@@ -807,6 +843,8 @@ __all__ = [
     "LABEL_NOT_SUPPORTED",
     "LABEL_SUPPORTED",
     "LABEL_VOID",
+    "MISSING_AFTER_RERUN_KIND",
+    "MISSING_MAIN_CASE_THRESHOLD",
     "V1_FLOOR",
     "V3_FLOOR",
     "arm_metrics",
@@ -815,6 +853,7 @@ __all__ = [
     "decision_contrasts",
     "exercise_counts",
     "failure_cases",
+    "missing_main_case_state_count",
     "paired_bootstrap",
     "summarise_model",
     "v1_check",
