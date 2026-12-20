@@ -326,7 +326,7 @@ def test_warning_is_recorded_at_75_percent_of_either_cap():
 
 def test_usage_tokens_requires_provider_prompt_tokens():
     assert usage_tokens({"prompt_tokens": 3, "completion_tokens": 4}) == (3, 4)
-    assert usage_tokens({"prompt_tokens": 3}) == (3, 0)
+    assert usage_tokens({"prompt_tokens": 3}) is None
     assert usage_tokens({"completion_tokens": 4}) is None
     assert usage_tokens({"prompt_tokens": True, "completion_tokens": 4}) is None
     assert usage_tokens(None) is None

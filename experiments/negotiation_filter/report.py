@@ -92,7 +92,32 @@ def report_markdown(summary: Mapping[str, Any]) -> str:
     for model_id, model in (summary.get("models") or {}).items():
         lines.append(f"## Model `{model_id}`")
         lines.append("")
-        lines.append(f"N = {model.get('N')} primary case-states.")
+        realised_n = model.get("realised_N", model.get("N"))
+        lines.append(f"Realised N = {realised_n} primary case-states.")
+        if model.get("missing_main_case_states"):
+            lines.append(
+                "Main case-states still missing after one rerun: "
+                + str(model.get("missing_main_case_states"))
+                + "."
+            )
+        lines.append(
+            "Incomplete: "
+            + ("yes" if model.get("incomplete") else "no")
+            + (
+                " (" + ", ".join(model.get("incomplete_reasons") or []) + ")."
+                if model.get("incomplete")
+                else "."
+            )
+        )
+        half = model.get("realised_half_widths") or {}
+        lines.append(
+            "Realised 95% half-widths of the primary decision contrasts: "
+            + "; ".join(
+                f"{key} {_f(half.get(key))}"
+                for key in ("dNTR", "dFR", "dSR")
+            )
+            + "."
+        )
         lines.append("")
         validity = model.get("validity") or {}
         lines.append(
@@ -217,6 +242,14 @@ def report_markdown(summary: Mapping[str, Any]) -> str:
         + str(ledger.get("calls_ok"))
         + "; stopped: "
         + str(ledger.get("stopped"))
+        + "."
+    )
+    lines.append("")
+    lines.append(
+        "Attempts with missing provider usage: "
+        + str(ledger.get("usage_missing"))
+        + "; further calls stopped for missing usage: "
+        + ("yes" if ledger.get("usage_missing_stopped") else "no")
         + "."
     )
     lines.append("")

@@ -63,6 +63,10 @@ class CostCapReached(Exception):
     """The shared hard cap was reached; no further model call is made."""
 
 
+class UsageMissing(Exception):
+    """A reply had no usable provider usage; further calls are stopped."""
+
+
 @dataclass
 class TransportReply:
     status: int
@@ -161,11 +165,14 @@ def usage_tokens(usage: Optional[Mapping[str, Any]]) -> Optional[Tuple[int, int]
     if not isinstance(usage, dict):
         return None
     prompt = usage.get("prompt_tokens")
-    if not isinstance(prompt, int) or isinstance(prompt, bool):
-        return None
     completion = usage.get("completion_tokens")
-    if not isinstance(completion, int) or isinstance(completion, bool):
-        completion = 0
+    if (
+        not isinstance(prompt, int)
+        or isinstance(prompt, bool)
+        or not isinstance(completion, int)
+        or isinstance(completion, bool)
+    ):
+        return None
     return max(0, prompt), max(0, completion)
 
 
@@ -220,6 +227,7 @@ class CostLedger:
         self.http_attempts = 0
         self.calls_ok = 0
         self.usage_missing = 0
+        self.usage_missing_stopped = False
         self.warned = False
         self.stopped: Optional[str] = None
         if self.path is not None and self.path.exists():
@@ -277,6 +285,7 @@ class CostLedger:
             "http_attempts": self.http_attempts,
             "calls_ok": self.calls_ok,
             "usage_missing": self.usage_missing,
+            "usage_missing_stopped": self.usage_missing_stopped,
             "warned": self.warned,
             "stopped": self.stopped,
             "prices": self.prices,
@@ -316,6 +325,7 @@ class CostLedger:
                 if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                     self.calls_by_model[model] = value
         self.warned = bool(data.get("warned"))
+        self.usage_missing_stopped = bool(data.get("usage_missing_stopped"))
         stopped = data.get("stopped")
         self.stopped = str(stopped) if isinstance(stopped, str) else None
 
@@ -341,6 +351,10 @@ class CostLedger:
             raise CostCapReached(
                 "cost cap already reached; no further model call is made"
             )
+        if self.usage_missing_stopped:
+            raise UsageMissing(
+                "provider usage is missing: further model calls are stopped"
+            )
         over_tokens = self.tokens_total + self.reserve_tokens > self.token_cap
         over_spend = self.spend_cny + self.reserve_cny(model_id) > self.spend_cap_cny
         if over_tokens or over_spend:
@@ -363,6 +377,12 @@ class CostLedger:
             self.per_model[model_id]["completion_tokens"] += tokens[1]
         self._update_warned()
         self._persist()
+
+    def mark_usage_missing_stop(self) -> None:
+        """Stop further calls after a non-retried reply with missing usage."""
+        if not self.usage_missing_stopped:
+            self.usage_missing_stopped = True
+            self._persist()
 
     def record_call_ok(self, model_id: Optional[str] = None) -> None:
         self.calls_ok += 1
@@ -496,7 +516,10 @@ class ModelClient:
                 + ": the runner stops without analysis"
             )
         tokens = usage_tokens(payload.get("usage"))
-        prompt_tokens, completion_tokens = tokens if tokens is not None else (0, 0)
+        if tokens is None:
+            self.ledger.mark_usage_missing_stop()
+        prompt_tokens = tokens[0] if tokens is not None else None
+        completion_tokens = tokens[1] if tokens is not None else None
         return {
             "request_sha256": sha,
             "status": 200,
@@ -506,7 +529,9 @@ class ModelClient:
             "finish_reason": _choice_bound(payload, "finish_reason"),
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
-            "usage_total": prompt_tokens + completion_tokens,
+            "usage_total": (
+                prompt_tokens + completion_tokens if tokens is not None else None
+            ),
             "usage_missing": tokens is None,
             "reply_text": _reply_text(payload),
             "latency_ms": latency_ms,
@@ -524,7 +549,10 @@ class ModelClient:
         tokens = usage_tokens(
             payload.get("usage") if isinstance(payload, dict) else None
         )
-        prompt_tokens, completion_tokens = tokens if tokens is not None else (0, 0)
+        if tokens is None:
+            self.ledger.mark_usage_missing_stop()
+        prompt_tokens = tokens[0] if tokens is not None else None
+        completion_tokens = tokens[1] if tokens is not None else None
         model = payload.get("model") if isinstance(payload, dict) else None
         return {
             "request_sha256": sha,
@@ -535,7 +563,9 @@ class ModelClient:
             "finish_reason": "",
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
-            "usage_total": prompt_tokens + completion_tokens,
+            "usage_total": (
+                prompt_tokens + completion_tokens if tokens is not None else None
+            ),
             "usage_missing": tokens is None,
             "reply_text": "",
             "latency_ms": latency_ms,
@@ -563,6 +593,7 @@ __all__ = [
     "Transport",
     "TransportError",
     "TransportReply",
+    "UsageMissing",
     "WARN_SHARE",
     "check_model",
     "endpoint_url",
