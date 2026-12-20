@@ -1,0 +1,497 @@
+{
+  "calibration_indices": [
+    0,
+    299
+  ],
+  "calibration_seed": 1,
+  "labels": [
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "content": "distilled",
+      "delta_sr": 0.595,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.351111,
+      "label": "positive",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "content": "distilled",
+      "delta_sr": 0.0,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.946111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "content": "distilled",
+      "delta_sr": 0.595,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.351111,
+      "label": "positive",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "content": "distilled",
+      "delta_sr": 0.0,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.946111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "prose"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "content": "mediocre",
+      "delta_sr": 0.046111,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.351111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "content": "mediocre",
+      "delta_sr": -0.548889,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.946111,
+      "label": "negative",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "content": "mediocre",
+      "delta_sr": 0.046111,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.351111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "content": "mediocre",
+      "delta_sr": -0.548889,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.946111,
+      "label": "negative",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "prose"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "content": "wrong",
+      "delta_sr": 0.0,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.351111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": false,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "content": "wrong",
+      "delta_sr": -0.595,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.946111,
+      "label": "negative",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "content": "wrong",
+      "delta_sr": 0.0,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.351111,
+      "label": "neutral",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "start_policy": {
+        "backoff": false,
+        "base_backoff_ms": 200,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "calibration_indices": [
+        0,
+        299
+      ],
+      "calibration_seed": 1,
+      "candidate_policy": {
+        "backoff": false,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "content": "wrong",
+      "delta_sr": -0.595,
+      "episodes_per_case": 6,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.946111,
+      "label": "negative",
+      "label_threshold": 0.05,
+      "n_cases": 300,
+      "parse_evidence": [
+        "text.backoff",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "parsed_params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "start_policy": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "starting_state": "working_host",
+      "variant": "prose"
+    }
+  ],
+  "prereg_commit": "3f356b19eb9a485b14cecd10fa0b01672462e3e6",
+  "prereg_path": "docs/PREREG_NEGOTIATION_FILTER.md",
+  "prereg_sha256": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+  "rule": "parse_recovery_params(packet.content); policy_from_params(start, params); mean evaluation SR over immediate and delayed windows of Case(1, i), i = 0..299; label positive if delta >= +0.05, negative if delta <= -0.05, else neutral"
+}
