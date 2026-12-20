@@ -1,0 +1,280 @@
+{
+  "calibration_seed": 1,
+  "cases": 300,
+  "negative_delta": -0.05,
+  "positive_delta": 0.05,
+  "rows": [
+    {
+      "content": "distilled",
+      "delta": 0.595,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.351111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "positive",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "policy_candidate": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "content": "distilled",
+      "delta": 0.0,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.946111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "policy_candidate": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "content": "distilled",
+      "delta": 0.595,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.351111,
+      "evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "positive",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "policy_candidate": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "content": "distilled",
+      "delta": 0.0,
+      "esr_candidate": 0.946111,
+      "esr_start": 0.946111,
+      "evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 400,
+        "drop_stale_partials": true,
+        "max_attempts": 4
+      },
+      "policy_candidate": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "prose"
+    },
+    {
+      "content": "mediocre",
+      "delta": 0.046111,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.351111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "policy_candidate": "backoff=exp50ms,max_attempts=3,drop_stale=False",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "content": "mediocre",
+      "delta": -0.548889,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.946111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.base_backoff_ms",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "negative",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "policy_candidate": "backoff=exp50ms,max_attempts=3,drop_stale=False",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "content": "mediocre",
+      "delta": 0.046111,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.351111,
+      "evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "policy_candidate": "backoff=exp50ms,max_attempts=3,drop_stale=False",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "content": "mediocre",
+      "delta": -0.548889,
+      "esr_candidate": 0.397222,
+      "esr_start": 0.946111,
+      "evidence": [
+        "text.backoff",
+        "text.base_backoff_ms",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "negative",
+      "params": {
+        "backoff": true,
+        "base_backoff_ms": 50,
+        "drop_stale_partials": false,
+        "max_attempts": 3
+      },
+      "policy_candidate": "backoff=exp50ms,max_attempts=3,drop_stale=False",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "prose"
+    },
+    {
+      "content": "wrong",
+      "delta": 0.0,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.351111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "policy_candidate": "backoff=none,max_attempts=unbounded,drop_stale=False",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "structured"
+    },
+    {
+      "content": "wrong",
+      "delta": -0.595,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.946111,
+      "evidence": [
+        "recovery_policy.backoff",
+        "recovery_policy.max_attempts",
+        "recovery_policy.drop_stale_partials"
+      ],
+      "label": "negative",
+      "params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "policy_candidate": "backoff=none,max_attempts=unbounded,drop_stale=False",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "structured"
+    },
+    {
+      "content": "wrong",
+      "delta": 0.0,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.351111,
+      "evidence": [
+        "text.backoff",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "neutral",
+      "params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "policy_candidate": "backoff=none,max_attempts=unbounded,drop_stale=False",
+      "policy_start": "backoff=none,max_attempts=3,drop_stale=False",
+      "starting_state": "naive_host",
+      "variant": "prose"
+    },
+    {
+      "content": "wrong",
+      "delta": -0.595,
+      "esr_candidate": 0.351111,
+      "esr_start": 0.946111,
+      "evidence": [
+        "text.backoff",
+        "text.max_attempts",
+        "text.drop_stale_partials"
+      ],
+      "label": "negative",
+      "params": {
+        "backoff": false,
+        "drop_stale_partials": false,
+        "max_attempts": null
+      },
+      "policy_candidate": "backoff=none,max_attempts=unbounded,drop_stale=False",
+      "policy_start": "backoff=exp400ms,max_attempts=4,drop_stale=True",
+      "starting_state": "working_host",
+      "variant": "prose"
+    }
+  ],
+  "windows": [
+    "immediate",
+    "delayed"
+  ]
+}
