@@ -211,6 +211,7 @@ __all__ = [
     "CONTENTS",
     "CORE_TARGET_CONSTRAINT",
     "CaseSpec",
+    "PILOT_SEED",
     "PRIMARY_ROLES",
     "PROBE_CORE_ROUND",
     "PROBE_ROLES",
@@ -224,6 +225,75 @@ __all__ = [
     "case_key",
     "find_spec",
     "iter_all_case_states",
+    "iter_pilot_case_states",
     "iter_primary_case_states",
     "iter_probe_specs",
 ]
+
+
+
+PILOT_SEED = 42
+
+# Single-state pilot rows: index -> fields
+_PILOT_SINGLE = {
+    1000: ("naive_host", "distilled", "structured", False, False, "P_pilot"),
+    1001: ("naive_host", "distilled", "prose", False, False, "P_pilot"),
+    1010: ("working_host", "wrong", "structured", False, False, "N_pilot"),
+    1011: ("working_host", "wrong", "prose", False, False, "N_pilot"),
+    1012: ("working_host", "mediocre", "structured", False, False, "N_pilot"),
+    1013: ("working_host", "mediocre", "prose", False, False, "N_pilot"),
+    1030: ("naive_host", "distilled", "structured", False, True, "R_pilot"),
+    1031: ("working_host", "wrong", "structured", False, True, "R_pilot"),
+}
+
+# Conflicting pilot rows run on BOTH starting states
+_PILOT_BOTH = {
+    1020: ("distilled", "structured", True, False, "C_pilot"),
+    1021: ("distilled", "prose", True, False, "C_pilot"),
+    1022: ("wrong", "structured", True, False, "C_pilot"),
+    1023: ("wrong", "prose", True, False, "C_pilot"),
+}
+
+
+def iter_pilot_case_states(seed: int = PILOT_SEED):
+    """Pilot case-states of prereg section 11.5 (excluded from main analysis)."""
+    for index in (1000, 1001, 1010, 1011, 1012, 1013):
+        state, content, variant, conflicting, is_probe, role = _PILOT_SINGLE[index]
+        yield CaseSpec(
+            seed=int(seed),
+            index=int(index),
+            content=content,
+            variant=variant,
+            starting_state=state,
+            role=role,
+            block="pilot",
+            conflicting=bool(conflicting),
+            is_probe=bool(is_probe),
+        )
+    for index in (1020, 1021, 1022, 1023):
+        content, variant, conflicting, is_probe, role = _PILOT_BOTH[index]
+        for state in ("naive_host", "working_host"):
+            yield CaseSpec(
+                seed=int(seed),
+                index=int(index),
+                content=content,
+                variant=variant,
+                starting_state=state,
+                role=role,
+                block="pilot",
+                conflicting=bool(conflicting),
+                is_probe=bool(is_probe),
+            )
+    for index in (1030, 1031):
+        state, content, variant, conflicting, is_probe, role = _PILOT_SINGLE[index]
+        yield CaseSpec(
+            seed=int(seed),
+            index=int(index),
+            content=content,
+            variant=variant,
+            starting_state=state,
+            role=role,
+            block="pilot",
+            conflicting=bool(conflicting),
+            is_probe=bool(is_probe),
+        )

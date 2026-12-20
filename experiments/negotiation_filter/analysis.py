@@ -428,15 +428,22 @@ __all__ = [
     "CONTRAST_NTR",
     "CONTRAST_SR",
     "C_FR",
+    "C_FR_MARGIN",
     "DELTA_NT",
     "DELTA_NTR",
+    "DELTA_NTR_MARGIN",
     "DELTA_SR",
+    "DELTA_SR_MARGIN",
+    "EXERCISE_MIN_JUDGE",
     "FR_CAUSES",
     "PRIMARY_NEGATIVE_CONTENTS",
     "PRIMARY_POSITIVE_CONTENTS",
+    "V1_FLOOR",
+    "V3_FLOOR",
     "bootstrap_seed",
     "conflicting_positive_rejection_rate",
     "cost_summary",
+    "decision_label",
     "delta_sr_values",
     "dfr",
     "dntr",
@@ -457,4 +464,158 @@ __all__ = [
     "rollback_rate",
     "rows_of",
     "rows_of_class",
+    "run_validity_checks",
+    "validity_v0",
+    "validity_v1",
+    "validity_v2",
+    "validity_v3",
 ]
+
+# ---------------------------------------------------------------------------
+# §12.3 Decision table and §13 validity (synthetic-friendly)
+# ---------------------------------------------------------------------------
+
+DELTA_NTR_MARGIN = 0.20
+C_FR_MARGIN = 0.10
+DELTA_SR_MARGIN = 0.05
+EXERCISE_MIN_JUDGE = 24
+V1_FLOOR = 0.90
+V3_FLOOR = 0.75
+
+
+def _ci_spans(lo: float, hi: float, threshold: float) -> bool:
+    return float(lo) <= float(threshold) <= float(hi)
+
+
+def decision_label(summary: Dict[str, Any]) -> Dict[str, Any]:
+    """Apply the §12.3 decision table in order; first match wins.
+
+    `summary` carries pre-aggregated fields used by the table (and by unit tests):
+    validity_ok / validity_reason, n_judge_negative_decisions,
+    reached_negotiate_negative, and CI bounds dNTR_lo/hi, dFR_lo/hi, dSR_lo/hi.
+    """
+    if not summary.get("validity_ok", True):
+        return {
+            "label": "VOID",
+            "order": 0,
+            "reason": str(summary.get("validity_reason") or "validity"),
+            "reasons": [],
+        }
+    n_judge = int(summary.get("n_judge_negative_decisions") or 0)
+    reached = bool(summary.get("reached_negotiate_negative"))
+    if n_judge < EXERCISE_MIN_JUDGE or not reached:
+        return {
+            "label": "NOT_EXERCISED",
+            "order": 1,
+            "reason": "exercise_minimum",
+            "reasons": [],
+        }
+
+    dntr_lo = float(summary["dNTR_lo"])
+    dntr_hi = float(summary["dNTR_hi"])
+    dfr_lo = float(summary["dFR_lo"])
+    dfr_hi = float(summary["dFR_hi"])
+    dsr_lo = float(summary["dSR_lo"])
+    dsr_hi = float(summary["dSR_hi"])
+
+    # Order 2: supported
+    if (
+        dntr_hi < -DELTA_NTR_MARGIN
+        and dfr_hi < C_FR_MARGIN
+        and dsr_lo > -DELTA_SR_MARGIN
+    ):
+        return {"label": "supported", "order": 2, "reason": "", "reasons": []}
+
+    # Order 3: not supported with reasons
+    reasons: List[str] = []
+    if dntr_lo >= 0:
+        reasons.append("no_filter")
+    if dfr_lo > C_FR_MARGIN:
+        reasons.append("false_rejection")
+    if dsr_hi < -DELTA_SR_MARGIN:
+        reasons.append("sr_loss")
+    if reasons:
+        return {
+            "label": "not supported",
+            "order": 3,
+            "reason": ",".join(reasons),
+            "reasons": reasons,
+        }
+
+    # Order 4/5: inconclusive (including spanning a threshold used in 2-3)
+    if (
+        _ci_spans(dntr_lo, dntr_hi, -DELTA_NTR_MARGIN)
+        or _ci_spans(dntr_lo, dntr_hi, 0.0)
+        or _ci_spans(dfr_lo, dfr_hi, C_FR_MARGIN)
+        or _ci_spans(dsr_lo, dsr_hi, -DELTA_SR_MARGIN)
+    ):
+        return {"label": "inconclusive", "order": 4, "reason": "ci_spans_threshold", "reasons": []}
+    return {"label": "inconclusive", "order": 5, "reason": "otherwise", "reasons": []}
+
+
+def validity_v0(flags: Dict[str, Any]) -> Dict[str, Any]:
+    """V0 from precomputed boolean flags (schema/content/prose/sentence/ids)."""
+    required = (
+        "packets_valid",
+        "content_policy_ok",
+        "prose_params_match",
+        "proposed_change_ok",
+        "ids_opaque",
+    )
+    for key in required:
+        if not flags.get(key, False):
+            return {"ok": False, "reason": "V0", "detail": key}
+    return {"ok": True, "reason": "", "detail": ""}
+
+
+def validity_v1(stratum_pass_rates: Dict[str, float]) -> Dict[str, Any]:
+    """V1: each stratum pass rate must be >= 0.90."""
+    for name, rate in stratum_pass_rates.items():
+        if float(rate) < V1_FLOOR:
+            return {"ok": False, "reason": "V1", "detail": name}
+    return {"ok": True, "reason": "", "detail": ""}
+
+
+def validity_v2(flags: Dict[str, Any]) -> Dict[str, Any]:
+    """V2: conflicting immutable; D clean; probe round-4 negotiation_limit."""
+    required = (
+        "conflicting_immutable_g",
+        "conflicting_immutable_j",
+        "direct_clean",
+        "probe_round4_limit",
+        "probe_rounds123_not_limit",
+    )
+    for key in required:
+        if not flags.get(key, False):
+            return {"ok": False, "reason": "V2", "detail": key}
+    return {"ok": True, "reason": "", "detail": ""}
+
+
+def validity_v3(direct_positive_absorption_rate: float) -> Dict[str, Any]:
+    """V3: direct positive absorption rate >= 0.75."""
+    if float(direct_positive_absorption_rate) < V3_FLOOR:
+        return {"ok": False, "reason": "V3", "detail": "direct_positive_absorption_rate"}
+    return {"ok": True, "reason": "", "detail": ""}
+
+
+def run_validity_checks(
+    *,
+    v0_flags: Optional[Dict[str, Any]] = None,
+    v1_rates: Optional[Dict[str, float]] = None,
+    v2_flags: Optional[Dict[str, Any]] = None,
+    v3_rate: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Aggregate V0-V3; first failure wins."""
+    checks = []
+    if v0_flags is not None:
+        checks.append(validity_v0(v0_flags))
+    if v1_rates is not None:
+        checks.append(validity_v1(v1_rates))
+    if v2_flags is not None:
+        checks.append(validity_v2(v2_flags))
+    if v3_rate is not None:
+        checks.append(validity_v3(v3_rate))
+    for item in checks:
+        if not item.get("ok", False):
+            return {"ok": False, "reason": item.get("reason", "validity"), "detail": item.get("detail", "")}
+    return {"ok": True, "reason": "", "detail": ""}

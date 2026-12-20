@@ -1,91 +1,69 @@
-# Negotiation filter: implementation choices (Phase 1)
+# Negotiation filter: implementation choices
 
-Phase 1 adds the core modules only: frozen strings, opaque ids, the cost
-ledger, the recording client, the judge reply parser, the deterministic case
-generator and the frozen label ledger. No simulation, analysis, runner or test
-code is part of this phase.
+This directory is the stage-2 negotiation-filter comparison implementation:
+case generator, frozen label ledger, arms D/G/J with a post-guard path outside
+`host.py`, a pinned-model client, cost ledger, analysis (endpoints, decision
+table, V0-V3), and an offline-capable smoke/pilot/main runner. Offline tests use
+a fake transport only. No result file is committed here.
 
-## Post-guard built in the simulation, without editing `host.py`
+## Post-guard without editing `host.py`
 
-The post-guard admission path of the negotiate arms is built in the simulation
-layer of this experiment (Phase 2), not inside
-`experiments/timeout_recovery/host.py`. `host.py` is not edited: the existing
-`Host.absorb`, the existing isolation gate and the existing `check_incoming`
-path stay exactly as they are, and the simulation composes them in the order
-the prereg fixes (transport checks, then `content_policy`, then
-`NegotiationGuard`, then the arm's own admission step). The imports used for
-that composition are the ones the prereg names:
+After `content_policy` and `NegotiationGuard`, `Host.handle_message` still
+answers every negotiation message with `negotiation_unsupported:`. The
+negotiate arms need the step after the guard passes. That step lives in
+`sim.handle_propose` (not in `experiments/timeout_recovery/host.py`):
 
-- `ai_oriented_a2a.check_incoming` (re-exported from `ai_oriented_a2a.protocol`)
-- `ai_oriented_a2a.transport.guard_result`
-- `ai_oriented_a2a.negotiation.NegotiationGuard` with
-  `DEFAULT_MAX_NEGOTIATION_ROUNDS` (3, unchanged)
-- `ai_oriented_a2a.content.content_policy_rejection` and `wrap_untrusted`
-- `ai_oriented_a2a.recovery.parse_recovery_params` and `policy_from_params`
-- `ai_oriented_a2a.protocol.reject_result`
+1. `check_incoming`
+2. `content_policy_rejection`
+3. `NegotiationGuard.check` (same order as `Host.handle_message`)
+4. If the guard passes: **G** absorbs `offered_packet` via `Host.absorb`;
+   **J** calls the judge, then accept->absorb / reject / counter / invalid.
 
-## The client uses `LLMClient` from `experiments.llm_host.model`
+Arm **D** uses the standalone packet path and never produces
+`immutable_constraint:` or `negotiation_limit:`.
 
-`experiments/negotiation_filter/client.py` does not reimplement retries, stop
-rules, the 60 s deadline, the 2/4/8 s retry ladder or the call record. It wraps
-`experiments.llm_host.model.LLMClient` and adds only what this experiment
-needs: the role (`strategy` or `judge`), the case fields (seed, case index,
-starting state, arm, ids), the request sha256, the parsed result and the
-per-run reuse cache of prereg §8.4. The cache is keyed by the sha256 of the
-request bytes and lives inside one `(model, seed, starting_state)` scope;
-`reset_scope` clears it. A reused reply is charged to the ledger again so that
-arm-level cost reporting counts every use of a reply.
+## Pinned-model client (both models)
 
-The request bytes are built by `build_request_body(model, system, user)` in
-this package rather than by `experiments.llm_host.model.request_body`, because
-this experiment sends two different system prompts (strategy and judge) and two
-model ids. The encoding rules are the same: `sort_keys=True`,
-`separators=(",", ":")`, `ensure_ascii=False`, UTF-8.
+`experiments.llm_host.model.LLMClient._ok_record` accepts only the llm_host
+`MODEL_ID` (`qwen-plus-2025-12-01`). `HttpTransport` likewise requires
+`A2A_LH_LLM_MODEL` to equal that id. Those modules are not edited.
 
-## Four frozen request fields
+This package provides:
 
-Every call, for both roles and both models, carries exactly these four frozen
-request fields and no others beyond `model` and `messages`:
+- `NegFilterModelClient`: retries and recording reused from llm_host helpers
+  (`RETRY_WAITS_S`, `TIMEOUT_S`, `StopRunner`, `TransportReply`, …); the
+  response `model` must equal the **expected pinned id for that run**
+  (qwen or deepseek). A mismatch raises `StopRunner`.
+- `NegFilterHttpTransport`: live path for either pinned model using env names
+  `A2A_LH_LLM_URL` / `A2A_LH_LLM_KEY`; if `A2A_LH_LLM_MODEL` is set it must
+  equal the expected model. Offline tests never call it.
+- `RecordingClient` builds `NegFilterModelClient` (not `LLMClient`) and
+  attaches every §8.4 field, including `parsed_result`.
 
-- `temperature: 0`
-- `enable_thinking: false`
-- `max_tokens: 256`
-- `stream: false`
+## Published prices (spend cap)
 
-`seed` is never set, `top_p` and every other field stay at the provider
-default, and the request has one system message and one user message.
+Silent zero prices are refused. `CostLedger` raises `PricesNotConfigured`
+until `set_prices` or `configure_published_prices` runs. Cited rates:
 
-## Cost ledger
+- qwen: `experiments/llm_host/model.py` CNY 0.8 / 2.0 per million tokens
+- deepseek: `experiments/multi_model/config.py` peak USD 0.30 / 1.20 per
+  million times `FX_CNY_PER_USD` 6.7069 (peak used as the conservative
+  precheck rate)
 
-`cost.py` holds its own `CostLedger` with `TOKEN_CAP = 4_000_000`,
-`SPEND_CAP_CNY = 60.0`, `WARN_SHARE = 0.75` and `PRECHECK_TOKENS = 1000`.
-`check_before_call` raises `CostCapReached` and sets
-`stopped = "cost_cap_reached"` when the next call would cross either cap; the
-warning flag is raised at 75% of either cap. Prices are a placeholder table
-keyed by model id with default rates of 0, so an offline run spends nothing;
-tests and the runner may override the table.
+The spend precheck reserves 1,000 tokens priced at the output rate, matching
+the llm_host reserve pattern and prereg §15.6.
 
-## Ids
+## Runner
 
-Ids are `pkt-nf-`, `prop-nf-` and `neg-nf-` plus the first 16 hex characters of
-a sha256 over the fixed salt and the case base string. `ids.py` refuses any id
-that contains a class or label word (`positive`, `negative`, `neutral`,
-`distilled`, `mediocre`, `wrong`, `naive`, `working`, case-insensitive).
+`run_phase("smoke"|"pilot"|"main", model, out=..., offline=True)` is
+implemented. Offline mode uses a fake transport and may write JSON/JSONL only
+under `out/`, never under this package. `offline_limit_cases` truncates for
+fast tests. Pilot indices follow prereg §11.5 (including conflicting rows on
+both starting states). Main order within one model: seeds of §11.1, then
+`naive_host` then `working_host`, case index ascending, arms D, G, J.
 
-## Labels
+## Analysis
 
-`labels.py` computes the frozen label ledger with the rule parser only, over
-`Case(1, i)` for i = 0..299 in the immediate and delayed windows, and writes
-`label_ledger.json`. The computed labels match the frozen table of prereg §6.3;
-`write_ledger` raises if a computed label differs from that table.
-
-## Phase 2/3 note: `handle_propose` lives in `sim.py`
-
-The post-guard admission path is implemented as `handle_propose` in
-`experiments/negotiation_filter/sim.py` (exported in that module's `__all__`),
-not in `host.py` and not in a separate admission module. `handle_propose(host,
-msg, arm, client, meta)` composes the existing transport checks,
-`content_policy`, `NegotiationGuard` and the arm's own admission step in the
-order the prereg fixes, and raises `ValueError` for any arm other than G or J;
-the Phase 3 test modules under `tests/experiments/test_negotiation_filter_*.py`
-import it from `sim` and exercise the arms through it.
+Endpoints and paired bootstrap live in `analysis.py`. The §12.3 decision
+table is `decision_label`; V0–V3 helpers are `validity_v0` … `validity_v3`
+and `run_validity_checks`, exercised on synthetic aggregates in tests.

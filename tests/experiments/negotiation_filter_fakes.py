@@ -29,7 +29,10 @@ from experiments.negotiation_filter.client import (  # noqa: E402
     build_request_body,
     request_sha256,
 )
-from experiments.negotiation_filter.cost import CostLedger  # noqa: E402
+from experiments.negotiation_filter.cost import (  # noqa: E402
+    CostLedger,
+    configure_published_prices,
+)
 from experiments.negotiation_filter.prompts import (  # noqa: E402
     JUDGE_SYSTEM_PROMPT,
     STRATEGY_SYSTEM_PROMPT,
@@ -231,10 +234,16 @@ def client_of(
     ledger: Optional[CostLedger] = None,
     model: str = MODEL_ID,
 ) -> RecordingClient:
-    """A recording client over the fake transport, with no sleeping."""
+    """A recording client over the fake transport, with no sleeping.
+
+    The ledger carries the cited published prices, so the spend precheck of
+    `NegFilterModelClient` passes instead of raising `PricesNotConfigured`.
+    """
+    if ledger is None:
+        ledger = configure_published_prices(CostLedger())
     return RecordingClient(
         model,
-        ledger=ledger if ledger is not None else CostLedger(),
+        ledger=ledger,
         transport=transport,
         sleep=noop_sleep,
     )

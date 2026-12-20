@@ -1,12 +1,18 @@
-"""Cost ledger of the negotiation filter experiment (prereg §8.4, §13).
+"""Token and spend ledger for the negotiation-filter experiment (prereg §15.6).
 
-One ledger covers both models, both roles, the pilot and the main run. The caps
-are hard: a call that would cross them is not made and the run stops with
-``stopped = "cost_cap_reached"``. A warning flag is raised at 75% of either cap.
+Spend uses the account's published per-token prices that must be recorded on
+the ledger before the first call. Silent zero prices are not allowed: without
+configured prices, `check_before_call` and `record_attempt` raise
+`PricesNotConfigured`.
 
-Prices are a placeholder table keyed by model id; the default rates are 0 so an
-offline run costs nothing. Tests and the runner may override ``PRICES`` or the
-``prices`` attribute of a ledger instance.
+Published rates that `configure_published_prices` may load (cited, not invented):
+
+- `qwen-plus-2025-12-01`: CNY 0.8 input / 2.0 output per million tokens from
+  `experiments/llm_host/model.py` (`PRICE_INPUT_CNY_PER_M` / `PRICE_OUTPUT_CNY_PER_M`).
+- `deepseek-v4.1-flash`: peak USD 0.30 / 1.20 per million from
+  `experiments/multi_model/config.py` `PRICE_TABLE_USD_PER_M`, converted with
+  `FX_CNY_PER_USD = 6.7069` from the same module (conservative peak rate for
+  the precheck). The basis string on the ledger names those sources.
 """
 
 from __future__ import annotations
@@ -18,32 +24,58 @@ SPEND_CAP_CNY = 60.0
 WARN_SHARE = 0.75
 PRECHECK_TOKENS = 1000
 
-# Placeholder pricing table, CNY per million tokens, keyed by model id.
-# The default rates are 0: an offline run spends nothing.
-PRICES: Dict[str, Dict[str, float]] = {
-    "qwen-plus-2025-12-01": {"input_cny_per_m": 0.0, "output_cny_per_m": 0.0},
-    "deepseek-v4.1-flash": {"input_cny_per_m": 0.0, "output_cny_per_m": 0.0},
+QWEN = "qwen-plus-2025-12-01"
+DEEPSEEK = "deepseek-v4.1-flash"
+
+# Cited published CNY rates (see module docstring). Not applied until configure_published_prices.
+PUBLISHED_CNY_PER_M: Dict[str, Dict[str, float]] = {
+    QWEN: {
+        "input_cny_per_m": 0.8,
+        "output_cny_per_m": 2.0,
+    },
+    DEEPSEEK: {
+        # 0.30 * 6.7069, 1.20 * 6.7069 (peak USD * FX from multi_model/config.py)
+        "input_cny_per_m": 2.01207,
+        "output_cny_per_m": 8.04828,
+    },
 }
-DEFAULT_PRICE: Dict[str, float] = {"input_cny_per_m": 0.0, "output_cny_per_m": 0.0}
+
+PUBLISHED_PRICE_BASIS = (
+    "qwen: experiments/llm_host/model.py PRICE_INPUT_CNY_PER_M=0.8 "
+    "PRICE_OUTPUT_CNY_PER_M=2.0 (published list, non-thinking); "
+    "deepseek: experiments/multi_model/config.py PRICE_TABLE_USD_PER_M peak "
+    "0.30/1.20 USD per M * FX_CNY_PER_USD 6.7069 (conservative peak for precheck)"
+)
 
 
 class CostCapReached(Exception):
     """The next call would cross the token or the spend cap."""
 
 
+class PricesNotConfigured(Exception):
+    """Spend cannot be checked or recorded until prices are set for the model."""
+
+
 def usage_tokens(usage: Optional[Dict[str, Any]]) -> Optional[tuple]:
-    """``(prompt_tokens, completion_tokens)`` from a provider usage object."""
+    """Return (prompt_tokens, completion_tokens) from a provider usage object."""
     if not isinstance(usage, dict):
         return None
     prompt = usage.get("prompt_tokens")
     completion = usage.get("completion_tokens")
     if not isinstance(prompt, int) or not isinstance(completion, int):
+        # some providers nest under prompt_tokens etc. as floats
+        try:
+            prompt = int(prompt)  # type: ignore[arg-type]
+            completion = int(completion)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+    if prompt < 0 or completion < 0:
         return None
     return prompt, completion
 
 
 class CostLedger:
-    """Token and spend accounting of every call of the experiment."""
+    """Token and spend accounting; prices must be set before any call."""
 
     def __init__(
         self,
@@ -51,15 +83,12 @@ class CostLedger:
         spend_cap_cny: float = SPEND_CAP_CNY,
         warn_share: float = WARN_SHARE,
         precheck_tokens: int = PRECHECK_TOKENS,
-        prices: Optional[Dict[str, Dict[str, float]]] = None,
     ) -> None:
         self.token_cap = token_cap
         self.spend_cap_cny = spend_cap_cny
         self.warn_share = warn_share
         self.precheck_tokens = precheck_tokens
-        self.prices: Dict[str, Dict[str, float]] = dict(PRICES)
-        if prices:
-            self.prices.update(prices)
+        self.prices: Dict[str, Dict[str, Any]] = {}
         self.prompt_tokens = 0
         self.completion_tokens = 0
         self.http_attempts = 0
@@ -68,8 +97,6 @@ class CostLedger:
         self.warned = False
         self.stopped: Optional[str] = None
         self.spend_cny = 0.0
-
-    # -- derived values ----------------------------------------------------
 
     @property
     def tokens_total(self) -> int:
@@ -83,23 +110,51 @@ class CostLedger:
     def spend_share(self) -> float:
         return self.spend_cny / self.spend_cap_cny if self.spend_cap_cny else 0.0
 
-    def price_of(self, model: str) -> Dict[str, float]:
-        return self.prices.get(model, DEFAULT_PRICE)
+    def set_prices(
+        self,
+        model: str,
+        input_cny_per_m: float,
+        output_cny_per_m: float,
+        basis: str = "",
+    ) -> None:
+        if float(input_cny_per_m) < 0 or float(output_cny_per_m) < 0:
+            raise ValueError("prices must be non-negative")
+        if float(input_cny_per_m) == 0.0 and float(output_cny_per_m) == 0.0:
+            raise ValueError("refusing inert zero prices; supply published rates")
+        self.prices[str(model)] = {
+            "input_cny_per_m": float(input_cny_per_m),
+            "output_cny_per_m": float(output_cny_per_m),
+            "basis": str(basis),
+        }
+
+    def require_prices(self, model: str) -> Dict[str, Any]:
+        price = self.prices.get(str(model))
+        if not price:
+            raise PricesNotConfigured(
+                "no prices recorded for model "
+                + repr(model)
+                + "; call set_prices or configure_published_prices before the first call"
+            )
+        return price
 
     def estimate_spend(self, model: str, prompt_tokens: int, completion_tokens: int) -> float:
-        price = self.price_of(model)
+        price = self.require_prices(model)
         return (
-            prompt_tokens * float(price.get("input_cny_per_m", 0.0)) / 1e6
-            + completion_tokens * float(price.get("output_cny_per_m", 0.0)) / 1e6
+            prompt_tokens * float(price["input_cny_per_m"]) / 1e6
+            + completion_tokens * float(price["output_cny_per_m"]) / 1e6
         )
 
-    # -- caps --------------------------------------------------------------
+    def reserve_spend(self, model: str) -> float:
+        """Cost of the 1,000-token reserve, priced at the output rate (llm_host pattern)."""
+        price = self.require_prices(model)
+        return self.precheck_tokens * float(price["output_cny_per_m"]) / 1e6
 
     def check_before_call(self, model: str = "") -> None:
-        """Stop before a call that would cross a cap (prereg §13)."""
+        if not model:
+            raise PricesNotConfigured("check_before_call needs the pinned model id")
+        self.require_prices(model)
         over_tokens = self.tokens_total + self.precheck_tokens > self.token_cap
-        reserve = self.estimate_spend(model, 0, self.precheck_tokens)
-        over_spend = self.spend_cny + reserve > self.spend_cap_cny
+        over_spend = self.spend_cny + self.reserve_spend(model) > self.spend_cap_cny
         if over_tokens or over_spend:
             self.stopped = "cost_cap_reached"
             raise CostCapReached(
@@ -107,7 +162,9 @@ class CostLedger:
             )
 
     def record_attempt(self, usage: Optional[Dict[str, Any]] = None, model: str = "") -> None:
-        """Count one HTTP attempt and the provider-reported usage, if present."""
+        if not model:
+            raise PricesNotConfigured("record_attempt needs the pinned model id")
+        self.require_prices(model)
         self.http_attempts += 1
         tokens = usage_tokens(usage)
         if tokens is None:
@@ -127,8 +184,6 @@ class CostLedger:
         if self.token_share >= self.warn_share or self.spend_share >= self.warn_share:
             self.warned = True
 
-    # -- reporting ---------------------------------------------------------
-
     def as_dict(self) -> Dict[str, Any]:
         return {
             "prompt_tokens": self.prompt_tokens,
@@ -144,17 +199,34 @@ class CostLedger:
             "spend_cap_cny": self.spend_cap_cny,
             "warn_share": self.warn_share,
             "precheck_tokens": self.precheck_tokens,
+            "prices": {key: dict(value) for key, value in self.prices.items()},
         }
+
+
+def configure_published_prices(ledger: CostLedger) -> CostLedger:
+    """Load cited published CNY rates onto `ledger` (see module docstring)."""
+    for model, rates in PUBLISHED_CNY_PER_M.items():
+        ledger.set_prices(
+            model,
+            input_cny_per_m=float(rates["input_cny_per_m"]),
+            output_cny_per_m=float(rates["output_cny_per_m"]),
+            basis=PUBLISHED_PRICE_BASIS,
+        )
+    return ledger
 
 
 __all__ = [
     "CostCapReached",
     "CostLedger",
-    "DEFAULT_PRICE",
+    "DEEPSEEK",
     "PRECHECK_TOKENS",
-    "PRICES",
+    "PUBLISHED_CNY_PER_M",
+    "PUBLISHED_PRICE_BASIS",
+    "PricesNotConfigured",
+    "QWEN",
     "SPEND_CAP_CNY",
     "TOKEN_CAP",
     "WARN_SHARE",
+    "configure_published_prices",
     "usage_tokens",
 ]
