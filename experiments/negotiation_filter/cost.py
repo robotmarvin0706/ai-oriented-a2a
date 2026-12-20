@@ -17,6 +17,8 @@ Published rates that `configure_published_prices` may load (cited, not invented)
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 TOKEN_CAP = 4_000_000
@@ -202,6 +204,73 @@ class CostLedger:
             "prices": {key: dict(value) for key, value in self.prices.items()},
         }
 
+    def save(self, path: Any) -> None:
+        """Write the ledger JSON to `path` (outside the committed tree)."""
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(self.as_dict(), sort_keys=True, indent=2) + "\n", encoding="utf-8"
+        )
+
+    @classmethod
+    def load(cls, path: Any) -> "CostLedger":
+        """Reload counters, prices and stop flags from a ledger file.
+
+        Caps come from the constructor defaults unless the file stores them.
+        """
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        ledger = cls(
+            token_cap=int(data.get("token_cap", TOKEN_CAP)),
+            spend_cap_cny=float(data.get("spend_cap_cny", SPEND_CAP_CNY)),
+            warn_share=float(data.get("warn_share", WARN_SHARE)),
+            precheck_tokens=int(data.get("precheck_tokens", PRECHECK_TOKENS)),
+        )
+        for name in (
+            "prompt_tokens",
+            "completion_tokens",
+            "http_attempts",
+            "calls_ok",
+            "usage_missing",
+        ):
+            value = data.get(name)
+            if isinstance(value, int) and value >= 0:
+                setattr(ledger, name, value)
+        ledger.spend_cny = float(data.get("spend_cny") or 0.0)
+        ledger.warned = bool(data.get("warned"))
+        stopped = data.get("stopped")
+        ledger.stopped = str(stopped) if isinstance(stopped, str) else None
+        prices = data.get("prices") or {}
+        if isinstance(prices, dict):
+            for model, rate in prices.items():
+                if isinstance(rate, dict):
+                    ledger.set_prices(
+                        str(model),
+                        float(rate["input_cny_per_m"]),
+                        float(rate["output_cny_per_m"]),
+                        basis=str(rate.get("basis") or "reloaded"),
+                    )
+        return ledger
+
+
+def save_ledger(ledger: CostLedger, path: Any) -> None:
+    """Module-level alias of ``CostLedger.save``."""
+    ledger.save(path)
+
+
+def load_ledger(path: Any) -> CostLedger:
+    """Module-level alias of ``CostLedger.load``."""
+    return CostLedger.load(path)
+
+
+def load_or_create_ledger(path: Any = None) -> CostLedger:
+    """Load `path` if it exists; otherwise a fresh ledger with published prices."""
+    if path is None:
+        return configure_published_prices(CostLedger())
+    target = Path(path)
+    if target.exists():
+        return CostLedger.load(target)
+    return configure_published_prices(CostLedger())
+
 
 def configure_published_prices(ledger: CostLedger) -> CostLedger:
     """Load cited published CNY rates onto `ledger` (see module docstring)."""
@@ -228,5 +297,8 @@ __all__ = [
     "TOKEN_CAP",
     "WARN_SHARE",
     "configure_published_prices",
+    "load_ledger",
+    "load_or_create_ledger",
+    "save_ledger",
     "usage_tokens",
 ]

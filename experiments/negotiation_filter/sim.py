@@ -133,14 +133,39 @@ class RecordingStrategyModel:
         self.calls = 0
         self.records: List[Dict[str, Any]] = []
         self.last: Optional[Dict[str, Any]] = None
+        self.meta: Dict[str, Any] = {}
+
+    def set_meta(self, **fields: Any) -> None:
+        """The case fields attached to every strategy call record of this host."""
+        self.meta = {key: value for key, value in fields.items()}
 
     def derive(self, block: str) -> Tuple[Dict[str, Any], List[str]]:
         self.calls += 1
-        record = self.client.call_strategy(block)
+        record = self.client.call_strategy(block, **dict(self.meta))
         params = parse_strategy_reply(record.get("reply_text"))
         self.last = record
         self.records.append(record)
         return dict(params), []
+
+
+def bind_strategy_meta(host: Host, meta: Dict[str, Any]) -> None:
+    """Attach the case fields of `meta` to the host's strategy model.
+
+    Called immediately before every ``host.absorb`` so the strategy call record
+    carries the same §8.4 case fields as the judge call record.
+    """
+    model = host.model
+    if isinstance(model, RecordingStrategyModel):
+        model.set_meta(
+            seed=meta.get("seed"),
+            case_index=meta.get("case_index"),
+            starting_state=meta.get("starting_state"),
+            arm=meta.get("arm"),
+            packet_id=meta.get("packet_id"),
+            proposal_id=meta.get("proposal_id"),
+            negotiation_id=meta.get("negotiation_id"),
+            round=meta.get("round"),
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -326,6 +351,7 @@ def handle_propose(
     if limited is not None:
         return guard_result_of(limited)
     if arm == ARM_GUARD:
+        bind_strategy_meta(host, meta)
         return guard_result_of(host.absorb(msg["offered_packet"]))
     if arm == ARM_JUDGE:
         return _judge_step(host, msg, client, meta, round_number)
@@ -344,6 +370,7 @@ def _judge_step(
     record = client.call_judge(user, **meta)
     decision = parse_judge_reply(record.get("reply_text"))
     if decision == "accept":
+        bind_strategy_meta(host, meta)
         return guard_result_of(host.absorb(msg["offered_packet"]))
     if decision == "reject":
         return guard_result_of(
@@ -377,6 +404,7 @@ def handle_direct(
     policy_reject = content_policy_rejection(packet)
     if policy_reject is not None:
         return guard_result_of(policy_reject)
+    bind_strategy_meta(host, dict(meta or {}))
     return guard_result_of(host.absorb(packet))
 
 
@@ -620,6 +648,7 @@ __all__ = [
     "PREFIX_NEGOTIATION_LIMIT",
     "PREFIX_NO_PARAMETERS",
     "RecordingStrategyModel",
+    "bind_strategy_meta",
     "candidate_of",
     "counter_message",
     "fresh_policy_copy",

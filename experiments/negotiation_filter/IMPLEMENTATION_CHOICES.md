@@ -67,3 +67,13 @@ both starting states). Main order within one model: seeds of §11.1, then
 Endpoints and paired bootstrap live in `analysis.py`. The §12.3 decision
 table is `decision_label`; V0–V3 helpers are `validity_v0` … `validity_v3`
 and `run_validity_checks`, exercised on synthetic aggregates in tests.
+
+## Runner live vs offline, shared ledger, strategy meta, analysis
+
+- Offline fake transport lives in `experiments/negotiation_filter/offline_transport.py` (not under tests/).
+- Without `--offline` (and without an injected transport), the runner uses `NegFilterHttpTransport`; missing URL/key raises `ConfigError` and exits non-zero with no output files.
+- Offline summaries set `mode: offline`.
+- Pilot/main reuse resets only when `(seed, starting_state)` changes (`last_scope`).
+- Optional `--ledger-path` / `ledger_path` persists one CostLedger across pilot and both models.
+- `RecordingStrategyModel.set_meta` / `bind_strategy_meta` attach §8.4 case fields to every strategy call.
+- `analyze_run_rows` builds endpoints, intervals and `decision_label` from recorded rows without writing result files into the package.
