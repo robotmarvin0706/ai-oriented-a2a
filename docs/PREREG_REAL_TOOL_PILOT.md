@@ -1,13 +1,20 @@
-# Pre-registration: stage 3 real-tool pilot — one real tool, two peers, no negotiation arm
+# Draft pre-registration: stage 3 real-tool pilot — one real tool, two peers, no negotiation arm
 
-> **Status: pre-registration. Non-normative.** This file adds no wire behaviour, no schema
-> text, no `SPEC.md` change, no change to an earlier experiment, and no new guard, repair,
-> selector or negotiation rule.
+> **Status: DRAFT — not a frozen pre-registration. Non-normative.** This file adds no wire
+> behaviour, no schema text, no `SPEC.md` change, no change to an earlier experiment, and
+> no new guard, repair, selector or negotiation rule.
 >
-> **No run before merge.** No implementation, pilot or formal run of this pilot is made
-> before the maintainer merges this file into `main`. The rules below freeze at that
-> merge. Do not edit a merged pre-registration after any data has been seen; use an
-> amendment or a deviation row in [`docs/EVIDENCE_LOG.md`](EVIDENCE_LOG.md).
+> **Not frozen; decisions are open.** The choices of real tool (O1), two peers (O2),
+> exchange path (O3) and cost caps (O10) are reserved to the maintainer and are open. The
+> choices currently written in this file are implementer proposals only. Nothing here
+> freezes until the maintainer decides those items and the resulting file is merged. No
+> implementation, pilot or formal run may start from this draft.
+>
+> **No run before merge.** After those decisions are made, no implementation, pilot or
+> formal run of this pilot is made before the maintainer merges this file into `main`.
+> The rules then freeze at that merge. Do not edit a merged pre-registration after any
+> data has been seen; use an amendment or a deviation row in
+> [`docs/EVIDENCE_LOG.md`](EVIDENCE_LOG.md).
 >
 > Baseline: `main` `b6467958aa85a0a8e426585c1328af05f5ca3104` (merge of #160, the stage 2
 > verdict write-back). This file adds only itself.
@@ -50,24 +57,30 @@ The pilot is not a protocol change. It adds no message type, no schema field, no
 and no automatic public absorption. It uses the already-defined Absorption Result and
 `tool-version/0` expiry convention.
 
-## 3. Maintainer decisions fixed here (O1–O11)
+## 3. Proposed decisions awaiting the maintainer (O1–O11) — draft
 
-| ID | Decision | Choice |
+This table is not frozen. The four items marked **OPEN** are for the maintainer to
+decide and the choices shown for them are proposals. The other rows are draft proposals
+too, until the open decisions are made and this file is merged.
+
+| ID | Decision | Proposal (not frozen) |
 | --- | --- | --- |
-| O1 | Real tool | SQLite 3 through Python's standard-library `sqlite3`, operating on real on-disk database files. A separate real OS process holds a real `BEGIN IMMEDIATE` write transaction while the receiver attempts a write. This is not `web_search_timeout` or `rate_limited_api_429`. |
-| O2 | Two peers | Two separate in-repo Python reference-receiver instances on loopback: a source peer and a receiver peer. The external `tanjuexin1-oss/a2a-node-receiver` is **not** one of the two pilot peers and is not in any endpoint (see §5.3). |
-| O3 | Exchange path | Direct HTTP `POST /a2a/message` between the two peers on `127.0.0.1`. No relay. The relay only isolates and does not absorb; using it would add a second mechanism. |
+| O1 | Real tool — **OPEN, maintainer decision required** | Proposed: SQLite 3 through Python's standard-library `sqlite3`, operating on real on-disk database files. A separate real OS process holds a real `BEGIN IMMEDIATE` write transaction while the receiver attempts a write. This is not `web_search_timeout` or `rate_limited_api_429`. |
+| O2 | Two peers — **OPEN, maintainer decision required** | Proposed: two separate in-repo Python reference-receiver instances on loopback: a source peer and a receiver peer. The external `tanjuexin1-oss/a2a-node-receiver` is **not** one of the two pilot peers and is not in any endpoint (see §5.3). |
+| O3 | Exchange path — **OPEN, maintainer decision required** | Proposed: direct HTTP `POST /a2a/message` between the two peers on `127.0.0.1`. No relay. The relay only isolates and does not absorb; using it would add a second mechanism. |
 | O4 | Control | Paired **no-exchange** (N) versus **exchange** (X) runs of the same receiver with the same task ids, seeds, lock schedule, starting policy and deadline. X receives one Experience Packet over direct HTTP before its task block; N receives none. |
 | O5 | Endpoints | Task success rate (non-inferiority), host accounting-token cost, and a harm cap. Exact definitions and margins are in §7 and §9. |
 | O6 | Absorption | Record every Absorption Result and distinguish received, absorbed, and measured stronger (§6). Do not count received as absorbed, or absorbed as improvement. |
 | O7 | Expiry control | A separate expiry stream with a real `PRAGMA user_version` migration and cleanup-on versus cleanup-off arms (§11). |
 | O8 | Host and models | The existing deterministic rule host, extended for this real tool. No hosted model is called. A hosted-model replication is a later, separate pre-registration and requires a positive pilot signal here. |
 | O9 | No negotiation arm | No negotiation message, no `negotiation_id`, no guard round, no judge. This pilot has only the N and X arms of §5.1. |
-| O10 | Cost caps | Reuse the stage 2 accounting-token cap of 4,000,000; CNY 0 paid spend because no paid call is made; 2,000 SQLite attempts per arm and a 2-hour wall-clock cap for the formal run. A cap stop is reported, not restarted (§12). |
+| O10 | Cost caps — **OPEN, maintainer decision required** | Proposed: reuse the stage 2 accounting-token cap of 4,000,000; CNY 0 paid spend because no paid call is made; 2,000 SQLite attempts per arm and a 2-hour wall-clock cap for the formal run. A cap stop is reported, not restarted (§12). |
 | O11 | Data retention | Raw requests, responses, attempt logs, task outcomes, Absorption Results, manifests and hashes are committed with the results under `experiments/real_tool_pilot/`; nothing is secret or personal (§13). |
 
-There are no other maintainer choices in this file. If a value is not specified here, the
-implementation PR must not choose a data-dependent value after a run.
+No choice in this table is frozen while this is a draft. The maintainer must decide the
+four **OPEN** items before the file is merged as a pre-registration. After that merge a
+later change is an amendment or a deviation, not a silent edit; before that merge the
+implementation must not choose an unsettled value after a run.
 
 ## 4. Real tool and task stream
 
@@ -420,10 +433,26 @@ records.
 - Do not pool seeds, arms, models, tools or streams (`N`, `X`, the expiry stream and the
   pilot are separate). Do not treat a null or wide interval as proof of no effect.
 
-## 15. Open questions
+## 15. Open decisions required before freeze
 
-None for the three choices reserved by the 2026-12-21 handoff. The real tool, the two
-peers, the exchange path, the control, the endpoints, the absorption rule and the data
-retention are fixed above; the expiry control is fixed in §11. If a later reviewer changes
-one of these decisions, that change must be an amendment before the first run, not a
-silent edit.
+This is a **draft**, not a frozen pre-registration. The following decisions are reserved to
+the maintainer and remain open:
+
+1. **O1 — real tool.** The proposal is SQLite 3 real write-lock tasks (§4). The maintainer
+   must choose the real tool; the current text is only a proposal.
+2. **O2 — two peers and the external receiver.** The proposal is two in-repo Python
+   reference-receiver instances and excludes
+   `tanjuexin1-oss/a2a-node-receiver` from the pilots and endpoints (§5). The maintainer
+   must decide whether the two peers include that external receiver and what its
+   non-absorbing result would mean.
+3. **O3 — exchange path.** The proposal is direct loopback HTTP, with no relay (§5.2).
+   The maintainer must decide direct HTTP versus the relay.
+4. **O10 — cost caps.** The proposal is 4,000,000 host accounting tokens, CNY 0 paid
+   spend, 2,000 SQLite attempts per arm and a 2-hour wall-clock cap (§12). The maintainer
+   must set the cost and call limits.
+
+No part of this file is frozen, and no implementation, pilot or formal run may start,
+until the maintainer settles those four items and the resulting file is merged. If the
+maintainer chooses differently, this draft is edited before merge. After that merge the
+choices freeze; any later change must be an amendment before the first run, not a silent
+edit.
