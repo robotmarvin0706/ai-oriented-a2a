@@ -86,6 +86,31 @@ percentile convention is the one used by the earlier analysis modules.
 removed), `run_phase` takes no `b` argument, and the manifest records
 `bootstrap.b = 2000` with `frozen = true` and `cli_override = false`.
 
+### 4.1 Per-seed intervals
+
+Pre-registration 7 reports every endpoint by seed and pooled over seeds, with
+the seed as a stratum. Each `per_seed` entry of `delta_s`, `ratio_t`, `harm_x`,
+`harm_diff` and of every expiry contrast therefore carries `n`, `estimate`,
+`lo` and `hi`. The per-seed interval is computed from the same shared resample
+draws of the phase restricted to that seed's cells: because the draws are
+stratified by seed, the cells of one seed inside a draw are that seed's own
+resample, so no second set of draws is generated. `report.py` renders a
+per-seed endpoint table (endpoint, seed, n, estimate, lo, hi) for the main
+phase and the per-seed intervals of the expiry contrasts.
+
+### 4.2 `H_X` and `H_X - H_N` are two different endpoints
+
+Pre-registration 7.3 defines `H_X` as the mean `harm_i` in X and `H_N` as the
+mean in N, and the harm gate as the upper 95% bound of `H_X` at most 0.05
+**and** the upper bound of `H_X - H_N` at most 0.05. `analysis.arm_mean`
+computes `H_X` as the mean of the X arm alone with a 95% stratified percentile
+bootstrap interval from the shared draws restricted to the X cells (contrast
+`X`); `analysis.paired_difference` computes the paired `H_X - H_N` (contrast
+`X-N`). `decide()` checks the two upper bounds independently, and the report
+renders the two rows from the two different results. When both arms have harm
+at the same rate, `H_X - H_N` is 0 while `H_X` is the common rate, so the harm
+gate fails on `H_X` alone.
+
 ## 5. Frozen packets, migration SQL and the v2 schema
 
 Both packets are ordinary v0.4 Experience Packets with no `proposed_change`,
@@ -187,6 +212,36 @@ does not isolate and does not run a regression check: `Host.absorb`,
 `Receiver.absorb` and the minimal template receiver gate are not called. The
 message order is the existing one: `check_incoming` (done by the server),
 `content_policy_rejection`, then the gate.
+
+## Manifest names and the record files of a phase
+
+Pre-registration 13 lists `manifest.json` and `manifest-pilot.json` under the
+result directory. The expiry stream has its own phase name, its own seeds and
+its own index range, so it gets its own manifest file name; the three phases
+of one `--out` therefore never overwrite each other's manifest:
+
+| phase | manifest file |
+| --- | --- |
+| `pilot` | `manifest-pilot.json` |
+| `main` | `manifest.json` |
+| `expiry` | `manifest-expiry.json` |
+
+The mapping is frozen in `run.MANIFEST_NAMES` and exposed as
+`run.manifest_name(phase)`; `run.phase_output_names(phase)` lists the six
+record files of a phase (`manifest`, `rows-<phase>.jsonl`,
+`calls-<phase>.jsonl`, `absorptions-<phase>.jsonl`, `summary-<phase>.json`,
+`RESULTS-<phase>.md`).
+
+The record files of a phase are written fresh (`mode="w"`), never appended, so
+a second run of the same phase into the same `--out` would replace the earlier
+records. The runner therefore refuses such a run: before the manifest is
+written and before the first task runs, `run.check_phase_outputs_are_fresh`
+checks whether any of the six output files of **this** phase already exists in
+`--out` and is non-empty, and raises `FileExistsError` if so. The CLI prints
+the refusal and exits non-zero, and no existing file is modified. The outputs
+of another phase in the same `--out` and the shared `cost_ledger.json` never
+block a phase, so the pilot, main and expiry phases can share one `--out` and
+the ledger still carries the pilot total into a later phase.
 
 ## Other frozen details
 

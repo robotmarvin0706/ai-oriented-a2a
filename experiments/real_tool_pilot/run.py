@@ -143,11 +143,78 @@ def _write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _append_jsonl(path: Path, rows: Sequence[Dict[str, Any]]) -> None:
+def _write_jsonl(path: Path, rows: Sequence[Dict[str, Any]]) -> None:
+    """Write a record file fresh; a phase never appends to an existing file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+#: The manifest file name of each phase (pre-registration 13 lists
+#: ``manifest.json`` and ``manifest-pilot.json``; the expiry stream has its own
+#: phase name and therefore its own manifest, so the phases of one ``--out``
+#: never overwrite each other's manifest).
+MANIFEST_NAMES: Dict[str, str] = {
+    "pilot": "manifest-pilot.json",
+    "main": "manifest.json",
+    "expiry": "manifest-expiry.json",
+}
+
+
+def manifest_name(phase: str) -> str:
+    """The manifest file name of one phase."""
+    try:
+        return MANIFEST_NAMES[phase]
+    except KeyError:  # pragma: no cover - defensive
+        raise ValueError(f"unknown phase {phase!r}") from None
+
+
+def phase_output_names(phase: str) -> Tuple[str, ...]:
+    """Every record file one phase writes into ``--out`` (pre-registration 13)."""
+    return (
+        manifest_name(phase),
+        f"rows-{phase}.jsonl",
+        f"calls-{phase}.jsonl",
+        f"absorptions-{phase}.jsonl",
+        f"summary-{phase}.json",
+        f"RESULTS-{phase}.md",
+    )
+
+
+def existing_phase_outputs(phase: str, out_dir: Path) -> List[Path]:
+    """The non-empty output files of ``phase`` already present in ``out_dir``.
+
+    Only the files of this phase are checked: the outputs of another phase in
+    the same ``--out`` and the shared cost ledger never block a phase.
+    """
+    out_dir = Path(out_dir)
+    found: List[Path] = []
+    for name in phase_output_names(phase):
+        path = out_dir / name
+        try:
+            if path.is_file() and path.stat().st_size > 0:
+                found.append(path)
+        except OSError:  # pragma: no cover - defensive
+            found.append(path)
+    return found
+
+
+def check_phase_outputs_are_fresh(phase: str, out_dir: Path) -> None:
+    """Refuse to run a phase into an ``--out`` that already holds its records.
+
+    The record files are written fresh, never appended, so a second run of the
+    same phase into the same directory would silently replace the first run's
+    records.  The runner therefore refuses before it writes anything and before
+    the first task runs, and leaves every existing file untouched.
+    """
+    existing = existing_phase_outputs(phase, out_dir)
+    if existing:
+        names = ", ".join(sorted(p.name for p in existing))
+        raise FileExistsError(
+            f"refusing to run phase {phase!r} into {str(out_dir)!r}: the phase "
+            f"already has output there ({names}); use a fresh --out directory"
+        )
 
 
 def _sha256_file(path: Path) -> Optional[str]:
@@ -637,6 +704,10 @@ def run_phase(
         raise ValueError(f"unknown phase {phase!r}")
     b = A.BOOTSTRAP_B
     out_dir = Path(out_dir)
+    # Refuse before anything is written and before the first task runs: the
+    # record files of a phase are written fresh, never appended, so a re-run
+    # into the same --out would replace the earlier records.
+    check_phase_outputs_are_fresh(phase, out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     started_at = _now()
     started_monotonic = time.monotonic()
@@ -654,9 +725,8 @@ def run_phase(
     manifest["caps"]["attempts_per_arm"] = int(attempts_cap_per_arm)
     manifest["caps"]["wall_clock_s"] = int(wall_clock_cap_s)
     manifest["caps"]["tokens"] = int(token_cap)
-    manifest_name = "manifest-pilot.json" if phase == "pilot" else "manifest.json"
     _write_text(
-        out_dir / manifest_name,
+        out_dir / manifest_name(phase),
         json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
     )
 
@@ -818,7 +888,7 @@ def run_phase(
         (f"absorptions-{phase}.jsonl", absorptions),
     ):
         try:
-            _append_jsonl(out_dir / name, records)
+            _write_jsonl(out_dir / name, records)
         except OSError as exc:  # pragma: no cover - defensive
             missing_records.append(f"{name}: {exc}")
     if missing_records:
@@ -898,12 +968,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = build_parser().parse_args(argv)
-    summary = run_phase(
-        args.phase,
-        args.out,
-        runner_commit=args.runner_commit,
-        non_author_review=args.non_author_review,
-    )
+    try:
+        summary = run_phase(
+            args.phase,
+            args.out,
+            runner_commit=args.runner_commit,
+            non_author_review=args.non_author_review,
+        )
+    except FileExistsError as exc:
+        # A phase never overwrites its own earlier records: the CLI reports the
+        # refusal and exits non-zero without touching any existing file.
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     print(
         json.dumps(
             {

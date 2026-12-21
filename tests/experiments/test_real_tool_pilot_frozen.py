@@ -2,8 +2,8 @@
 
 Only the two pre-registration files are checked by sha256.  No whole-diff
 comparison against a baseline commit is made and no entry document is frozen
-here: the implementation PR adds only new files under
-``experiments/real_tool_pilot/`` and new test files.
+here.  The result files of the pilot are committed by the results PR under the
+result directory of pre-registration 13, so this test does not forbid them.
 """
 
 from __future__ import annotations
@@ -34,32 +34,20 @@ def test_stage2_prereg_file_sha256_is_unchanged():
     assert RUN.PREREG_STAGE2_SHA256 == PREREG_STAGE2_SHA256
 
 
-def test_the_implementation_adds_only_new_files_in_its_own_directories():
-    added = sorted(
+def test_the_implementation_files_live_in_the_experiment_directory():
+    """The implementation modules are all under the experiment directory."""
+    modules = sorted(
+        p.relative_to(REPO).as_posix()
+        for p in (REPO / "experiments" / "real_tool_pilot").rglob("*.py")
+        if "__pycache__" not in p.parts
+    )
+    assert modules
+    for path in modules:
+        assert path.startswith("experiments/real_tool_pilot/")
+    assert "experiments/real_tool_pilot/IMPLEMENTATION_CHOICES.md" in {
         p.relative_to(REPO).as_posix()
         for p in (REPO / "experiments" / "real_tool_pilot").rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts
-    )
-    assert added
-    for path in added:
-        assert path.startswith("experiments/real_tool_pilot/")
-        assert "summaries/" not in path
-        assert not path.endswith((".sqlite", ".db"))
-        assert "RESULTS" not in path
-        assert not path.startswith("experiments/real_tool_pilot/rows-")
-        assert not path.startswith("experiments/real_tool_pilot/calls-")
-        assert not path.startswith("experiments/real_tool_pilot/absorptions-")
-        assert not path.startswith("experiments/real_tool_pilot/summary-")
-        assert not path.startswith("experiments/real_tool_pilot/manifest")
-    assert "experiments/real_tool_pilot/IMPLEMENTATION_CHOICES.md" in added
-    assert "experiments/real_tool_pilot/run.py" in added
-    assert "experiments/real_tool_pilot/report.py" in added
-
-
-def test_no_result_file_is_committed_by_the_implementation():
-    for path in (REPO / "experiments" / "real_tool_pilot").rglob("*"):
-        if not path.is_file() or "__pycache__" in path.parts:
-            continue
-        name = path.name
-        assert not name.endswith((".sqlite", ".db", ".jsonl"))
-        assert not name.startswith(("RESULTS", "manifest", "summary-"))
+        if p.is_file()
+    }
+    assert "experiments/real_tool_pilot/run.py" in modules
+    assert "experiments/real_tool_pilot/report.py" in modules

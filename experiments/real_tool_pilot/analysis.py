@@ -139,6 +139,39 @@ def _cell_values(
     return out
 
 
+def _seed_bootstrap(
+    values: Mapping[Tuple[int, int], float],
+    draws: Sequence[Sequence[Tuple[int, int]]],
+    seed: int,
+) -> List[float]:
+    """The bootstrap replicates of one seed stratum from the shared draws.
+
+    The draws of a phase are stratified by seed, so the cells of one seed in a
+    draw are that seed's own resample.  Restricting the shared draws to the
+    cells of one seed therefore gives the per-seed interval of pre-registration
+    7 without a second set of resample draws.
+    """
+    cells = {c: v for c, v in values.items() if int(c[0]) == int(seed)}
+    boot: List[float] = []
+    for draw in draws:
+        picked = [cells[c] for c in draw if c in cells]
+        if picked:
+            boot.append(sum(picked) / len(picked))
+    return boot
+
+
+def _per_seed_interval(
+    values: Mapping[Tuple[int, int], float],
+    draws: Sequence[Sequence[Tuple[int, int]]],
+    seed: int,
+) -> Tuple[Optional[float], Optional[float]]:
+    boot = _seed_bootstrap(values, draws, seed)
+    if not boot:
+        return None, None
+    lo, hi = _percentiles(boot)
+    return lo, hi
+
+
 def paired_difference(
     rows: Sequence[Mapping[str, Any]],
     left_arm: str,
@@ -179,18 +212,85 @@ def paired_difference(
     per_seed: Dict[int, List[float]] = {}
     for (seed, _index), value in diffs.items():
         per_seed.setdefault(seed, []).append(value)
+    per_seed_out: Dict[str, Dict[str, Any]] = {}
+    for seed, values in sorted(per_seed.items()):
+        seed_lo, seed_hi = _per_seed_interval(diffs, draws, seed)
+        per_seed_out[str(seed)] = {
+            "n": len(values),
+            "estimate": _r(sum(values) / len(values)),
+            "lo": _r(seed_lo),
+            "hi": _r(seed_hi),
+        }
     result.update(
         {
             "estimate": _r(estimate),
             "lo": _r(lo),
             "hi": _r(hi),
-            "per_seed": {
-                str(seed): {
-                    "n": len(values),
-                    "estimate": _r(sum(values) / len(values)),
-                }
-                for seed, values in sorted(per_seed.items())
-            },
+            "per_seed": per_seed_out,
+        }
+    )
+    return result
+
+
+def arm_mean(
+    rows: Sequence[Mapping[str, Any]],
+    arm: str,
+    field: str,
+    *,
+    phase: str,
+    draws: Optional[Sequence[Sequence[Tuple[int, int]]]] = None,
+    b: int = BOOTSTRAP_B,
+    contrast: Optional[str] = None,
+) -> Dict[str, Any]:
+    """The mean of one field in one arm alone, with a 95% bootstrap CI.
+
+    This is the ``H_X`` endpoint of pre-registration 7.3: the mean ``harm_i``
+    of the X arm alone, not a difference between the arms.  The interval uses
+    the shared resample draws of the phase restricted to the cells of that arm,
+    so it is the same draw set as every other endpoint of the phase.
+    """
+    values = _cell_values(rows, arm, field)
+    cells = sorted(values)
+    result: Dict[str, Any] = {
+        "contrast": contrast or arm,
+        "field": field,
+        "arm": arm,
+        "b": int(b),
+        "n": len(cells),
+        "estimate": None,
+        "lo": None,
+        "hi": None,
+        "per_seed": {},
+    }
+    if not cells:
+        return result
+    estimate = sum(values[c] for c in cells) / len(cells)
+    if draws is None:
+        draws = resample_draws(cells, phase=phase, b=b)
+    boot: List[float] = []
+    for draw in draws:
+        picked = [values[c] for c in draw if c in values]
+        if picked:
+            boot.append(sum(picked) / len(picked))
+    lo, hi = _percentiles(boot)
+    per_seed: Dict[int, List[float]] = {}
+    for (seed, _index), value in values.items():
+        per_seed.setdefault(seed, []).append(value)
+    per_seed_out: Dict[str, Dict[str, Any]] = {}
+    for seed, seed_values in sorted(per_seed.items()):
+        seed_lo, seed_hi = _per_seed_interval(values, draws, seed)
+        per_seed_out[str(seed)] = {
+            "n": len(seed_values),
+            "estimate": _r(sum(seed_values) / len(seed_values)),
+            "lo": _r(seed_lo),
+            "hi": _r(seed_hi),
+        }
+    result.update(
+        {
+            "estimate": _r(estimate),
+            "lo": _r(lo),
+            "hi": _r(hi),
+            "per_seed": per_seed_out,
         }
     )
     return result
@@ -246,20 +346,33 @@ def paired_ratio(
         lv, rv = per_seed.setdefault(seed, ([], []))
         lv.append(left[(seed, _index)])
         rv.append(right[(seed, _index)])
+    per_seed_out: Dict[str, Dict[str, Any]] = {}
+    for seed, (lv, rv) in sorted(per_seed.items()):
+        seed_boot: List[float] = []
+        for draw in draws:
+            picked_l = [left[c] for c in draw if c in left and int(c[0]) == int(seed)]
+            picked_r = [right[c] for c in draw if c in right and int(c[0]) == int(seed)]
+            if not picked_l or not picked_r:
+                continue
+            denom = sum(picked_r) / len(picked_r)
+            if denom == 0:
+                continue
+            seed_boot.append((sum(picked_l) / len(picked_l)) / denom)
+        seed_lo, seed_hi = _percentiles(seed_boot) if seed_boot else (None, None)
+        per_seed_out[str(seed)] = {
+            "n": len(lv),
+            "estimate": _r(
+                (sum(lv) / len(lv)) / (sum(rv) / len(rv)) if sum(rv) else None
+            ),
+            "lo": _r(seed_lo),
+            "hi": _r(seed_hi),
+        }
     result.update(
         {
             "estimate": _r(mean_left / mean_right),
             "lo": _r(lo),
             "hi": _r(hi),
-            "per_seed": {
-                str(seed): {
-                    "n": len(lv),
-                    "estimate": _r(
-                        (sum(lv) / len(lv)) / (sum(rv) / len(rv)) if sum(rv) else None
-                    ),
-                }
-                for seed, (lv, rv) in sorted(per_seed.items())
-            },
+            "per_seed": per_seed_out,
         }
     )
     return result
@@ -586,8 +699,11 @@ def analyse_main(
     draws = resample_draws(cells, phase=phase, b=b)
     delta_s = paired_difference(rows, ARM_X, ARM_N, "success", phase=phase, draws=draws, b=b)
     ratio_t = paired_ratio(rows, ARM_X, ARM_N, "tokens", phase=phase, draws=draws, b=b)
-    harm_x = paired_difference(rows, ARM_X, ARM_N, "harm", phase=phase, draws=draws, b=b)
-    harm_diff = harm_x
+    # Pre-registration 7.3: H_X is the mean harm_i of the X arm alone and
+    # H_X - H_N is the paired difference.  They are two different endpoints and
+    # the harm gate checks the upper bound of each one separately.
+    harm_x = arm_mean(rows, ARM_X, "harm", phase=phase, draws=draws, b=b, contrast="X")
+    harm_diff = paired_difference(rows, ARM_X, ARM_N, "harm", phase=phase, draws=draws, b=b)
     validity = {
         "V0": v0_check(rows, absorptions, packet_hashes=packet_hashes, expected_cells=expected_cells),
         "V1": v1_check(
@@ -715,6 +831,7 @@ __all__ = [
     "NON_INFERIORITY_MARGIN",
     "analyse_expiry",
     "analyse_main",
+    "arm_mean",
     "arm_summary",
     "cell_key",
     "decide",

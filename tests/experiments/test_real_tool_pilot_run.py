@@ -325,10 +325,110 @@ def test_ledger_carries_the_pilot_total_into_a_later_phase(tmp_path):
     ledger = json.loads((out / RUN.LEDGER_NAME).read_text(encoding="utf-8"))
     assert ledger["tokens_total"] == first["ledger"]["tokens_total"]
     assert "pilot" in ledger["phases"]
-    # A second phase in the same --out starts from the pilot total.
-    second = RUN.run_phase("pilot", out, runner_commit="test-commit")
-    assert second["ledger"]["tokens_total"] > first["ledger"]["tokens_total"]
-    assert second["ledger"]["tokens_total"] == 2 * first["ledger"]["tokens_total"]
+    # A later phase in the same --out starts from the pilot total.  The same
+    # phase is never re-run into the same --out (the runner refuses it), so the
+    # carry-over is checked with a fresh ledger that loads the pilot total.
+    carried = RUN.CostLedger(out / RUN.LEDGER_NAME)
+    assert carried.tokens_total == first["ledger"]["tokens_total"]
+    carried.add_tokens(7)
+    assert carried.tokens_total == first["ledger"]["tokens_total"] + 7
+    # A refused re-run of the pilot leaves the ledger unchanged.
+    with pytest.raises(FileExistsError):
+        RUN.run_phase("pilot", out, runner_commit="test-commit")
+    ledger_after = json.loads((out / RUN.LEDGER_NAME).read_text(encoding="utf-8"))
+    assert ledger_after == ledger
+
+
+def test_manifest_names_are_phase_specific():
+    assert RUN.manifest_name("pilot") == "manifest-pilot.json"
+    assert RUN.manifest_name("main") == "manifest.json"
+    assert RUN.manifest_name("expiry") == "manifest-expiry.json"
+    assert len({RUN.manifest_name(p) for p in RUN.PHASES}) == 3
+    with pytest.raises(ValueError):
+        RUN.manifest_name("other")
+    for phase in RUN.PHASES:
+        names = RUN.phase_output_names(phase)
+        assert RUN.manifest_name(phase) in names
+        assert f"rows-{phase}.jsonl" in names
+        assert f"calls-{phase}.jsonl" in names
+        assert f"absorptions-{phase}.jsonl" in names
+        assert f"summary-{phase}.json" in names
+        assert f"RESULTS-{phase}.md" in names
+
+
+def test_manifests_of_different_phases_coexist_in_one_out(tmp_path):
+    """The manifest of one phase never overwrites the manifest of another."""
+    out = tmp_path / "shared-manifests"
+    out.mkdir()
+    for phase in RUN.PHASES:
+        manifest = RUN.build_manifest(
+            phase,
+            runner_commit="test-commit",
+            started_at="t0",
+            non_author_review=False,
+            prereg_sha256=RUN.PREREG_SHA256,
+            prereg_stage2_sha256=RUN.PREREG_STAGE2_SHA256,
+        )
+        (out / RUN.manifest_name(phase)).write_text(
+            json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+        )
+    for phase in RUN.PHASES:
+        path = out / RUN.manifest_name(phase)
+        assert path.exists() and path.stat().st_size > 0
+        assert json.loads(path.read_text(encoding="utf-8"))["phase"] == phase
+    assert sorted(p.name for p in out.iterdir()) == [
+        "manifest-expiry.json",
+        "manifest-pilot.json",
+        "manifest.json",
+    ]
+
+
+def test_a_second_run_of_the_same_phase_is_refused_and_keeps_the_records(tmp_path):
+    out = tmp_path / "rerun"
+    first = RUN.run_phase("pilot", out, runner_commit="test-commit")
+    rows_before = (out / "rows-pilot.jsonl").read_text(encoding="utf-8")
+    summary_before = (out / "summary-pilot.json").read_text(encoding="utf-8")
+    manifest_before = (out / "manifest-pilot.json").read_text(encoding="utf-8")
+    ledger_before = (out / RUN.LEDGER_NAME).read_text(encoding="utf-8")
+    assert len(rows_before.splitlines()) == 8
+    assert first["n_rows"] == 8
+    with pytest.raises(FileExistsError):
+        RUN.run_phase("pilot", out, runner_commit="test-commit")
+    assert (out / "rows-pilot.jsonl").read_text(encoding="utf-8") == rows_before
+    assert len((out / "rows-pilot.jsonl").read_text(encoding="utf-8").splitlines()) == 8
+    assert (out / "summary-pilot.json").read_text(encoding="utf-8") == summary_before
+    assert (out / "manifest-pilot.json").read_text(encoding="utf-8") == manifest_before
+    assert (out / RUN.LEDGER_NAME).read_text(encoding="utf-8") == ledger_before
+
+
+def test_the_cli_exits_non_zero_when_a_phase_is_refused(tmp_path, capsys):
+    out = tmp_path / "cli-rerun"
+    assert RUN.main(["--phase", "pilot", "--out", str(out), "--runner-commit", "test-commit"]) == 0
+    rows_before = (out / "rows-pilot.jsonl").read_text(encoding="utf-8")
+    assert RUN.main(["--phase", "pilot", "--out", str(out), "--runner-commit", "test-commit"]) != 0
+    captured = capsys.readouterr()
+    assert "refusing" in captured.err
+    assert (out / "rows-pilot.jsonl").read_text(encoding="utf-8") == rows_before
+    assert len(rows_before.splitlines()) == 8
+
+
+def test_outputs_of_another_phase_do_not_block_a_phase(tmp_path):
+    """Only the files of this phase block it; the ledger never does."""
+    out = tmp_path / "other-phase"
+    out.mkdir()
+    (out / "manifest-pilot.json").write_text("{}\n", encoding="utf-8")
+    (out / "rows-pilot.jsonl").write_text("{}\n", encoding="utf-8")
+    (out / RUN.LEDGER_NAME).write_text(
+        json.dumps({"tokens_total": 5, "phases": ["pilot"]}) + "\n", encoding="utf-8"
+    )
+    assert RUN.existing_phase_outputs("pilot", out)
+    assert RUN.existing_phase_outputs("main", out) == []
+    assert RUN.existing_phase_outputs("expiry", out) == []
+    # An empty file of this phase does not block it either.
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    (empty / "rows-main.jsonl").write_text("", encoding="utf-8")
+    assert RUN.existing_phase_outputs("main", empty) == []
 
 
 def test_cap_reached_reports_each_cap():

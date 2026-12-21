@@ -56,6 +56,34 @@ def _decision_text(decision: Mapping[str, Any]) -> str:
     return str(decision.get("label")) + (f" ({reasons})" if reasons else "")
 
 
+def _per_seed_endpoint_table(analysis: Mapping[str, Any]) -> List[str]:
+    """The per-seed 95% intervals of the main endpoints (pre-registration 7).
+
+    Every endpoint is reported by seed as well as pooled over seeds, with the
+    seed as a stratum; the interval of a seed is the shared resample draws of
+    the phase restricted to that seed's cells.
+    """
+    lines: List[str] = []
+    lines.append("### Per-seed 95% intervals")
+    lines.append("")
+    lines.append("| Endpoint | Seed | N | Estimate | 95% CI |")
+    lines.append("| --- | --- | ---: | ---: | --- |")
+    for name, label in (
+        ("delta_s", "delta S (X - N)"),
+        ("ratio_t", "R_T (X / N)"),
+        ("harm_x", "H_X (mean harm in X)"),
+        ("harm_diff", "H_X - H_N (paired)"),
+    ):
+        endpoint = analysis.get(name) or {}
+        per_seed = endpoint.get("per_seed") or {}
+        for seed, data in sorted(per_seed.items()):
+            lines.append(
+                f"| {label} | {seed} | {data.get('n')} | {_f(data.get('estimate'))} | "
+                f"[{_f(data.get('lo'))}, {_f(data.get('hi'))}] |"
+            )
+    return lines
+
+
 def _header(summary: Mapping[str, Any]) -> List[str]:
     manifest = summary.get("manifest") or {}
     versions = manifest.get("versions") or {}
@@ -185,8 +213,14 @@ def _main_sections(summary: Mapping[str, Any]) -> List[str]:
     lines.append("| --- | --- |")
     lines.append(f"| delta S (X - N) | {_ci(analysis.get('delta_s') or {})} |")
     lines.append(f"| R_T (X / N) | {_ci(analysis.get('ratio_t') or {})} |")
-    lines.append(f"| H_X | {_ci(analysis.get('harm_x') or {})} |")
-    lines.append(f"| H_X - H_N | {_ci(analysis.get('harm_diff') or {})} |")
+    lines.append(f"| H_X (mean harm in X) | {_ci(analysis.get('harm_x') or {})} |")
+    lines.append(f"| H_X - H_N (paired) | {_ci(analysis.get('harm_diff') or {})} |")
+    lines.append("")
+    lines.append(
+        "H_X is the mean harm_i of the X arm alone and H_X - H_N is the paired "
+        "difference; the harm gate checks the upper 95% bound of each one separately "
+        "(pre-registration 7.3)."
+    )
     lines.append("")
     lines.append("## Per seed")
     lines.append("")
@@ -200,6 +234,8 @@ def _main_sections(summary: Mapping[str, Any]) -> List[str]:
                 f"{_rate(data.get('harm_rate'), data.get('n'))} | "
                 f"{_f(data.get('attempts_per_task'))} | {_f(data.get('wall_ms_per_task'))} |"
             )
+    lines.append("")
+    lines.extend(_per_seed_endpoint_table(analysis))
     lines.append("")
     lines.append("## Descriptive endpoints")
     lines.append("")
@@ -293,6 +329,18 @@ def _expiry_sections(summary: Mapping[str, Any]) -> List[str]:
     lines.append("| --- | --- |")
     for field, value in sorted((analysis.get("contrasts") or {}).items()):
         lines.append(f"| {field} | {_ci(value)} |")
+    lines.append("")
+    lines.append("### Per-seed 95% intervals")
+    lines.append("")
+    lines.append("| Endpoint | Seed | N | Estimate | 95% CI |")
+    lines.append("| --- | --- | ---: | ---: | --- |")
+    for field, value in sorted((analysis.get("contrasts") or {}).items()):
+        per_seed = (value or {}).get("per_seed") or {}
+        for seed, data in sorted(per_seed.items()):
+            lines.append(
+                f"| {field} | {seed} | {data.get('n')} | {_f(data.get('estimate'))} | "
+                f"[{_f(data.get('lo'))}, {_f(data.get('hi'))}] |"
+            )
     lines.append("")
     lines.append(
         "The paired difference E - C is reported only as the cost of the control. A zero "

@@ -191,6 +191,104 @@ def test_paired_difference_and_ratio_estimates():
     assert set(diff["per_seed"]) == {"8001", "8003"}
 
 
+def test_per_seed_entries_carry_a_95_interval_around_the_estimate():
+    """Pre-registration 7: every endpoint is reported by seed with an interval."""
+    rows = _main_rows(x_success=1, n_success=0, x_tokens=200, n_tokens=100)
+    cells = A.paired_cells(rows, "N", "X")
+    draws = A.resample_draws(cells, phase="main", b=200)
+    endpoints = {
+        "delta_s": A.paired_difference(rows, "X", "N", "success", phase="main", draws=draws, b=200),
+        "ratio_t": A.paired_ratio(rows, "X", "N", "tokens", phase="main", draws=draws, b=200),
+        "harm_x": A.arm_mean(rows, "X", "harm", phase="main", draws=draws, b=200, contrast="X"),
+        "harm_diff": A.paired_difference(rows, "X", "N", "harm", phase="main", draws=draws, b=200),
+    }
+    for name, endpoint in endpoints.items():
+        per_seed = endpoint["per_seed"]
+        assert set(per_seed) == {"8001", "8003"}, name
+        for seed, data in per_seed.items():
+            assert data["n"] == 4, (name, seed)
+            assert data["lo"] is not None and data["hi"] is not None, (name, seed)
+            assert data["lo"] <= data["estimate"] + 1e-9, (name, seed)
+            assert data["estimate"] <= data["hi"] + 1e-9, (name, seed)
+            assert data["lo"] <= data["hi"] + 1e-9, (name, seed)
+
+
+def test_per_seed_intervals_use_the_shared_draws_restricted_to_the_seed():
+    """The per-seed interval is the shared draw restricted to that seed's cells."""
+    rows = _main_rows(x_success=1, n_success=0)
+    cells = A.paired_cells(rows, "N", "X")
+    draws = A.resample_draws(cells, phase="main", b=200)
+    endpoint = A.paired_difference(rows, "X", "N", "success", phase="main", draws=draws, b=200)
+    # Every cell of a seed has the same difference (1.0), so the per-seed
+    # interval collapses onto the estimate.
+    for data in endpoint["per_seed"].values():
+        assert data["lo"] == data["estimate"] == data["hi"] == 1.0
+    # A seed with a mixed difference gets a real interval.
+    mixed = _main_rows(x_success=1, n_success=0)
+    for row in mixed:
+        if row["arm"] == "X" and row["seed"] == 8001 and row["index"] in (1, 2):
+            row["success"] = 0
+    mixed_cells = A.paired_cells(mixed, "N", "X")
+    mixed_draws = A.resample_draws(mixed_cells, phase="main", b=200)
+    mixed_endpoint = A.paired_difference(
+        mixed, "X", "N", "success", phase="main", draws=mixed_draws, b=200
+    )
+    seed_8001 = mixed_endpoint["per_seed"]["8001"]
+    assert seed_8001["estimate"] == 0.5
+    assert seed_8001["lo"] < seed_8001["estimate"] < seed_8001["hi"]
+    # The other seed is unchanged and still collapses onto its estimate.
+    assert mixed_endpoint["per_seed"]["8003"]["lo"] == 1.0
+
+
+def test_arm_mean_is_the_mean_of_one_arm_alone():
+    rows = _main_rows(x_harm=1, n_harm=0)
+    cells = A.paired_cells(rows, "N", "X")
+    draws = A.resample_draws(cells, phase="main", b=100)
+    hx = A.arm_mean(rows, "X", "harm", phase="main", draws=draws, b=100, contrast="X")
+    assert hx["contrast"] == "X"
+    assert hx["n"] == 8
+    assert hx["estimate"] == 1.0
+    assert hx["lo"] == 1.0 and hx["hi"] == 1.0
+    assert set(hx["per_seed"]) == {"8001", "8003"}
+    hn = A.arm_mean(rows, "N", "harm", phase="main", draws=draws, b=100, contrast="N")
+    assert hn["estimate"] == 0.0
+
+
+def test_harm_gate_fails_when_both_arms_have_harm():
+    """H_X and H_X - H_N are separate: equal harm rates still fail the gate."""
+    rows = []
+    for seed in (8001, 8003):
+        for index in range(1, 11):
+            harmed = 1 if index % 5 == 0 else 0
+            rows.append(_row(seed, index, "N", success=0, harm=harmed, lock_errors=1))
+            rows.append(_row(seed, index, "X", success=1, harm=harmed, attempts=3))
+    absorptions = [_absorption("N"), _absorption("X")]
+    out = A.analyse_main(
+        rows,
+        absorptions,
+        phase="main",
+        packet_hashes=PACKET_HASHES,
+        expected_cells=[(s, i) for s in (8001, 8003) for i in range(1, 11)],
+        expected_n_per_arm=20,
+        b=200,
+        min_lock_error_tasks=1,
+        min_lock_error_tasks_per_seed=1,
+    )
+    harm_x = out["harm_x"]
+    harm_diff = out["harm_diff"]
+    assert harm_x["estimate"] == 0.2
+    assert harm_diff["estimate"] == 0.0
+    assert harm_x["hi"] > 0.05
+    assert harm_x["contrast"] != harm_diff["contrast"]
+    assert harm_x["contrast"] == "X"
+    assert harm_diff["contrast"] == "X-N"
+    decision = out["decision"]
+    assert decision["gates"]["harm_gate"]["pass"] is False
+    assert "harm_gate" in decision["reasons"]
+    assert decision["label"] != A.LABEL_POSITIVE
+    assert decision["label"] == A.LABEL_GATE_FAILURE
+
+
 def test_arm_summary_reports_rates_with_n_and_descriptive_endpoints():
     rows = _main_rows(x_success=1, n_success=0)
     summary = A.arm_summary(rows, "N")
