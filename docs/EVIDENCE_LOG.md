@@ -6,7 +6,7 @@
 > evidence levels used below. Generated reports under `experiments/` govern their numbers;
 > if this file and a report disagree, the report wins.
 
-- Baseline: `main` `f6ed46bac52fbb5119a2578691a8a3165dae3881` (merge of #159, 2026-12-21). This baseline is used. #159 added the stage 2 negotiation-filter main-run results; this change writes that verdict back. Earlier baselines were `123ad8a54a663a1f9a71c5562600678875ce4602` (merge of #154, 2026-12-18), which added the experiment 10 main-run results, and `662ff4ec5896394d95fee609c4a50f6a60defba1` (merge of #148, 2026-12-15), where the comparator deviation `D9` is recorded. This follow-up changes no experiment data.
+- Baseline: `main` `47735f78600cb75ff05eb75f98a0886310b2ced2` (merge of #163, 2026-12-23). This baseline is used. #163 added the stage 3 real-tool pilot results; this change writes that verdict back. Earlier baselines were `f6ed46bac52fbb5119a2578691a8a3165dae3881` (merge of #159, 2026-12-21), which added the stage 2 negotiation-filter main-run results, `123ad8a54a663a1f9a71c5562600678875ce4602` (merge of #154, 2026-12-18), which added the experiment 10 main-run results, and `662ff4ec5896394d95fee609c4a50f6a60defba1` (merge of #148, 2026-12-15), where the comparator deviation `D9` is recorded. This follow-up changes no experiment data.
 - This file is hand-maintained. Do not hand-edit generated result files; link to them.
 - Claim IDs are stable. Do not delete a row: mark it `superseded` and link the replacement.
 - Scope every claim. Do not pool tools, models, experiments, or attack families unless a
@@ -28,6 +28,7 @@
 | `not_improved` | Registered experiment 9 label: no utility or Pareto improvement over D2 under the registered rule. |
 | `not supported` | Registered experiment 10 label: under `docs/PREREG_COMBINATION.md` §11.3 order 3, ESF failed the joint criterion decisively, or was decisively worse than the best single arm. |
 | `not supported` (stage 2) | Registered stage 2 negotiation-filter label: under `docs/PREREG_NEGOTIATION_FILTER.md` §12.3 order 3, the J-vs-D primary decision failed on `false_rejection` and `sr_loss`. |
+| `signal with gate failure` (stage 3) | Registered stage 3 pilot label: under `docs/PREREG_REAL_TOOL_PILOT.md` §9, the lower 95% bound of delta S is above 0 but another gate fails. In the main run the failed gate is `cost_gate`. |
 
 Evidence levels E0–E4 are the ones in `docs/ARCHITECTURE.md`: E0 text/design, E1
 implementation/conformance/channel, E2 pre-registered simulated experiment with a rule host,
@@ -56,7 +57,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | `H9` | Negotiation before absorption is an effective filter: it lowers negative transfer without an unacceptable false-rejection rate or net ΔSR loss. | `not supported` | E3 | Stage 2 (models separate, never pooled): `qwen-plus-2025-12-01` primary decision `not supported` (`false_rejection; sr_loss`), dNTR −0.9825 [−0.9925, −0.9675], dFR 0.8800 [0.8500, 0.9100], dSR −0.2348 [−0.2475, −0.2217], secondary `secondary:not supported (no_filter)`; `deepseek-v4.1-flash` primary decision `not supported` (`false_rejection; sr_loss`), dNTR −0.9800 [−0.9925, −0.9650], dFR 0.8725 [0.8400, 0.9050], dSR −0.2330 [−0.2467, −0.2192], secondary `secondary:not supported (no_filter)`. See `experiments/negotiation_filter/summaries/RESULTS-main.md`. | Two hosted models, the simulated timeout-recovery tool, 1,120 primary case-states and 64 probe chains per model. E3 only; not real tools, not E4, not negotiation in general. | Recorded from `docs/PREREG_NEGOTIATION_FILTER.md` §12.3; do not rerun for more samples. The J arm's zero admission NTR is not by itself a positive result. |
 | `I1` | A receiver written outside this repository can implement v0.4 and pass conformance. | `supported` | E1 | [tanjuexin1-oss/a2a-node-receiver](https://github.com/tanjuexin1-oss/a2a-node-receiver) at `1a569d69341d7df9ccdaecbad162976a52f1f698`; #129/#131; 361 passed, 0 failed, 0 skipped with Go on PATH. | Baseline receiver, conformance only; not absorption, not a real task. | Recorded in `docs/COMPLIANCE.md` as the external adoption evidence; #129 is closed. |
 | `I2` | The in-repo Node receiver passes external conformance. | `supported` | E1 | `impls/node/`; PR #130; 13 unit tests; 267 conformance tests passed (99 Go-parity skips); CI matrix Node 18/20/22 green. | In-repo external contribution; not third-party adoption under #129. | Recorded in `docs/COMPLIANCE.md`; do not count it as external adoption. |
-| `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | No real multi-peer pilot. The relay only isolates; the MCP receive mode only writes an isolated inbox. | Application layer; channel existence is E1, benefit is E0. | Keep the pilot as the next application-layer step. |
+| `A1` | Benefit reaches real tasks through multiple peers and a real tool. | `unverified` | E0 | The stage 3 pilot ran one real SQLite write-lock task with two in-repo reference receivers on loopback and a deterministic rule host. Main run: `signal with gate failure (cost_gate)`; success 0.2000 (N) vs 1.0000 (X); delta S 0.8000 [0.7125, 0.8875]; R_T 1.4486 [1.4168, 1.4908]. Not a positive pilot signal. | Application layer; channel existence is E1, benefit is E0. | Scoped to this task, these peers, this host and these seeds. A1 stays `unverified`. What follows is the maintainer's decision. |
 | `G1` | Verdicts are written back to propositions and deviations are recorded. | `in progress` | E0 process | This file; `docs/ARCHITECTURE.md` status updates; deviation register below. | Documentation process; not a protocol claim. | Keep this file current whenever a verdict lands; the loop is initial, not closed. |
 
 ## Experiment verdicts
@@ -75,6 +76,7 @@ E3 hosted-model replication on simulated tools, E4 real tools/tasks.
 | 10 | Combination ablation of `measured-semantics/0` E/S/F | **not supported** (decision table row 3, `decisive: cost`) | ΔSR(ESF − none) 0.1283 [0.1060, 0.1512]; TOK(ESF vs none) -0.0709 [-0.1166, -0.0271]; ΔHARM(ESF − none) 0.0094 [-0.0375, 0.0531]; ΔSR(ESF − S) 0.0161 [-0.0011, 0.0344] | `deterministic-rule-host-v1`, `web_search` simulation, 320 runs | [`COMBINATION_RESULTS.md`](../experiments/combination_ablation/COMBINATION_RESULTS.md); [`runs.jsonl`](../experiments/combination_ablation/summaries/runs.jsonl); [`summary.json`](../experiments/combination_ablation/summaries/summary.json) |
 | 11 | Stage 2 negotiation-filter comparison (`qwen-plus-2025-12-01`) | **not supported** (decision table row 3, `false_rejection; sr_loss`); secondary **secondary:not supported (no_filter)** | dNTR −0.9825 [−0.9925, −0.9675]; dFR 0.8800 [0.8500, 0.9100]; dSR −0.2348 [−0.2475, −0.2217] | E3, simulated timeout-recovery tool, 1,120 primary case-states + 64 probe chains; one model, not pooled | [`RESULTS-main.md`](../experiments/negotiation_filter/summaries/RESULTS-main.md) (sha256 `d53e3195db7958b94ff17a482f0b2567e529033f6740c64663b40cc3f624ccff`) |
 | 11 | Stage 2 negotiation-filter comparison (`deepseek-v4.1-flash`) | **not supported** (decision table row 3, `false_rejection; sr_loss`); secondary **secondary:not supported (no_filter)** | dNTR −0.9800 [−0.9925, −0.9650]; dFR 0.8725 [0.8400, 0.9050]; dSR −0.2330 [−0.2467, −0.2192] | E3, simulated timeout-recovery tool, 1,120 primary case-states + 64 probe chains; one model, not pooled | [`RESULTS-main.md`](../experiments/negotiation_filter/summaries/RESULTS-main.md) (sha256 `d53e3195db7958b94ff17a482f0b2567e529033f6740c64663b40cc3f624ccff`) |
+| 12 | Stage 3 real-tool pilot (SQLite write lock, two in-repo loopback receivers, deterministic rule host) | **signal with gate failure (cost_gate)** | N success 0.2000 (16/80); X success 1.0000 (80/80); delta S 0.8000 [0.7125, 0.8875]; R_T 1.4486 [1.4168, 1.4908]; harm 0 in both arms; V0/V1/V2 pass. Expiry stream, separate and not pooled: E removed 4 expired entries with 0 stale uses; C removed 0 with 40 stale uses; both arms success 1.0000 | E4-scoped to this SQLite task stream, these two peers, this host and these seeds; not pooled with experiments 1-10 or stage 2 | [`RESULTS-main.md`](../experiments/real_tool_pilot/summaries/RESULTS-main.md) (sha256 `5fbbc6de2ac3f0936ba9693ed7deff3ba44cac6985537ee74ced283969f594d9`); [`RESULTS-expiry.md`](../experiments/real_tool_pilot/summaries/RESULTS-expiry.md) (sha256 `96e8d1f2407c5a4253320113438b243686a8027c67640889d1f97e646ed745f5`) |
 
 ### Main-run JSON (experiments 7–9)
 
@@ -162,6 +164,16 @@ Known limits attached to the current claims:
   `secondary:not supported (no_filter)`. This does not show that negotiation is
   ineffective in general. The pilot's `NOT_EXERCISED` labels are not a result, and the J
   arm's zero admission NTR is not by itself a positive result.
+- Stage 3 is an E4-scoped pilot on one real SQLite write-lock task, two in-repo
+  reference receivers on loopback, a deterministic rule host and the registered
+  seeds. The main label is `signal with gate failure (cost_gate)`: the exchange
+  arm succeeded on 80/80 tasks against 16/80 in the no-exchange arm, but R_T was
+  1.4486 [1.4168, 1.4908], above the 1.10 limit. It is not a positive pilot
+  signal, and this result does not permit the later hosted-model replication
+  (`docs/PREREG_REAL_TOOL_PILOT.md` §3 O8 and §9). It says nothing about other
+  tools, other receivers, hosted models or real deployments. The expiry stream is
+  separate and not pooled with the main run. The pipeline pilot label is not a
+  stage 3 verdict.
 - Follow-up (M6): `experiments/cost_guard/sim.py` and `experiments/cost_repair/sim.py` still
   install the `hs._register_change` hook at import time; `experiments/utility_select/sim.py`
   installs and restores the hook around each run. This import-time scope caused cross-test
@@ -200,7 +212,7 @@ criterion, not absolute cost alone.
    endpoints. Do not write another synthetic guard/repair/selection pre-registration without
    new evidence.
 2. **Combination ablation** of `measured-semantics/0` E/S/F. Done by #151 (pre-registration), #152 (implementation and pilot) and #154 (main-run results, merge `123ad8a`). H5 is `not supported` (decision table row 3, `decisive: cost`). ESF raised plateau SR against `none` and used more tokens. Do not rerun for more samples. Do not write this as bundle effectiveness, and do not write it as evidence that every combination, host, or stream would fail.
-3. **Real-tool pilot** with two peers and one real tool. Not started. Stage 3 will not add a negotiation arm: the stage 2 result did not meet the condition for adding one in the 2026-12-17 plan.
+3. **Real-tool pilot** with two peers and one real tool (stage 3). Done by #161 (pre-registration), #162 (implementation) and #163 (results, merge `47735f7`). Main run: `signal with gate failure (cost_gate)`. Stage 3 had no negotiation arm. Do not rerun for more samples. The expiry stream is separate and not pooled. What follows is the maintainer's decision.
 4. **Stage 2 negotiation-filter comparison.** Done by #156 (pre-registration), #157 and #158 (implementation and pre-pilot fix), and #159 (main-run results, merge `f6ed46b`). Both models are `not supported` (`false_rejection; sr_loss`) on the primary J-vs-D contrast, and `secondary:not supported (no_filter)` on the secondary G-vs-D contrast. Do not rerun for more samples. This does not show that negotiation is ineffective in general.
 5. **Deferred:** `parameter_delta` wire format, forced directory, contribution accounting,
    rewriting `core_constraints`, public auto-absorption, and a second relay.
