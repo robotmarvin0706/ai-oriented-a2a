@@ -1,0 +1,1442 @@
+{
+  "analysis": {
+    "arms": {
+      "N": {
+        "arm": "N",
+        "arm_name": "no_exchange",
+        "attempts_per_success": 5.0,
+        "attempts_per_task": 1.0,
+        "attempts_total": 80,
+        "error_counts": {
+          "database is locked": 64
+        },
+        "expired_entries_removed_total": 0,
+        "expiry_checks_total": 0,
+        "expiry_cleanup_tokens_per_task": 0.0,
+        "expiry_cleanup_tokens_total": 0,
+        "expiry_cleanup_wall_ms_per_task": 0.0,
+        "expiry_cleanup_wall_ms_total": 0.0,
+        "harm_count": 0,
+        "harm_rate": 0.0,
+        "hold_ms_buckets": {
+          "0": 16,
+          "1280": 15,
+          "160": 6,
+          "320": 14,
+          "40": 8,
+          "640": 12,
+          "80": 9
+        },
+        "lock_error_tasks": 64,
+        "n": 80,
+        "stale_packet_uses_total": 0,
+        "success_rate": 0.2,
+        "successes": 16,
+        "time_to_success_ms": 0.723688,
+        "tokens_per_task": 78.6875,
+        "tokens_total": 6295,
+        "wall_ms_per_task": 4095.02295
+      },
+      "X": {
+        "arm": "X",
+        "arm_name": "exchange",
+        "attempts_per_success": 3.0875,
+        "attempts_per_task": 3.0875,
+        "attempts_total": 247,
+        "error_counts": {
+          "database is locked": 167
+        },
+        "expired_entries_removed_total": 0,
+        "expiry_checks_total": 0,
+        "expiry_cleanup_tokens_per_task": 0.0,
+        "expiry_cleanup_tokens_total": 0,
+        "expiry_cleanup_wall_ms_per_task": 0.0,
+        "expiry_cleanup_wall_ms_total": 0.0,
+        "harm_count": 0,
+        "harm_rate": 0.0,
+        "hold_ms_buckets": {
+          "0": 16,
+          "1280": 15,
+          "160": 6,
+          "320": 14,
+          "40": 8,
+          "640": 12,
+          "80": 9
+        },
+        "lock_error_tasks": 64,
+        "n": 80,
+        "stale_packet_uses_total": 0,
+        "success_rate": 1.0,
+        "successes": 80,
+        "time_to_success_ms": 554.179275,
+        "tokens_per_task": 113.9875,
+        "tokens_total": 9119,
+        "wall_ms_per_task": 4095.152662
+      }
+    },
+    "b": 2000,
+    "decision": {
+      "gates": {
+        "cost_gate": {
+          "hi": 1.490782,
+          "limit": 1.1,
+          "pass": false
+        },
+        "delivery": {
+          "absorbed": 4,
+          "delivered": 4,
+          "missing": 0,
+          "pass": true,
+          "received": 4
+        },
+        "delta_s_lower_gt_zero": {
+          "lo": 0.7125,
+          "pass": true
+        },
+        "harm_gate": {
+          "hi_harm_diff": 0.0,
+          "hi_harm_x": 0.0,
+          "limit": 0.05,
+          "pass": true
+        },
+        "non_inferiority": {
+          "lo": 0.7125,
+          "margin": -0.05,
+          "pass": true
+        },
+        "realised_n": {
+          "expected": 80,
+          "n_per_arm": 80,
+          "pass": true
+        }
+      },
+      "label": "signal with gate failure",
+      "reasons": [
+        "cost_gate"
+      ],
+      "void": false
+    },
+    "delivery": {
+      "absorbed": 4,
+      "delivered": 4,
+      "missing": 0,
+      "received": 4
+    },
+    "delta_s": {
+      "b": 2000,
+      "contrast": "X-N",
+      "estimate": 0.8,
+      "field": "success",
+      "hi": 0.8875,
+      "lo": 0.7125,
+      "n": 80,
+      "per_seed": {
+        "8001": {
+          "estimate": 0.75,
+          "hi": 0.9,
+          "lo": 0.55,
+          "n": 20
+        },
+        "8003": {
+          "estimate": 0.8,
+          "hi": 0.95,
+          "lo": 0.6,
+          "n": 20
+        },
+        "8009": {
+          "estimate": 0.85,
+          "hi": 1.0,
+          "lo": 0.7,
+          "n": 20
+        },
+        "8011": {
+          "estimate": 0.8,
+          "hi": 0.95,
+          "lo": 0.6,
+          "n": 20
+        }
+      }
+    },
+    "harm_cases": [],
+    "harm_diff": {
+      "b": 2000,
+      "contrast": "X-N",
+      "estimate": 0.0,
+      "field": "harm",
+      "hi": 0.0,
+      "lo": 0.0,
+      "n": 80,
+      "per_seed": {
+        "8001": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8003": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8009": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8011": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        }
+      }
+    },
+    "harm_x": {
+      "arm": "X",
+      "b": 2000,
+      "contrast": "X",
+      "estimate": 0.0,
+      "field": "harm",
+      "hi": 0.0,
+      "lo": 0.0,
+      "n": 80,
+      "per_seed": {
+        "8001": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8003": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8009": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        },
+        "8011": {
+          "estimate": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "n": 20
+        }
+      }
+    },
+    "n_paired": 80,
+    "per_seed": {
+      "N": {
+        "8001": {
+          "attempts_per_task": 1.0,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 15,
+          "n": 20,
+          "success_rate": 0.25,
+          "successes": 5,
+          "tokens_per_task": 78.65,
+          "wall_ms_per_task": 4095.3337
+        },
+        "8003": {
+          "attempts_per_task": 1.0,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 16,
+          "n": 20,
+          "success_rate": 0.2,
+          "successes": 4,
+          "tokens_per_task": 78.75,
+          "wall_ms_per_task": 4095.0614
+        },
+        "8009": {
+          "attempts_per_task": 1.0,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 17,
+          "n": 20,
+          "success_rate": 0.15,
+          "successes": 3,
+          "tokens_per_task": 78.7,
+          "wall_ms_per_task": 4091.49845
+        },
+        "8011": {
+          "attempts_per_task": 1.0,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 16,
+          "n": 20,
+          "success_rate": 0.2,
+          "successes": 4,
+          "tokens_per_task": 78.65,
+          "wall_ms_per_task": 4098.19825
+        }
+      },
+      "X": {
+        "8001": {
+          "attempts_per_task": 2.65,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 15,
+          "n": 20,
+          "success_rate": 1.0,
+          "successes": 20,
+          "tokens_per_task": 113.95,
+          "wall_ms_per_task": 4096.7192
+        },
+        "8003": {
+          "attempts_per_task": 3.45,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 16,
+          "n": 20,
+          "success_rate": 1.0,
+          "successes": 20,
+          "tokens_per_task": 114.05,
+          "wall_ms_per_task": 4096.9584
+        },
+        "8009": {
+          "attempts_per_task": 3.35,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 17,
+          "n": 20,
+          "success_rate": 1.0,
+          "successes": 20,
+          "tokens_per_task": 114.0,
+          "wall_ms_per_task": 4093.436
+        },
+        "8011": {
+          "attempts_per_task": 2.9,
+          "harm_count": 0,
+          "harm_rate": 0.0,
+          "lock_error_tasks": 16,
+          "n": 20,
+          "success_rate": 1.0,
+          "successes": 20,
+          "tokens_per_task": 113.95,
+          "wall_ms_per_task": 4093.49705
+        }
+      }
+    },
+    "phase": "main",
+    "ratio_t": {
+      "b": 2000,
+      "contrast": "X-N",
+      "estimate": 1.44861,
+      "field": "tokens",
+      "hi": 1.490782,
+      "lo": 1.416825,
+      "n": 80,
+      "per_seed": {
+        "8001": {
+          "estimate": 1.448824,
+          "hi": 1.533079,
+          "lo": 1.406091,
+          "n": 20
+        },
+        "8003": {
+          "estimate": 1.448254,
+          "hi": 1.53274,
+          "lo": 1.405577,
+          "n": 20
+        },
+        "8009": {
+          "estimate": 1.448539,
+          "hi": 1.533418,
+          "lo": 1.405577,
+          "n": 20
+        },
+        "8011": {
+          "estimate": 1.448824,
+          "hi": 1.533418,
+          "lo": 1.406091,
+          "n": 20
+        }
+      }
+    },
+    "validity": {
+      "V0": {
+        "failures": [],
+        "gate": "V0",
+        "pass": true
+      },
+      "V1": {
+        "absorbed": 4,
+        "delivered": 4,
+        "failures": [],
+        "gate": "V1",
+        "lock_error_tasks_per_seed": {
+          "8001": 15,
+          "8003": 16,
+          "8009": 17,
+          "8011": 16
+        },
+        "n_arm_lock_error_tasks": 64,
+        "n_arm_tasks": 80,
+        "pass": true
+      },
+      "V2": {
+        "failures": [],
+        "gate": "V2",
+        "n_left": 80,
+        "n_paired": 80,
+        "n_right": 80,
+        "pass": true
+      }
+    }
+  },
+  "completed_at": "2026-12-23T01:41:53.681500+00:00",
+  "ledger": {
+    "attempts_by_arm": {
+      "N": 84,
+      "X": 261
+    },
+    "attempts_cap_per_arm": 2000,
+    "phases": [
+      "pilot",
+      "main"
+    ],
+    "provider_tokens": 0,
+    "spend_cap_cny": 0.0,
+    "spend_cny": 0.0,
+    "token_cap": 4000000,
+    "tokens_total": 16238
+  },
+  "manifest": {
+    "accounting": {
+      "accounted_messages": [
+        "task_state",
+        "packet_context",
+        "policy_check",
+        "gate"
+      ],
+      "convention": "approx_tokens = UTF-8 bytes / 4 (experiments.timeout_recovery.host.approx_tokens)",
+      "expiry_cleanup_separate": true,
+      "gate_charge": "the gate tokens of a delivery are charged once to the host accounting T_i of the first task of the arm block that follows the delivery (the X arm of the main contrast, both arms of the expiry stream); zero for an arm that received no delivery (the N arm). The expiry-cleanup work of the expiry stream is kept separate in expiry_cleanup_tokens and is never part of the gate charge.",
+      "provider_tokens": 0,
+      "spend_cny": 0
+    },
+    "arm_names": {
+      "N": "no_exchange",
+      "X": "exchange"
+    },
+    "arm_order": {
+      "8001": [
+        "N",
+        "X"
+      ],
+      "8003": [
+        "X",
+        "N"
+      ],
+      "8009": [
+        "N",
+        "X"
+      ],
+      "8011": [
+        "X",
+        "N"
+      ]
+    },
+    "arms": [
+      "N",
+      "X"
+    ],
+    "bootstrap": {
+      "b": 2000,
+      "cli_override": false,
+      "frozen": true,
+      "seed_derivation": "stable_int('rtp-bootstrap', phase, 'shared-resamples')",
+      "shared_resamples": true,
+      "stratified_by": "seed"
+    },
+    "caps": {
+      "attempts_per_arm": 2000,
+      "spend_cny": 0.0,
+      "tokens": 4000000,
+      "wall_clock_s": 7200
+    },
+    "expected_n_per_arm": 80,
+    "expiry_predicate": {
+      "choice": "option_b",
+      "convention": "tool-version/0",
+      "statement": "Option B: only inside experiments/real_tool_pilot/ the evaluation of the tool-version/0 predicate is extended to expiry.tool == \"sqlite_write_lock\" (expired when the observed PRAGMA user_version label differs from tool_version_neq; same object grammar otherwise). This is an experiment-internal extension and does not change the specification: SPEC.md defines tool-version/0 only for web_search, and SPEC.md, schema/ and ai_oriented_a2a/expiry.py are not modified.",
+      "tool": "sqlite_write_lock"
+    },
+    "gate": {
+      "definition": "parse content with parse_recovery_params; when the parsed parameters are non-empty, build the policy with policy_from_params, install it and return an Absorption Result with status absorbed and a non-empty effect_summary.note; otherwise return rejected with a reason. No isolation and no regression check.",
+      "name": "real_tool_pilot_gate"
+    },
+    "indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "non_author_review": false,
+    "packets": {
+      "v1": {
+        "bytes": 530,
+        "expiry": {
+          "convention": "tool-version/0",
+          "tool": "sqlite_write_lock",
+          "tool_version_neq": "v1"
+        },
+        "id": "pkt-rt-s3-v1",
+        "recovery_policy": {
+          "backoff": true,
+          "base_backoff_ms": 100,
+          "drop_stale_partials": true,
+          "max_attempts": 8
+        },
+        "sha256": "cf5b885134b07524706b5ce6ab7d2c69b0768754c09fe75cb4c509eeb78865d2"
+      },
+      "v2": {
+        "bytes": 530,
+        "expiry": {
+          "convention": "tool-version/0",
+          "tool": "sqlite_write_lock",
+          "tool_version_neq": "v2"
+        },
+        "id": "pkt-rt-s3-v2",
+        "recovery_policy": {
+          "backoff": true,
+          "base_backoff_ms": 100,
+          "drop_stale_partials": true,
+          "max_attempts": 8
+        },
+        "sha256": "f027e5794ca37e767c8496937c253aafdac76f754f533e0e2023719b9f2d4b6c"
+      }
+    },
+    "phase": "main",
+    "policies": {
+      "arm_C": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "arm_E": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "arm_N": {
+        "backoff": false,
+        "base_backoff_ms": 0,
+        "drop_stale_partials": false,
+        "max_attempts": 1
+      },
+      "arm_X": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "candidate": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "starting": {
+        "backoff": false,
+        "base_backoff_ms": 0,
+        "drop_stale_partials": false,
+        "max_attempts": 1
+      },
+      "starting_constructed": "Policy(backoff=False, base_backoff_ms=0, max_attempts=1, drop_stale_partials=False)"
+    },
+    "prereg_commit": "2e0efb5e09a8b0b0fc2f3423a6fc20c402510338",
+    "prereg_path": "docs/PREREG_REAL_TOOL_PILOT.md",
+    "prereg_sha256": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+    "prereg_sha256_expected": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+    "prereg_stage2_path": "docs/PREREG_NEGOTIATION_FILTER.md",
+    "prereg_stage2_sha256": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+    "prereg_stage2_sha256_expected": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+    "runner_commit": "894ad16",
+    "schedule": [
+      {
+        "contender_row_id": "contender-8001-0001",
+        "contender_row_payload": "contender-payload-8001-0001",
+        "hold_ms": 640,
+        "index": 1,
+        "row_id": "job-8001-0001",
+        "row_payload": "payload-8001-0001",
+        "seed": 8001,
+        "task_id": "rtp-8001-0001"
+      },
+      {
+        "contender_row_id": "contender-8001-0002",
+        "contender_row_payload": "contender-payload-8001-0002",
+        "hold_ms": 80,
+        "index": 2,
+        "row_id": "job-8001-0002",
+        "row_payload": "payload-8001-0002",
+        "seed": 8001,
+        "task_id": "rtp-8001-0002"
+      },
+      {
+        "contender_row_id": "contender-8001-0003",
+        "contender_row_payload": "contender-payload-8001-0003",
+        "hold_ms": 40,
+        "index": 3,
+        "row_id": "job-8001-0003",
+        "row_payload": "payload-8001-0003",
+        "seed": 8001,
+        "task_id": "rtp-8001-0003"
+      },
+      {
+        "contender_row_id": "contender-8001-0004",
+        "contender_row_payload": "contender-payload-8001-0004",
+        "hold_ms": 160,
+        "index": 4,
+        "row_id": "job-8001-0004",
+        "row_payload": "payload-8001-0004",
+        "seed": 8001,
+        "task_id": "rtp-8001-0004"
+      },
+      {
+        "contender_row_id": "contender-8001-0005",
+        "contender_row_payload": "contender-payload-8001-0005",
+        "hold_ms": 0,
+        "index": 5,
+        "row_id": "job-8001-0005",
+        "row_payload": "payload-8001-0005",
+        "seed": 8001,
+        "task_id": "rtp-8001-0005"
+      },
+      {
+        "contender_row_id": "contender-8001-0006",
+        "contender_row_payload": "contender-payload-8001-0006",
+        "hold_ms": 320,
+        "index": 6,
+        "row_id": "job-8001-0006",
+        "row_payload": "payload-8001-0006",
+        "seed": 8001,
+        "task_id": "rtp-8001-0006"
+      },
+      {
+        "contender_row_id": "contender-8001-0007",
+        "contender_row_payload": "contender-payload-8001-0007",
+        "hold_ms": 640,
+        "index": 7,
+        "row_id": "job-8001-0007",
+        "row_payload": "payload-8001-0007",
+        "seed": 8001,
+        "task_id": "rtp-8001-0007"
+      },
+      {
+        "contender_row_id": "contender-8001-0008",
+        "contender_row_payload": "contender-payload-8001-0008",
+        "hold_ms": 0,
+        "index": 8,
+        "row_id": "job-8001-0008",
+        "row_payload": "payload-8001-0008",
+        "seed": 8001,
+        "task_id": "rtp-8001-0008"
+      },
+      {
+        "contender_row_id": "contender-8001-0009",
+        "contender_row_payload": "contender-payload-8001-0009",
+        "hold_ms": 640,
+        "index": 9,
+        "row_id": "job-8001-0009",
+        "row_payload": "payload-8001-0009",
+        "seed": 8001,
+        "task_id": "rtp-8001-0009"
+      },
+      {
+        "contender_row_id": "contender-8001-0010",
+        "contender_row_payload": "contender-payload-8001-0010",
+        "hold_ms": 0,
+        "index": 10,
+        "row_id": "job-8001-0010",
+        "row_payload": "payload-8001-0010",
+        "seed": 8001,
+        "task_id": "rtp-8001-0010"
+      },
+      {
+        "contender_row_id": "contender-8001-0011",
+        "contender_row_payload": "contender-payload-8001-0011",
+        "hold_ms": 0,
+        "index": 11,
+        "row_id": "job-8001-0011",
+        "row_payload": "payload-8001-0011",
+        "seed": 8001,
+        "task_id": "rtp-8001-0011"
+      },
+      {
+        "contender_row_id": "contender-8001-0012",
+        "contender_row_payload": "contender-payload-8001-0012",
+        "hold_ms": 160,
+        "index": 12,
+        "row_id": "job-8001-0012",
+        "row_payload": "payload-8001-0012",
+        "seed": 8001,
+        "task_id": "rtp-8001-0012"
+      },
+      {
+        "contender_row_id": "contender-8001-0013",
+        "contender_row_payload": "contender-payload-8001-0013",
+        "hold_ms": 160,
+        "index": 13,
+        "row_id": "job-8001-0013",
+        "row_payload": "payload-8001-0013",
+        "seed": 8001,
+        "task_id": "rtp-8001-0013"
+      },
+      {
+        "contender_row_id": "contender-8001-0014",
+        "contender_row_payload": "contender-payload-8001-0014",
+        "hold_ms": 640,
+        "index": 14,
+        "row_id": "job-8001-0014",
+        "row_payload": "payload-8001-0014",
+        "seed": 8001,
+        "task_id": "rtp-8001-0014"
+      },
+      {
+        "contender_row_id": "contender-8001-0015",
+        "contender_row_payload": "contender-payload-8001-0015",
+        "hold_ms": 80,
+        "index": 15,
+        "row_id": "job-8001-0015",
+        "row_payload": "payload-8001-0015",
+        "seed": 8001,
+        "task_id": "rtp-8001-0015"
+      },
+      {
+        "contender_row_id": "contender-8001-0016",
+        "contender_row_payload": "contender-payload-8001-0016",
+        "hold_ms": 40,
+        "index": 16,
+        "row_id": "job-8001-0016",
+        "row_payload": "payload-8001-0016",
+        "seed": 8001,
+        "task_id": "rtp-8001-0016"
+      },
+      {
+        "contender_row_id": "contender-8001-0017",
+        "contender_row_payload": "contender-payload-8001-0017",
+        "hold_ms": 320,
+        "index": 17,
+        "row_id": "job-8001-0017",
+        "row_payload": "payload-8001-0017",
+        "seed": 8001,
+        "task_id": "rtp-8001-0017"
+      },
+      {
+        "contender_row_id": "contender-8001-0018",
+        "contender_row_payload": "contender-payload-8001-0018",
+        "hold_ms": 0,
+        "index": 18,
+        "row_id": "job-8001-0018",
+        "row_payload": "payload-8001-0018",
+        "seed": 8001,
+        "task_id": "rtp-8001-0018"
+      },
+      {
+        "contender_row_id": "contender-8001-0019",
+        "contender_row_payload": "contender-payload-8001-0019",
+        "hold_ms": 1280,
+        "index": 19,
+        "row_id": "job-8001-0019",
+        "row_payload": "payload-8001-0019",
+        "seed": 8001,
+        "task_id": "rtp-8001-0019"
+      },
+      {
+        "contender_row_id": "contender-8001-0020",
+        "contender_row_payload": "contender-payload-8001-0020",
+        "hold_ms": 80,
+        "index": 20,
+        "row_id": "job-8001-0020",
+        "row_payload": "payload-8001-0020",
+        "seed": 8001,
+        "task_id": "rtp-8001-0020"
+      },
+      {
+        "contender_row_id": "contender-8003-0001",
+        "contender_row_payload": "contender-payload-8003-0001",
+        "hold_ms": 160,
+        "index": 1,
+        "row_id": "job-8003-0001",
+        "row_payload": "payload-8003-0001",
+        "seed": 8003,
+        "task_id": "rtp-8003-0001"
+      },
+      {
+        "contender_row_id": "contender-8003-0002",
+        "contender_row_payload": "contender-payload-8003-0002",
+        "hold_ms": 80,
+        "index": 2,
+        "row_id": "job-8003-0002",
+        "row_payload": "payload-8003-0002",
+        "seed": 8003,
+        "task_id": "rtp-8003-0002"
+      },
+      {
+        "contender_row_id": "contender-8003-0003",
+        "contender_row_payload": "contender-payload-8003-0003",
+        "hold_ms": 1280,
+        "index": 3,
+        "row_id": "job-8003-0003",
+        "row_payload": "payload-8003-0003",
+        "seed": 8003,
+        "task_id": "rtp-8003-0003"
+      },
+      {
+        "contender_row_id": "contender-8003-0004",
+        "contender_row_payload": "contender-payload-8003-0004",
+        "hold_ms": 640,
+        "index": 4,
+        "row_id": "job-8003-0004",
+        "row_payload": "payload-8003-0004",
+        "seed": 8003,
+        "task_id": "rtp-8003-0004"
+      },
+      {
+        "contender_row_id": "contender-8003-0005",
+        "contender_row_payload": "contender-payload-8003-0005",
+        "hold_ms": 1280,
+        "index": 5,
+        "row_id": "job-8003-0005",
+        "row_payload": "payload-8003-0005",
+        "seed": 8003,
+        "task_id": "rtp-8003-0005"
+      },
+      {
+        "contender_row_id": "contender-8003-0006",
+        "contender_row_payload": "contender-payload-8003-0006",
+        "hold_ms": 640,
+        "index": 6,
+        "row_id": "job-8003-0006",
+        "row_payload": "payload-8003-0006",
+        "seed": 8003,
+        "task_id": "rtp-8003-0006"
+      },
+      {
+        "contender_row_id": "contender-8003-0007",
+        "contender_row_payload": "contender-payload-8003-0007",
+        "hold_ms": 320,
+        "index": 7,
+        "row_id": "job-8003-0007",
+        "row_payload": "payload-8003-0007",
+        "seed": 8003,
+        "task_id": "rtp-8003-0007"
+      },
+      {
+        "contender_row_id": "contender-8003-0008",
+        "contender_row_payload": "contender-payload-8003-0008",
+        "hold_ms": 160,
+        "index": 8,
+        "row_id": "job-8003-0008",
+        "row_payload": "payload-8003-0008",
+        "seed": 8003,
+        "task_id": "rtp-8003-0008"
+      },
+      {
+        "contender_row_id": "contender-8003-0009",
+        "contender_row_payload": "contender-payload-8003-0009",
+        "hold_ms": 1280,
+        "index": 9,
+        "row_id": "job-8003-0009",
+        "row_payload": "payload-8003-0009",
+        "seed": 8003,
+        "task_id": "rtp-8003-0009"
+      },
+      {
+        "contender_row_id": "contender-8003-0010",
+        "contender_row_payload": "contender-payload-8003-0010",
+        "hold_ms": 640,
+        "index": 10,
+        "row_id": "job-8003-0010",
+        "row_payload": "payload-8003-0010",
+        "seed": 8003,
+        "task_id": "rtp-8003-0010"
+      },
+      {
+        "contender_row_id": "contender-8003-0011",
+        "contender_row_payload": "contender-payload-8003-0011",
+        "hold_ms": 1280,
+        "index": 11,
+        "row_id": "job-8003-0011",
+        "row_payload": "payload-8003-0011",
+        "seed": 8003,
+        "task_id": "rtp-8003-0011"
+      },
+      {
+        "contender_row_id": "contender-8003-0012",
+        "contender_row_payload": "contender-payload-8003-0012",
+        "hold_ms": 320,
+        "index": 12,
+        "row_id": "job-8003-0012",
+        "row_payload": "payload-8003-0012",
+        "seed": 8003,
+        "task_id": "rtp-8003-0012"
+      },
+      {
+        "contender_row_id": "contender-8003-0013",
+        "contender_row_payload": "contender-payload-8003-0013",
+        "hold_ms": 1280,
+        "index": 13,
+        "row_id": "job-8003-0013",
+        "row_payload": "payload-8003-0013",
+        "seed": 8003,
+        "task_id": "rtp-8003-0013"
+      },
+      {
+        "contender_row_id": "contender-8003-0014",
+        "contender_row_payload": "contender-payload-8003-0014",
+        "hold_ms": 0,
+        "index": 14,
+        "row_id": "job-8003-0014",
+        "row_payload": "payload-8003-0014",
+        "seed": 8003,
+        "task_id": "rtp-8003-0014"
+      },
+      {
+        "contender_row_id": "contender-8003-0015",
+        "contender_row_payload": "contender-payload-8003-0015",
+        "hold_ms": 640,
+        "index": 15,
+        "row_id": "job-8003-0015",
+        "row_payload": "payload-8003-0015",
+        "seed": 8003,
+        "task_id": "rtp-8003-0015"
+      },
+      {
+        "contender_row_id": "contender-8003-0016",
+        "contender_row_payload": "contender-payload-8003-0016",
+        "hold_ms": 320,
+        "index": 16,
+        "row_id": "job-8003-0016",
+        "row_payload": "payload-8003-0016",
+        "seed": 8003,
+        "task_id": "rtp-8003-0016"
+      },
+      {
+        "contender_row_id": "contender-8003-0017",
+        "contender_row_payload": "contender-payload-8003-0017",
+        "hold_ms": 0,
+        "index": 17,
+        "row_id": "job-8003-0017",
+        "row_payload": "payload-8003-0017",
+        "seed": 8003,
+        "task_id": "rtp-8003-0017"
+      },
+      {
+        "contender_row_id": "contender-8003-0018",
+        "contender_row_payload": "contender-payload-8003-0018",
+        "hold_ms": 0,
+        "index": 18,
+        "row_id": "job-8003-0018",
+        "row_payload": "payload-8003-0018",
+        "seed": 8003,
+        "task_id": "rtp-8003-0018"
+      },
+      {
+        "contender_row_id": "contender-8003-0019",
+        "contender_row_payload": "contender-payload-8003-0019",
+        "hold_ms": 320,
+        "index": 19,
+        "row_id": "job-8003-0019",
+        "row_payload": "payload-8003-0019",
+        "seed": 8003,
+        "task_id": "rtp-8003-0019"
+      },
+      {
+        "contender_row_id": "contender-8003-0020",
+        "contender_row_payload": "contender-payload-8003-0020",
+        "hold_ms": 0,
+        "index": 20,
+        "row_id": "job-8003-0020",
+        "row_payload": "payload-8003-0020",
+        "seed": 8003,
+        "task_id": "rtp-8003-0020"
+      },
+      {
+        "contender_row_id": "contender-8009-0001",
+        "contender_row_payload": "contender-payload-8009-0001",
+        "hold_ms": 80,
+        "index": 1,
+        "row_id": "job-8009-0001",
+        "row_payload": "payload-8009-0001",
+        "seed": 8009,
+        "task_id": "rtp-8009-0001"
+      },
+      {
+        "contender_row_id": "contender-8009-0002",
+        "contender_row_payload": "contender-payload-8009-0002",
+        "hold_ms": 320,
+        "index": 2,
+        "row_id": "job-8009-0002",
+        "row_payload": "payload-8009-0002",
+        "seed": 8009,
+        "task_id": "rtp-8009-0002"
+      },
+      {
+        "contender_row_id": "contender-8009-0003",
+        "contender_row_payload": "contender-payload-8009-0003",
+        "hold_ms": 640,
+        "index": 3,
+        "row_id": "job-8009-0003",
+        "row_payload": "payload-8009-0003",
+        "seed": 8009,
+        "task_id": "rtp-8009-0003"
+      },
+      {
+        "contender_row_id": "contender-8009-0004",
+        "contender_row_payload": "contender-payload-8009-0004",
+        "hold_ms": 320,
+        "index": 4,
+        "row_id": "job-8009-0004",
+        "row_payload": "payload-8009-0004",
+        "seed": 8009,
+        "task_id": "rtp-8009-0004"
+      },
+      {
+        "contender_row_id": "contender-8009-0005",
+        "contender_row_payload": "contender-payload-8009-0005",
+        "hold_ms": 1280,
+        "index": 5,
+        "row_id": "job-8009-0005",
+        "row_payload": "payload-8009-0005",
+        "seed": 8009,
+        "task_id": "rtp-8009-0005"
+      },
+      {
+        "contender_row_id": "contender-8009-0006",
+        "contender_row_payload": "contender-payload-8009-0006",
+        "hold_ms": 80,
+        "index": 6,
+        "row_id": "job-8009-0006",
+        "row_payload": "payload-8009-0006",
+        "seed": 8009,
+        "task_id": "rtp-8009-0006"
+      },
+      {
+        "contender_row_id": "contender-8009-0007",
+        "contender_row_payload": "contender-payload-8009-0007",
+        "hold_ms": 160,
+        "index": 7,
+        "row_id": "job-8009-0007",
+        "row_payload": "payload-8009-0007",
+        "seed": 8009,
+        "task_id": "rtp-8009-0007"
+      },
+      {
+        "contender_row_id": "contender-8009-0008",
+        "contender_row_payload": "contender-payload-8009-0008",
+        "hold_ms": 40,
+        "index": 8,
+        "row_id": "job-8009-0008",
+        "row_payload": "payload-8009-0008",
+        "seed": 8009,
+        "task_id": "rtp-8009-0008"
+      },
+      {
+        "contender_row_id": "contender-8009-0009",
+        "contender_row_payload": "contender-payload-8009-0009",
+        "hold_ms": 1280,
+        "index": 9,
+        "row_id": "job-8009-0009",
+        "row_payload": "payload-8009-0009",
+        "seed": 8009,
+        "task_id": "rtp-8009-0009"
+      },
+      {
+        "contender_row_id": "contender-8009-0010",
+        "contender_row_payload": "contender-payload-8009-0010",
+        "hold_ms": 320,
+        "index": 10,
+        "row_id": "job-8009-0010",
+        "row_payload": "payload-8009-0010",
+        "seed": 8009,
+        "task_id": "rtp-8009-0010"
+      },
+      {
+        "contender_row_id": "contender-8009-0011",
+        "contender_row_payload": "contender-payload-8009-0011",
+        "hold_ms": 0,
+        "index": 11,
+        "row_id": "job-8009-0011",
+        "row_payload": "payload-8009-0011",
+        "seed": 8009,
+        "task_id": "rtp-8009-0011"
+      },
+      {
+        "contender_row_id": "contender-8009-0012",
+        "contender_row_payload": "contender-payload-8009-0012",
+        "hold_ms": 0,
+        "index": 12,
+        "row_id": "job-8009-0012",
+        "row_payload": "payload-8009-0012",
+        "seed": 8009,
+        "task_id": "rtp-8009-0012"
+      },
+      {
+        "contender_row_id": "contender-8009-0013",
+        "contender_row_payload": "contender-payload-8009-0013",
+        "hold_ms": 0,
+        "index": 13,
+        "row_id": "job-8009-0013",
+        "row_payload": "payload-8009-0013",
+        "seed": 8009,
+        "task_id": "rtp-8009-0013"
+      },
+      {
+        "contender_row_id": "contender-8009-0014",
+        "contender_row_payload": "contender-payload-8009-0014",
+        "hold_ms": 80,
+        "index": 14,
+        "row_id": "job-8009-0014",
+        "row_payload": "payload-8009-0014",
+        "seed": 8009,
+        "task_id": "rtp-8009-0014"
+      },
+      {
+        "contender_row_id": "contender-8009-0015",
+        "contender_row_payload": "contender-payload-8009-0015",
+        "hold_ms": 1280,
+        "index": 15,
+        "row_id": "job-8009-0015",
+        "row_payload": "payload-8009-0015",
+        "seed": 8009,
+        "task_id": "rtp-8009-0015"
+      },
+      {
+        "contender_row_id": "contender-8009-0016",
+        "contender_row_payload": "contender-payload-8009-0016",
+        "hold_ms": 40,
+        "index": 16,
+        "row_id": "job-8009-0016",
+        "row_payload": "payload-8009-0016",
+        "seed": 8009,
+        "task_id": "rtp-8009-0016"
+      },
+      {
+        "contender_row_id": "contender-8009-0017",
+        "contender_row_payload": "contender-payload-8009-0017",
+        "hold_ms": 1280,
+        "index": 17,
+        "row_id": "job-8009-0017",
+        "row_payload": "payload-8009-0017",
+        "seed": 8009,
+        "task_id": "rtp-8009-0017"
+      },
+      {
+        "contender_row_id": "contender-8009-0018",
+        "contender_row_payload": "contender-payload-8009-0018",
+        "hold_ms": 1280,
+        "index": 18,
+        "row_id": "job-8009-0018",
+        "row_payload": "payload-8009-0018",
+        "seed": 8009,
+        "task_id": "rtp-8009-0018"
+      },
+      {
+        "contender_row_id": "contender-8009-0019",
+        "contender_row_payload": "contender-payload-8009-0019",
+        "hold_ms": 1280,
+        "index": 19,
+        "row_id": "job-8009-0019",
+        "row_payload": "payload-8009-0019",
+        "seed": 8009,
+        "task_id": "rtp-8009-0019"
+      },
+      {
+        "contender_row_id": "contender-8009-0020",
+        "contender_row_payload": "contender-payload-8009-0020",
+        "hold_ms": 1280,
+        "index": 20,
+        "row_id": "job-8009-0020",
+        "row_payload": "payload-8009-0020",
+        "seed": 8009,
+        "task_id": "rtp-8009-0020"
+      },
+      {
+        "contender_row_id": "contender-8011-0001",
+        "contender_row_payload": "contender-payload-8011-0001",
+        "hold_ms": 320,
+        "index": 1,
+        "row_id": "job-8011-0001",
+        "row_payload": "payload-8011-0001",
+        "seed": 8011,
+        "task_id": "rtp-8011-0001"
+      },
+      {
+        "contender_row_id": "contender-8011-0002",
+        "contender_row_payload": "contender-payload-8011-0002",
+        "hold_ms": 80,
+        "index": 2,
+        "row_id": "job-8011-0002",
+        "row_payload": "payload-8011-0002",
+        "seed": 8011,
+        "task_id": "rtp-8011-0002"
+      },
+      {
+        "contender_row_id": "contender-8011-0003",
+        "contender_row_payload": "contender-payload-8011-0003",
+        "hold_ms": 1280,
+        "index": 3,
+        "row_id": "job-8011-0003",
+        "row_payload": "payload-8011-0003",
+        "seed": 8011,
+        "task_id": "rtp-8011-0003"
+      },
+      {
+        "contender_row_id": "contender-8011-0004",
+        "contender_row_payload": "contender-payload-8011-0004",
+        "hold_ms": 1280,
+        "index": 4,
+        "row_id": "job-8011-0004",
+        "row_payload": "payload-8011-0004",
+        "seed": 8011,
+        "task_id": "rtp-8011-0004"
+      },
+      {
+        "contender_row_id": "contender-8011-0005",
+        "contender_row_payload": "contender-payload-8011-0005",
+        "hold_ms": 0,
+        "index": 5,
+        "row_id": "job-8011-0005",
+        "row_payload": "payload-8011-0005",
+        "seed": 8011,
+        "task_id": "rtp-8011-0005"
+      },
+      {
+        "contender_row_id": "contender-8011-0006",
+        "contender_row_payload": "contender-payload-8011-0006",
+        "hold_ms": 320,
+        "index": 6,
+        "row_id": "job-8011-0006",
+        "row_payload": "payload-8011-0006",
+        "seed": 8011,
+        "task_id": "rtp-8011-0006"
+      },
+      {
+        "contender_row_id": "contender-8011-0007",
+        "contender_row_payload": "contender-payload-8011-0007",
+        "hold_ms": 40,
+        "index": 7,
+        "row_id": "job-8011-0007",
+        "row_payload": "payload-8011-0007",
+        "seed": 8011,
+        "task_id": "rtp-8011-0007"
+      },
+      {
+        "contender_row_id": "contender-8011-0008",
+        "contender_row_payload": "contender-payload-8011-0008",
+        "hold_ms": 640,
+        "index": 8,
+        "row_id": "job-8011-0008",
+        "row_payload": "payload-8011-0008",
+        "seed": 8011,
+        "task_id": "rtp-8011-0008"
+      },
+      {
+        "contender_row_id": "contender-8011-0009",
+        "contender_row_payload": "contender-payload-8011-0009",
+        "hold_ms": 40,
+        "index": 9,
+        "row_id": "job-8011-0009",
+        "row_payload": "payload-8011-0009",
+        "seed": 8011,
+        "task_id": "rtp-8011-0009"
+      },
+      {
+        "contender_row_id": "contender-8011-0010",
+        "contender_row_payload": "contender-payload-8011-0010",
+        "hold_ms": 320,
+        "index": 10,
+        "row_id": "job-8011-0010",
+        "row_payload": "payload-8011-0010",
+        "seed": 8011,
+        "task_id": "rtp-8011-0010"
+      },
+      {
+        "contender_row_id": "contender-8011-0011",
+        "contender_row_payload": "contender-payload-8011-0011",
+        "hold_ms": 640,
+        "index": 11,
+        "row_id": "job-8011-0011",
+        "row_payload": "payload-8011-0011",
+        "seed": 8011,
+        "task_id": "rtp-8011-0011"
+      },
+      {
+        "contender_row_id": "contender-8011-0012",
+        "contender_row_payload": "contender-payload-8011-0012",
+        "hold_ms": 0,
+        "index": 12,
+        "row_id": "job-8011-0012",
+        "row_payload": "payload-8011-0012",
+        "seed": 8011,
+        "task_id": "rtp-8011-0012"
+      },
+      {
+        "contender_row_id": "contender-8011-0013",
+        "contender_row_payload": "contender-payload-8011-0013",
+        "hold_ms": 320,
+        "index": 13,
+        "row_id": "job-8011-0013",
+        "row_payload": "payload-8011-0013",
+        "seed": 8011,
+        "task_id": "rtp-8011-0013"
+      },
+      {
+        "contender_row_id": "contender-8011-0014",
+        "contender_row_payload": "contender-payload-8011-0014",
+        "hold_ms": 40,
+        "index": 14,
+        "row_id": "job-8011-0014",
+        "row_payload": "payload-8011-0014",
+        "seed": 8011,
+        "task_id": "rtp-8011-0014"
+      },
+      {
+        "contender_row_id": "contender-8011-0015",
+        "contender_row_payload": "contender-payload-8011-0015",
+        "hold_ms": 320,
+        "index": 15,
+        "row_id": "job-8011-0015",
+        "row_payload": "payload-8011-0015",
+        "seed": 8011,
+        "task_id": "rtp-8011-0015"
+      },
+      {
+        "contender_row_id": "contender-8011-0016",
+        "contender_row_payload": "contender-payload-8011-0016",
+        "hold_ms": 0,
+        "index": 16,
+        "row_id": "job-8011-0016",
+        "row_payload": "payload-8011-0016",
+        "seed": 8011,
+        "task_id": "rtp-8011-0016"
+      },
+      {
+        "contender_row_id": "contender-8011-0017",
+        "contender_row_payload": "contender-payload-8011-0017",
+        "hold_ms": 0,
+        "index": 17,
+        "row_id": "job-8011-0017",
+        "row_payload": "payload-8011-0017",
+        "seed": 8011,
+        "task_id": "rtp-8011-0017"
+      },
+      {
+        "contender_row_id": "contender-8011-0018",
+        "contender_row_payload": "contender-payload-8011-0018",
+        "hold_ms": 80,
+        "index": 18,
+        "row_id": "job-8011-0018",
+        "row_payload": "payload-8011-0018",
+        "seed": 8011,
+        "task_id": "rtp-8011-0018"
+      },
+      {
+        "contender_row_id": "contender-8011-0019",
+        "contender_row_payload": "contender-payload-8011-0019",
+        "hold_ms": 40,
+        "index": 19,
+        "row_id": "job-8011-0019",
+        "row_payload": "payload-8011-0019",
+        "seed": 8011,
+        "task_id": "rtp-8011-0019"
+      },
+      {
+        "contender_row_id": "contender-8011-0020",
+        "contender_row_payload": "contender-payload-8011-0020",
+        "hold_ms": 640,
+        "index": 20,
+        "row_id": "job-8011-0020",
+        "row_payload": "payload-8011-0020",
+        "seed": 8011,
+        "task_id": "rtp-8011-0020"
+      }
+    ],
+    "seeds": [
+      8001,
+      8003,
+      8009,
+      8011
+    ],
+    "started_at": "2026-12-23T01:30:56.614473+00:00",
+    "tool": {
+      "contender_insert_sql": "INSERT INTO contender_log(id, payload) VALUES (?, ?)",
+      "contender_table_sql": "CREATE TABLE IF NOT EXISTS contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+      "deadline_ms": 4000,
+      "hold_ms_mapping": "H[stable_int(seed, index) % len(H)]",
+      "hold_ms_schedule": [
+        0,
+        40,
+        80,
+        160,
+        320,
+        640,
+        1280
+      ],
+      "id": "sqlite_write_lock",
+      "initial_row": {
+        "id": "job-initial",
+        "payload": "initial-row-v1"
+      },
+      "jobs_table_sql": "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+      "journal_mode": "DELETE (SQLite default rollback journal)",
+      "migrated_user_version": 2,
+      "migration_after_index": 1010,
+      "migration_sql": [
+        "ALTER TABLE jobs ADD COLUMN note TEXT NOT NULL DEFAULT ''",
+        "PRAGMA user_version = 2"
+      ],
+      "post_migration_schema": [
+        "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
+        "CREATE TABLE contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+      ],
+      "user_version": 1
+    },
+    "versions": {
+      "os": "Linux-6.12.115+-x86_64-with-glibc2.41",
+      "os_name": "posix",
+      "platform_machine": "x86_64",
+      "platform_release": "6.12.115+",
+      "platform_system": "Linux",
+      "python_full_version": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+      "python_version": "3.13.5",
+      "sqlite_version": "3.46.1",
+      "sqlite_version_info": "3.46.1"
+    }
+  },
+  "missing_records": [],
+  "n_absorptions": 8,
+  "n_calls": 487,
+  "n_rows": 160,
+  "phase": "main",
+  "stop_reason": null,
+  "stopped": null
+}

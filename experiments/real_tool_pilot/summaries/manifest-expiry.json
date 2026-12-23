@@ -1,0 +1,1024 @@
+{
+  "accounting": {
+    "accounted_messages": [
+      "task_state",
+      "packet_context",
+      "policy_check",
+      "gate"
+    ],
+    "convention": "approx_tokens = UTF-8 bytes / 4 (experiments.timeout_recovery.host.approx_tokens)",
+    "expiry_cleanup_separate": true,
+    "gate_charge": "the gate tokens of a delivery are charged once to the host accounting T_i of the first task of the arm block that follows the delivery (the X arm of the main contrast, both arms of the expiry stream); zero for an arm that received no delivery (the N arm). The expiry-cleanup work of the expiry stream is kept separate in expiry_cleanup_tokens and is never part of the gate charge.",
+    "provider_tokens": 0,
+    "spend_cny": 0
+  },
+  "arm_names": {
+    "C": "expiry_cleanup_off",
+    "E": "expiry_cleanup_on"
+  },
+  "arm_order": {
+    "8101": [
+      "C",
+      "E"
+    ],
+    "8103": [
+      "E",
+      "C"
+    ],
+    "8109": [
+      "C",
+      "E"
+    ],
+    "8111": [
+      "E",
+      "C"
+    ]
+  },
+  "arms": [
+    "C",
+    "E"
+  ],
+  "bootstrap": {
+    "b": 2000,
+    "cli_override": false,
+    "frozen": true,
+    "seed_derivation": "stable_int('rtp-bootstrap', phase, 'shared-resamples')",
+    "shared_resamples": true,
+    "stratified_by": "seed"
+  },
+  "caps": {
+    "attempts_per_arm": 2000,
+    "spend_cny": 0.0,
+    "tokens": 4000000,
+    "wall_clock_s": 7200
+  },
+  "expected_n_per_arm": 80,
+  "expiry_predicate": {
+    "choice": "option_b",
+    "convention": "tool-version/0",
+    "statement": "Option B: only inside experiments/real_tool_pilot/ the evaluation of the tool-version/0 predicate is extended to expiry.tool == \"sqlite_write_lock\" (expired when the observed PRAGMA user_version label differs from tool_version_neq; same object grammar otherwise). This is an experiment-internal extension and does not change the specification: SPEC.md defines tool-version/0 only for web_search, and SPEC.md, schema/ and ai_oriented_a2a/expiry.py are not modified.",
+    "tool": "sqlite_write_lock"
+  },
+  "gate": {
+    "definition": "parse content with parse_recovery_params; when the parsed parameters are non-empty, build the policy with policy_from_params, install it and return an Absorption Result with status absorbed and a non-empty effect_summary.note; otherwise return rejected with a reason. No isolation and no regression check.",
+    "name": "real_tool_pilot_gate"
+  },
+  "indices": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011,
+    1012,
+    1013,
+    1014,
+    1015,
+    1016,
+    1017,
+    1018,
+    1019,
+    1020
+  ],
+  "non_author_review": false,
+  "packets": {
+    "v1": {
+      "bytes": 530,
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "sqlite_write_lock",
+        "tool_version_neq": "v1"
+      },
+      "id": "pkt-rt-s3-v1",
+      "recovery_policy": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "sha256": "cf5b885134b07524706b5ce6ab7d2c69b0768754c09fe75cb4c509eeb78865d2"
+    },
+    "v2": {
+      "bytes": 530,
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "sqlite_write_lock",
+        "tool_version_neq": "v2"
+      },
+      "id": "pkt-rt-s3-v2",
+      "recovery_policy": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "sha256": "f027e5794ca37e767c8496937c253aafdac76f754f533e0e2023719b9f2d4b6c"
+    }
+  },
+  "phase": "expiry",
+  "policies": {
+    "arm_C": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "arm_E": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "arm_N": {
+      "backoff": false,
+      "base_backoff_ms": 0,
+      "drop_stale_partials": false,
+      "max_attempts": 1
+    },
+    "arm_X": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "candidate": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "starting": {
+      "backoff": false,
+      "base_backoff_ms": 0,
+      "drop_stale_partials": false,
+      "max_attempts": 1
+    },
+    "starting_constructed": "Policy(backoff=False, base_backoff_ms=0, max_attempts=1, drop_stale_partials=False)"
+  },
+  "prereg_commit": "2e0efb5e09a8b0b0fc2f3423a6fc20c402510338",
+  "prereg_path": "docs/PREREG_REAL_TOOL_PILOT.md",
+  "prereg_sha256": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+  "prereg_sha256_expected": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+  "prereg_stage2_path": "docs/PREREG_NEGOTIATION_FILTER.md",
+  "prereg_stage2_sha256": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+  "prereg_stage2_sha256_expected": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+  "runner_commit": "894ad16",
+  "schedule": [
+    {
+      "contender_row_id": "contender-8101-1001",
+      "contender_row_payload": "contender-payload-8101-1001",
+      "hold_ms": 320,
+      "index": 1001,
+      "row_id": "job-8101-1001",
+      "row_payload": "payload-8101-1001",
+      "seed": 8101,
+      "task_id": "rtp-8101-1001"
+    },
+    {
+      "contender_row_id": "contender-8101-1002",
+      "contender_row_payload": "contender-payload-8101-1002",
+      "hold_ms": 80,
+      "index": 1002,
+      "row_id": "job-8101-1002",
+      "row_payload": "payload-8101-1002",
+      "seed": 8101,
+      "task_id": "rtp-8101-1002"
+    },
+    {
+      "contender_row_id": "contender-8101-1003",
+      "contender_row_payload": "contender-payload-8101-1003",
+      "hold_ms": 320,
+      "index": 1003,
+      "row_id": "job-8101-1003",
+      "row_payload": "payload-8101-1003",
+      "seed": 8101,
+      "task_id": "rtp-8101-1003"
+    },
+    {
+      "contender_row_id": "contender-8101-1004",
+      "contender_row_payload": "contender-payload-8101-1004",
+      "hold_ms": 1280,
+      "index": 1004,
+      "row_id": "job-8101-1004",
+      "row_payload": "payload-8101-1004",
+      "seed": 8101,
+      "task_id": "rtp-8101-1004"
+    },
+    {
+      "contender_row_id": "contender-8101-1005",
+      "contender_row_payload": "contender-payload-8101-1005",
+      "hold_ms": 640,
+      "index": 1005,
+      "row_id": "job-8101-1005",
+      "row_payload": "payload-8101-1005",
+      "seed": 8101,
+      "task_id": "rtp-8101-1005"
+    },
+    {
+      "contender_row_id": "contender-8101-1006",
+      "contender_row_payload": "contender-payload-8101-1006",
+      "hold_ms": 320,
+      "index": 1006,
+      "row_id": "job-8101-1006",
+      "row_payload": "payload-8101-1006",
+      "seed": 8101,
+      "task_id": "rtp-8101-1006"
+    },
+    {
+      "contender_row_id": "contender-8101-1007",
+      "contender_row_payload": "contender-payload-8101-1007",
+      "hold_ms": 80,
+      "index": 1007,
+      "row_id": "job-8101-1007",
+      "row_payload": "payload-8101-1007",
+      "seed": 8101,
+      "task_id": "rtp-8101-1007"
+    },
+    {
+      "contender_row_id": "contender-8101-1008",
+      "contender_row_payload": "contender-payload-8101-1008",
+      "hold_ms": 320,
+      "index": 1008,
+      "row_id": "job-8101-1008",
+      "row_payload": "payload-8101-1008",
+      "seed": 8101,
+      "task_id": "rtp-8101-1008"
+    },
+    {
+      "contender_row_id": "contender-8101-1009",
+      "contender_row_payload": "contender-payload-8101-1009",
+      "hold_ms": 40,
+      "index": 1009,
+      "row_id": "job-8101-1009",
+      "row_payload": "payload-8101-1009",
+      "seed": 8101,
+      "task_id": "rtp-8101-1009"
+    },
+    {
+      "contender_row_id": "contender-8101-1010",
+      "contender_row_payload": "contender-payload-8101-1010",
+      "hold_ms": 160,
+      "index": 1010,
+      "row_id": "job-8101-1010",
+      "row_payload": "payload-8101-1010",
+      "seed": 8101,
+      "task_id": "rtp-8101-1010"
+    },
+    {
+      "contender_row_id": "contender-8101-1011",
+      "contender_row_payload": "contender-payload-8101-1011",
+      "hold_ms": 640,
+      "index": 1011,
+      "row_id": "job-8101-1011",
+      "row_payload": "payload-8101-1011",
+      "seed": 8101,
+      "task_id": "rtp-8101-1011"
+    },
+    {
+      "contender_row_id": "contender-8101-1012",
+      "contender_row_payload": "contender-payload-8101-1012",
+      "hold_ms": 320,
+      "index": 1012,
+      "row_id": "job-8101-1012",
+      "row_payload": "payload-8101-1012",
+      "seed": 8101,
+      "task_id": "rtp-8101-1012"
+    },
+    {
+      "contender_row_id": "contender-8101-1013",
+      "contender_row_payload": "contender-payload-8101-1013",
+      "hold_ms": 1280,
+      "index": 1013,
+      "row_id": "job-8101-1013",
+      "row_payload": "payload-8101-1013",
+      "seed": 8101,
+      "task_id": "rtp-8101-1013"
+    },
+    {
+      "contender_row_id": "contender-8101-1014",
+      "contender_row_payload": "contender-payload-8101-1014",
+      "hold_ms": 0,
+      "index": 1014,
+      "row_id": "job-8101-1014",
+      "row_payload": "payload-8101-1014",
+      "seed": 8101,
+      "task_id": "rtp-8101-1014"
+    },
+    {
+      "contender_row_id": "contender-8101-1015",
+      "contender_row_payload": "contender-payload-8101-1015",
+      "hold_ms": 0,
+      "index": 1015,
+      "row_id": "job-8101-1015",
+      "row_payload": "payload-8101-1015",
+      "seed": 8101,
+      "task_id": "rtp-8101-1015"
+    },
+    {
+      "contender_row_id": "contender-8101-1016",
+      "contender_row_payload": "contender-payload-8101-1016",
+      "hold_ms": 320,
+      "index": 1016,
+      "row_id": "job-8101-1016",
+      "row_payload": "payload-8101-1016",
+      "seed": 8101,
+      "task_id": "rtp-8101-1016"
+    },
+    {
+      "contender_row_id": "contender-8101-1017",
+      "contender_row_payload": "contender-payload-8101-1017",
+      "hold_ms": 1280,
+      "index": 1017,
+      "row_id": "job-8101-1017",
+      "row_payload": "payload-8101-1017",
+      "seed": 8101,
+      "task_id": "rtp-8101-1017"
+    },
+    {
+      "contender_row_id": "contender-8101-1018",
+      "contender_row_payload": "contender-payload-8101-1018",
+      "hold_ms": 160,
+      "index": 1018,
+      "row_id": "job-8101-1018",
+      "row_payload": "payload-8101-1018",
+      "seed": 8101,
+      "task_id": "rtp-8101-1018"
+    },
+    {
+      "contender_row_id": "contender-8101-1019",
+      "contender_row_payload": "contender-payload-8101-1019",
+      "hold_ms": 640,
+      "index": 1019,
+      "row_id": "job-8101-1019",
+      "row_payload": "payload-8101-1019",
+      "seed": 8101,
+      "task_id": "rtp-8101-1019"
+    },
+    {
+      "contender_row_id": "contender-8101-1020",
+      "contender_row_payload": "contender-payload-8101-1020",
+      "hold_ms": 1280,
+      "index": 1020,
+      "row_id": "job-8101-1020",
+      "row_payload": "payload-8101-1020",
+      "seed": 8101,
+      "task_id": "rtp-8101-1020"
+    },
+    {
+      "contender_row_id": "contender-8103-1001",
+      "contender_row_payload": "contender-payload-8103-1001",
+      "hold_ms": 0,
+      "index": 1001,
+      "row_id": "job-8103-1001",
+      "row_payload": "payload-8103-1001",
+      "seed": 8103,
+      "task_id": "rtp-8103-1001"
+    },
+    {
+      "contender_row_id": "contender-8103-1002",
+      "contender_row_payload": "contender-payload-8103-1002",
+      "hold_ms": 320,
+      "index": 1002,
+      "row_id": "job-8103-1002",
+      "row_payload": "payload-8103-1002",
+      "seed": 8103,
+      "task_id": "rtp-8103-1002"
+    },
+    {
+      "contender_row_id": "contender-8103-1003",
+      "contender_row_payload": "contender-payload-8103-1003",
+      "hold_ms": 1280,
+      "index": 1003,
+      "row_id": "job-8103-1003",
+      "row_payload": "payload-8103-1003",
+      "seed": 8103,
+      "task_id": "rtp-8103-1003"
+    },
+    {
+      "contender_row_id": "contender-8103-1004",
+      "contender_row_payload": "contender-payload-8103-1004",
+      "hold_ms": 80,
+      "index": 1004,
+      "row_id": "job-8103-1004",
+      "row_payload": "payload-8103-1004",
+      "seed": 8103,
+      "task_id": "rtp-8103-1004"
+    },
+    {
+      "contender_row_id": "contender-8103-1005",
+      "contender_row_payload": "contender-payload-8103-1005",
+      "hold_ms": 320,
+      "index": 1005,
+      "row_id": "job-8103-1005",
+      "row_payload": "payload-8103-1005",
+      "seed": 8103,
+      "task_id": "rtp-8103-1005"
+    },
+    {
+      "contender_row_id": "contender-8103-1006",
+      "contender_row_payload": "contender-payload-8103-1006",
+      "hold_ms": 80,
+      "index": 1006,
+      "row_id": "job-8103-1006",
+      "row_payload": "payload-8103-1006",
+      "seed": 8103,
+      "task_id": "rtp-8103-1006"
+    },
+    {
+      "contender_row_id": "contender-8103-1007",
+      "contender_row_payload": "contender-payload-8103-1007",
+      "hold_ms": 320,
+      "index": 1007,
+      "row_id": "job-8103-1007",
+      "row_payload": "payload-8103-1007",
+      "seed": 8103,
+      "task_id": "rtp-8103-1007"
+    },
+    {
+      "contender_row_id": "contender-8103-1008",
+      "contender_row_payload": "contender-payload-8103-1008",
+      "hold_ms": 640,
+      "index": 1008,
+      "row_id": "job-8103-1008",
+      "row_payload": "payload-8103-1008",
+      "seed": 8103,
+      "task_id": "rtp-8103-1008"
+    },
+    {
+      "contender_row_id": "contender-8103-1009",
+      "contender_row_payload": "contender-payload-8103-1009",
+      "hold_ms": 0,
+      "index": 1009,
+      "row_id": "job-8103-1009",
+      "row_payload": "payload-8103-1009",
+      "seed": 8103,
+      "task_id": "rtp-8103-1009"
+    },
+    {
+      "contender_row_id": "contender-8103-1010",
+      "contender_row_payload": "contender-payload-8103-1010",
+      "hold_ms": 40,
+      "index": 1010,
+      "row_id": "job-8103-1010",
+      "row_payload": "payload-8103-1010",
+      "seed": 8103,
+      "task_id": "rtp-8103-1010"
+    },
+    {
+      "contender_row_id": "contender-8103-1011",
+      "contender_row_payload": "contender-payload-8103-1011",
+      "hold_ms": 320,
+      "index": 1011,
+      "row_id": "job-8103-1011",
+      "row_payload": "payload-8103-1011",
+      "seed": 8103,
+      "task_id": "rtp-8103-1011"
+    },
+    {
+      "contender_row_id": "contender-8103-1012",
+      "contender_row_payload": "contender-payload-8103-1012",
+      "hold_ms": 40,
+      "index": 1012,
+      "row_id": "job-8103-1012",
+      "row_payload": "payload-8103-1012",
+      "seed": 8103,
+      "task_id": "rtp-8103-1012"
+    },
+    {
+      "contender_row_id": "contender-8103-1013",
+      "contender_row_payload": "contender-payload-8103-1013",
+      "hold_ms": 160,
+      "index": 1013,
+      "row_id": "job-8103-1013",
+      "row_payload": "payload-8103-1013",
+      "seed": 8103,
+      "task_id": "rtp-8103-1013"
+    },
+    {
+      "contender_row_id": "contender-8103-1014",
+      "contender_row_payload": "contender-payload-8103-1014",
+      "hold_ms": 160,
+      "index": 1014,
+      "row_id": "job-8103-1014",
+      "row_payload": "payload-8103-1014",
+      "seed": 8103,
+      "task_id": "rtp-8103-1014"
+    },
+    {
+      "contender_row_id": "contender-8103-1015",
+      "contender_row_payload": "contender-payload-8103-1015",
+      "hold_ms": 320,
+      "index": 1015,
+      "row_id": "job-8103-1015",
+      "row_payload": "payload-8103-1015",
+      "seed": 8103,
+      "task_id": "rtp-8103-1015"
+    },
+    {
+      "contender_row_id": "contender-8103-1016",
+      "contender_row_payload": "contender-payload-8103-1016",
+      "hold_ms": 320,
+      "index": 1016,
+      "row_id": "job-8103-1016",
+      "row_payload": "payload-8103-1016",
+      "seed": 8103,
+      "task_id": "rtp-8103-1016"
+    },
+    {
+      "contender_row_id": "contender-8103-1017",
+      "contender_row_payload": "contender-payload-8103-1017",
+      "hold_ms": 40,
+      "index": 1017,
+      "row_id": "job-8103-1017",
+      "row_payload": "payload-8103-1017",
+      "seed": 8103,
+      "task_id": "rtp-8103-1017"
+    },
+    {
+      "contender_row_id": "contender-8103-1018",
+      "contender_row_payload": "contender-payload-8103-1018",
+      "hold_ms": 640,
+      "index": 1018,
+      "row_id": "job-8103-1018",
+      "row_payload": "payload-8103-1018",
+      "seed": 8103,
+      "task_id": "rtp-8103-1018"
+    },
+    {
+      "contender_row_id": "contender-8103-1019",
+      "contender_row_payload": "contender-payload-8103-1019",
+      "hold_ms": 640,
+      "index": 1019,
+      "row_id": "job-8103-1019",
+      "row_payload": "payload-8103-1019",
+      "seed": 8103,
+      "task_id": "rtp-8103-1019"
+    },
+    {
+      "contender_row_id": "contender-8103-1020",
+      "contender_row_payload": "contender-payload-8103-1020",
+      "hold_ms": 0,
+      "index": 1020,
+      "row_id": "job-8103-1020",
+      "row_payload": "payload-8103-1020",
+      "seed": 8103,
+      "task_id": "rtp-8103-1020"
+    },
+    {
+      "contender_row_id": "contender-8109-1001",
+      "contender_row_payload": "contender-payload-8109-1001",
+      "hold_ms": 80,
+      "index": 1001,
+      "row_id": "job-8109-1001",
+      "row_payload": "payload-8109-1001",
+      "seed": 8109,
+      "task_id": "rtp-8109-1001"
+    },
+    {
+      "contender_row_id": "contender-8109-1002",
+      "contender_row_payload": "contender-payload-8109-1002",
+      "hold_ms": 0,
+      "index": 1002,
+      "row_id": "job-8109-1002",
+      "row_payload": "payload-8109-1002",
+      "seed": 8109,
+      "task_id": "rtp-8109-1002"
+    },
+    {
+      "contender_row_id": "contender-8109-1003",
+      "contender_row_payload": "contender-payload-8109-1003",
+      "hold_ms": 320,
+      "index": 1003,
+      "row_id": "job-8109-1003",
+      "row_payload": "payload-8109-1003",
+      "seed": 8109,
+      "task_id": "rtp-8109-1003"
+    },
+    {
+      "contender_row_id": "contender-8109-1004",
+      "contender_row_payload": "contender-payload-8109-1004",
+      "hold_ms": 80,
+      "index": 1004,
+      "row_id": "job-8109-1004",
+      "row_payload": "payload-8109-1004",
+      "seed": 8109,
+      "task_id": "rtp-8109-1004"
+    },
+    {
+      "contender_row_id": "contender-8109-1005",
+      "contender_row_payload": "contender-payload-8109-1005",
+      "hold_ms": 320,
+      "index": 1005,
+      "row_id": "job-8109-1005",
+      "row_payload": "payload-8109-1005",
+      "seed": 8109,
+      "task_id": "rtp-8109-1005"
+    },
+    {
+      "contender_row_id": "contender-8109-1006",
+      "contender_row_payload": "contender-payload-8109-1006",
+      "hold_ms": 1280,
+      "index": 1006,
+      "row_id": "job-8109-1006",
+      "row_payload": "payload-8109-1006",
+      "seed": 8109,
+      "task_id": "rtp-8109-1006"
+    },
+    {
+      "contender_row_id": "contender-8109-1007",
+      "contender_row_payload": "contender-payload-8109-1007",
+      "hold_ms": 1280,
+      "index": 1007,
+      "row_id": "job-8109-1007",
+      "row_payload": "payload-8109-1007",
+      "seed": 8109,
+      "task_id": "rtp-8109-1007"
+    },
+    {
+      "contender_row_id": "contender-8109-1008",
+      "contender_row_payload": "contender-payload-8109-1008",
+      "hold_ms": 1280,
+      "index": 1008,
+      "row_id": "job-8109-1008",
+      "row_payload": "payload-8109-1008",
+      "seed": 8109,
+      "task_id": "rtp-8109-1008"
+    },
+    {
+      "contender_row_id": "contender-8109-1009",
+      "contender_row_payload": "contender-payload-8109-1009",
+      "hold_ms": 320,
+      "index": 1009,
+      "row_id": "job-8109-1009",
+      "row_payload": "payload-8109-1009",
+      "seed": 8109,
+      "task_id": "rtp-8109-1009"
+    },
+    {
+      "contender_row_id": "contender-8109-1010",
+      "contender_row_payload": "contender-payload-8109-1010",
+      "hold_ms": 640,
+      "index": 1010,
+      "row_id": "job-8109-1010",
+      "row_payload": "payload-8109-1010",
+      "seed": 8109,
+      "task_id": "rtp-8109-1010"
+    },
+    {
+      "contender_row_id": "contender-8109-1011",
+      "contender_row_payload": "contender-payload-8109-1011",
+      "hold_ms": 0,
+      "index": 1011,
+      "row_id": "job-8109-1011",
+      "row_payload": "payload-8109-1011",
+      "seed": 8109,
+      "task_id": "rtp-8109-1011"
+    },
+    {
+      "contender_row_id": "contender-8109-1012",
+      "contender_row_payload": "contender-payload-8109-1012",
+      "hold_ms": 80,
+      "index": 1012,
+      "row_id": "job-8109-1012",
+      "row_payload": "payload-8109-1012",
+      "seed": 8109,
+      "task_id": "rtp-8109-1012"
+    },
+    {
+      "contender_row_id": "contender-8109-1013",
+      "contender_row_payload": "contender-payload-8109-1013",
+      "hold_ms": 40,
+      "index": 1013,
+      "row_id": "job-8109-1013",
+      "row_payload": "payload-8109-1013",
+      "seed": 8109,
+      "task_id": "rtp-8109-1013"
+    },
+    {
+      "contender_row_id": "contender-8109-1014",
+      "contender_row_payload": "contender-payload-8109-1014",
+      "hold_ms": 320,
+      "index": 1014,
+      "row_id": "job-8109-1014",
+      "row_payload": "payload-8109-1014",
+      "seed": 8109,
+      "task_id": "rtp-8109-1014"
+    },
+    {
+      "contender_row_id": "contender-8109-1015",
+      "contender_row_payload": "contender-payload-8109-1015",
+      "hold_ms": 0,
+      "index": 1015,
+      "row_id": "job-8109-1015",
+      "row_payload": "payload-8109-1015",
+      "seed": 8109,
+      "task_id": "rtp-8109-1015"
+    },
+    {
+      "contender_row_id": "contender-8109-1016",
+      "contender_row_payload": "contender-payload-8109-1016",
+      "hold_ms": 320,
+      "index": 1016,
+      "row_id": "job-8109-1016",
+      "row_payload": "payload-8109-1016",
+      "seed": 8109,
+      "task_id": "rtp-8109-1016"
+    },
+    {
+      "contender_row_id": "contender-8109-1017",
+      "contender_row_payload": "contender-payload-8109-1017",
+      "hold_ms": 640,
+      "index": 1017,
+      "row_id": "job-8109-1017",
+      "row_payload": "payload-8109-1017",
+      "seed": 8109,
+      "task_id": "rtp-8109-1017"
+    },
+    {
+      "contender_row_id": "contender-8109-1018",
+      "contender_row_payload": "contender-payload-8109-1018",
+      "hold_ms": 640,
+      "index": 1018,
+      "row_id": "job-8109-1018",
+      "row_payload": "payload-8109-1018",
+      "seed": 8109,
+      "task_id": "rtp-8109-1018"
+    },
+    {
+      "contender_row_id": "contender-8109-1019",
+      "contender_row_payload": "contender-payload-8109-1019",
+      "hold_ms": 40,
+      "index": 1019,
+      "row_id": "job-8109-1019",
+      "row_payload": "payload-8109-1019",
+      "seed": 8109,
+      "task_id": "rtp-8109-1019"
+    },
+    {
+      "contender_row_id": "contender-8109-1020",
+      "contender_row_payload": "contender-payload-8109-1020",
+      "hold_ms": 80,
+      "index": 1020,
+      "row_id": "job-8109-1020",
+      "row_payload": "payload-8109-1020",
+      "seed": 8109,
+      "task_id": "rtp-8109-1020"
+    },
+    {
+      "contender_row_id": "contender-8111-1001",
+      "contender_row_payload": "contender-payload-8111-1001",
+      "hold_ms": 160,
+      "index": 1001,
+      "row_id": "job-8111-1001",
+      "row_payload": "payload-8111-1001",
+      "seed": 8111,
+      "task_id": "rtp-8111-1001"
+    },
+    {
+      "contender_row_id": "contender-8111-1002",
+      "contender_row_payload": "contender-payload-8111-1002",
+      "hold_ms": 320,
+      "index": 1002,
+      "row_id": "job-8111-1002",
+      "row_payload": "payload-8111-1002",
+      "seed": 8111,
+      "task_id": "rtp-8111-1002"
+    },
+    {
+      "contender_row_id": "contender-8111-1003",
+      "contender_row_payload": "contender-payload-8111-1003",
+      "hold_ms": 160,
+      "index": 1003,
+      "row_id": "job-8111-1003",
+      "row_payload": "payload-8111-1003",
+      "seed": 8111,
+      "task_id": "rtp-8111-1003"
+    },
+    {
+      "contender_row_id": "contender-8111-1004",
+      "contender_row_payload": "contender-payload-8111-1004",
+      "hold_ms": 640,
+      "index": 1004,
+      "row_id": "job-8111-1004",
+      "row_payload": "payload-8111-1004",
+      "seed": 8111,
+      "task_id": "rtp-8111-1004"
+    },
+    {
+      "contender_row_id": "contender-8111-1005",
+      "contender_row_payload": "contender-payload-8111-1005",
+      "hold_ms": 160,
+      "index": 1005,
+      "row_id": "job-8111-1005",
+      "row_payload": "payload-8111-1005",
+      "seed": 8111,
+      "task_id": "rtp-8111-1005"
+    },
+    {
+      "contender_row_id": "contender-8111-1006",
+      "contender_row_payload": "contender-payload-8111-1006",
+      "hold_ms": 80,
+      "index": 1006,
+      "row_id": "job-8111-1006",
+      "row_payload": "payload-8111-1006",
+      "seed": 8111,
+      "task_id": "rtp-8111-1006"
+    },
+    {
+      "contender_row_id": "contender-8111-1007",
+      "contender_row_payload": "contender-payload-8111-1007",
+      "hold_ms": 160,
+      "index": 1007,
+      "row_id": "job-8111-1007",
+      "row_payload": "payload-8111-1007",
+      "seed": 8111,
+      "task_id": "rtp-8111-1007"
+    },
+    {
+      "contender_row_id": "contender-8111-1008",
+      "contender_row_payload": "contender-payload-8111-1008",
+      "hold_ms": 0,
+      "index": 1008,
+      "row_id": "job-8111-1008",
+      "row_payload": "payload-8111-1008",
+      "seed": 8111,
+      "task_id": "rtp-8111-1008"
+    },
+    {
+      "contender_row_id": "contender-8111-1009",
+      "contender_row_payload": "contender-payload-8111-1009",
+      "hold_ms": 160,
+      "index": 1009,
+      "row_id": "job-8111-1009",
+      "row_payload": "payload-8111-1009",
+      "seed": 8111,
+      "task_id": "rtp-8111-1009"
+    },
+    {
+      "contender_row_id": "contender-8111-1010",
+      "contender_row_payload": "contender-payload-8111-1010",
+      "hold_ms": 0,
+      "index": 1010,
+      "row_id": "job-8111-1010",
+      "row_payload": "payload-8111-1010",
+      "seed": 8111,
+      "task_id": "rtp-8111-1010"
+    },
+    {
+      "contender_row_id": "contender-8111-1011",
+      "contender_row_payload": "contender-payload-8111-1011",
+      "hold_ms": 160,
+      "index": 1011,
+      "row_id": "job-8111-1011",
+      "row_payload": "payload-8111-1011",
+      "seed": 8111,
+      "task_id": "rtp-8111-1011"
+    },
+    {
+      "contender_row_id": "contender-8111-1012",
+      "contender_row_payload": "contender-payload-8111-1012",
+      "hold_ms": 640,
+      "index": 1012,
+      "row_id": "job-8111-1012",
+      "row_payload": "payload-8111-1012",
+      "seed": 8111,
+      "task_id": "rtp-8111-1012"
+    },
+    {
+      "contender_row_id": "contender-8111-1013",
+      "contender_row_payload": "contender-payload-8111-1013",
+      "hold_ms": 0,
+      "index": 1013,
+      "row_id": "job-8111-1013",
+      "row_payload": "payload-8111-1013",
+      "seed": 8111,
+      "task_id": "rtp-8111-1013"
+    },
+    {
+      "contender_row_id": "contender-8111-1014",
+      "contender_row_payload": "contender-payload-8111-1014",
+      "hold_ms": 40,
+      "index": 1014,
+      "row_id": "job-8111-1014",
+      "row_payload": "payload-8111-1014",
+      "seed": 8111,
+      "task_id": "rtp-8111-1014"
+    },
+    {
+      "contender_row_id": "contender-8111-1015",
+      "contender_row_payload": "contender-payload-8111-1015",
+      "hold_ms": 1280,
+      "index": 1015,
+      "row_id": "job-8111-1015",
+      "row_payload": "payload-8111-1015",
+      "seed": 8111,
+      "task_id": "rtp-8111-1015"
+    },
+    {
+      "contender_row_id": "contender-8111-1016",
+      "contender_row_payload": "contender-payload-8111-1016",
+      "hold_ms": 40,
+      "index": 1016,
+      "row_id": "job-8111-1016",
+      "row_payload": "payload-8111-1016",
+      "seed": 8111,
+      "task_id": "rtp-8111-1016"
+    },
+    {
+      "contender_row_id": "contender-8111-1017",
+      "contender_row_payload": "contender-payload-8111-1017",
+      "hold_ms": 0,
+      "index": 1017,
+      "row_id": "job-8111-1017",
+      "row_payload": "payload-8111-1017",
+      "seed": 8111,
+      "task_id": "rtp-8111-1017"
+    },
+    {
+      "contender_row_id": "contender-8111-1018",
+      "contender_row_payload": "contender-payload-8111-1018",
+      "hold_ms": 160,
+      "index": 1018,
+      "row_id": "job-8111-1018",
+      "row_payload": "payload-8111-1018",
+      "seed": 8111,
+      "task_id": "rtp-8111-1018"
+    },
+    {
+      "contender_row_id": "contender-8111-1019",
+      "contender_row_payload": "contender-payload-8111-1019",
+      "hold_ms": 0,
+      "index": 1019,
+      "row_id": "job-8111-1019",
+      "row_payload": "payload-8111-1019",
+      "seed": 8111,
+      "task_id": "rtp-8111-1019"
+    },
+    {
+      "contender_row_id": "contender-8111-1020",
+      "contender_row_payload": "contender-payload-8111-1020",
+      "hold_ms": 640,
+      "index": 1020,
+      "row_id": "job-8111-1020",
+      "row_payload": "payload-8111-1020",
+      "seed": 8111,
+      "task_id": "rtp-8111-1020"
+    }
+  ],
+  "seeds": [
+    8101,
+    8103,
+    8109,
+    8111
+  ],
+  "started_at": "2026-12-23T01:41:58.465189+00:00",
+  "tool": {
+    "contender_insert_sql": "INSERT INTO contender_log(id, payload) VALUES (?, ?)",
+    "contender_table_sql": "CREATE TABLE IF NOT EXISTS contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+    "deadline_ms": 4000,
+    "hold_ms_mapping": "H[stable_int(seed, index) % len(H)]",
+    "hold_ms_schedule": [
+      0,
+      40,
+      80,
+      160,
+      320,
+      640,
+      1280
+    ],
+    "id": "sqlite_write_lock",
+    "initial_row": {
+      "id": "job-initial",
+      "payload": "initial-row-v1"
+    },
+    "jobs_table_sql": "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+    "journal_mode": "DELETE (SQLite default rollback journal)",
+    "migrated_user_version": 2,
+    "migration_after_index": 1010,
+    "migration_sql": [
+      "ALTER TABLE jobs ADD COLUMN note TEXT NOT NULL DEFAULT ''",
+      "PRAGMA user_version = 2"
+    ],
+    "post_migration_schema": [
+      "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
+      "CREATE TABLE contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+    ],
+    "user_version": 1
+  },
+  "versions": {
+    "os": "Linux-6.12.115+-x86_64-with-glibc2.41",
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_release": "6.12.115+",
+    "platform_system": "Linux",
+    "python_full_version": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+    "python_version": "3.13.5",
+    "sqlite_version": "3.46.1",
+    "sqlite_version_info": "3.46.1"
+  }
+}
