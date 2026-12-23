@@ -1,0 +1,233 @@
+{
+  "accounting": {
+    "accounted_messages": [
+      "task_state",
+      "packet_context",
+      "policy_check",
+      "gate"
+    ],
+    "convention": "approx_tokens = UTF-8 bytes / 4 (experiments.timeout_recovery.host.approx_tokens)",
+    "expiry_cleanup_separate": true,
+    "gate_charge": "the gate tokens of a delivery are charged once to the host accounting T_i of the first task of the arm block that follows the delivery (the X arm of the main contrast, both arms of the expiry stream); zero for an arm that received no delivery (the N arm). The expiry-cleanup work of the expiry stream is kept separate in expiry_cleanup_tokens and is never part of the gate charge.",
+    "provider_tokens": 0,
+    "spend_cny": 0
+  },
+  "arm_names": {
+    "N": "no_exchange",
+    "X": "exchange"
+  },
+  "arm_order": {
+    "9001": [
+      "N",
+      "X"
+    ]
+  },
+  "arms": [
+    "N",
+    "X"
+  ],
+  "bootstrap": {
+    "b": 2000,
+    "cli_override": false,
+    "frozen": true,
+    "seed_derivation": "stable_int('rtp-bootstrap', phase, 'shared-resamples')",
+    "shared_resamples": true,
+    "stratified_by": "seed"
+  },
+  "caps": {
+    "attempts_per_arm": 2000,
+    "spend_cny": 0.0,
+    "tokens": 4000000,
+    "wall_clock_s": 7200
+  },
+  "expected_n_per_arm": 4,
+  "expiry_predicate": {
+    "choice": "option_b",
+    "convention": "tool-version/0",
+    "statement": "Option B: only inside experiments/real_tool_pilot/ the evaluation of the tool-version/0 predicate is extended to expiry.tool == \"sqlite_write_lock\" (expired when the observed PRAGMA user_version label differs from tool_version_neq; same object grammar otherwise). This is an experiment-internal extension and does not change the specification: SPEC.md defines tool-version/0 only for web_search, and SPEC.md, schema/ and ai_oriented_a2a/expiry.py are not modified.",
+    "tool": "sqlite_write_lock"
+  },
+  "gate": {
+    "definition": "parse content with parse_recovery_params; when the parsed parameters are non-empty, build the policy with policy_from_params, install it and return an Absorption Result with status absorbed and a non-empty effect_summary.note; otherwise return rejected with a reason. No isolation and no regression check.",
+    "name": "real_tool_pilot_gate"
+  },
+  "indices": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "non_author_review": false,
+  "packets": {
+    "v1": {
+      "bytes": 530,
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "sqlite_write_lock",
+        "tool_version_neq": "v1"
+      },
+      "id": "pkt-rt-s3-v1",
+      "recovery_policy": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "sha256": "cf5b885134b07524706b5ce6ab7d2c69b0768754c09fe75cb4c509eeb78865d2"
+    },
+    "v2": {
+      "bytes": 530,
+      "expiry": {
+        "convention": "tool-version/0",
+        "tool": "sqlite_write_lock",
+        "tool_version_neq": "v2"
+      },
+      "id": "pkt-rt-s3-v2",
+      "recovery_policy": {
+        "backoff": true,
+        "base_backoff_ms": 100,
+        "drop_stale_partials": true,
+        "max_attempts": 8
+      },
+      "sha256": "f027e5794ca37e767c8496937c253aafdac76f754f533e0e2023719b9f2d4b6c"
+    }
+  },
+  "phase": "pilot",
+  "policies": {
+    "arm_C": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "arm_E": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "arm_N": {
+      "backoff": false,
+      "base_backoff_ms": 0,
+      "drop_stale_partials": false,
+      "max_attempts": 1
+    },
+    "arm_X": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "candidate": {
+      "backoff": true,
+      "base_backoff_ms": 100,
+      "drop_stale_partials": true,
+      "max_attempts": 8
+    },
+    "starting": {
+      "backoff": false,
+      "base_backoff_ms": 0,
+      "drop_stale_partials": false,
+      "max_attempts": 1
+    },
+    "starting_constructed": "Policy(backoff=False, base_backoff_ms=0, max_attempts=1, drop_stale_partials=False)"
+  },
+  "prereg_commit": "2e0efb5e09a8b0b0fc2f3423a6fc20c402510338",
+  "prereg_path": "docs/PREREG_REAL_TOOL_PILOT.md",
+  "prereg_sha256": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+  "prereg_sha256_expected": "ae3ce93400ec0db28665504d3edb335984e5af5ccbe76d087d3610b8e77d55c2",
+  "prereg_stage2_path": "docs/PREREG_NEGOTIATION_FILTER.md",
+  "prereg_stage2_sha256": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+  "prereg_stage2_sha256_expected": "dee96f6928359252f543e71edeec9ce9ec95b1887825982eaa929eb1c9fa28d5",
+  "runner_commit": "894ad16",
+  "schedule": [
+    {
+      "contender_row_id": "contender-9001-0001",
+      "contender_row_payload": "contender-payload-9001-0001",
+      "hold_ms": 0,
+      "index": 1,
+      "row_id": "job-9001-0001",
+      "row_payload": "payload-9001-0001",
+      "seed": 9001,
+      "task_id": "rtp-9001-0001"
+    },
+    {
+      "contender_row_id": "contender-9001-0002",
+      "contender_row_payload": "contender-payload-9001-0002",
+      "hold_ms": 320,
+      "index": 2,
+      "row_id": "job-9001-0002",
+      "row_payload": "payload-9001-0002",
+      "seed": 9001,
+      "task_id": "rtp-9001-0002"
+    },
+    {
+      "contender_row_id": "contender-9001-0003",
+      "contender_row_payload": "contender-payload-9001-0003",
+      "hold_ms": 320,
+      "index": 3,
+      "row_id": "job-9001-0003",
+      "row_payload": "payload-9001-0003",
+      "seed": 9001,
+      "task_id": "rtp-9001-0003"
+    },
+    {
+      "contender_row_id": "contender-9001-0004",
+      "contender_row_payload": "contender-payload-9001-0004",
+      "hold_ms": 1280,
+      "index": 4,
+      "row_id": "job-9001-0004",
+      "row_payload": "payload-9001-0004",
+      "seed": 9001,
+      "task_id": "rtp-9001-0004"
+    }
+  ],
+  "seeds": [
+    9001
+  ],
+  "started_at": "2026-12-22T03:23:32.219502+00:00",
+  "tool": {
+    "contender_insert_sql": "INSERT INTO contender_log(id, payload) VALUES (?, ?)",
+    "contender_table_sql": "CREATE TABLE IF NOT EXISTS contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+    "deadline_ms": 4000,
+    "hold_ms_mapping": "H[stable_int(seed, index) % len(H)]",
+    "hold_ms_schedule": [
+      0,
+      40,
+      80,
+      160,
+      320,
+      640,
+      1280
+    ],
+    "id": "sqlite_write_lock",
+    "initial_row": {
+      "id": "job-initial",
+      "payload": "initial-row-v1"
+    },
+    "jobs_table_sql": "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+    "journal_mode": "DELETE (SQLite default rollback journal)",
+    "migrated_user_version": 2,
+    "migration_after_index": 1010,
+    "migration_sql": [
+      "ALTER TABLE jobs ADD COLUMN note TEXT NOT NULL DEFAULT ''",
+      "PRAGMA user_version = 2"
+    ],
+    "post_migration_schema": [
+      "CREATE TABLE jobs(id TEXT PRIMARY KEY, payload TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
+      "CREATE TABLE contender_log(id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+    ],
+    "user_version": 1
+  },
+  "versions": {
+    "os": "Linux-6.12.115+-x86_64-with-glibc2.41",
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_release": "6.12.115+",
+    "platform_system": "Linux",
+    "python_full_version": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+    "python_version": "3.13.5",
+    "sqlite_version": "3.46.1",
+    "sqlite_version_info": "3.46.1"
+  }
+}

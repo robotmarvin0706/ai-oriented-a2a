@@ -1,0 +1,19 @@
+{
+  "attempts_by_arm": {
+    "C": 245,
+    "E": 245,
+    "N": 84,
+    "X": 261
+  },
+  "attempts_cap_per_arm": 2000,
+  "phases": [
+    "pilot",
+    "main",
+    "expiry"
+  ],
+  "provider_tokens": 0,
+  "spend_cap_cny": 0.0,
+  "spend_cny": 0.0,
+  "token_cap": 4000000,
+  "tokens_total": 35072
+}
