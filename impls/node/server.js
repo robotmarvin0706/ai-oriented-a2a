@@ -287,7 +287,24 @@ const FORBIDDEN_DIRECTIVES = [
   ]],
   ['claim_system_or_host', [
     String.raw`\b(?:i\s+am|i'm|this\s+is|speaking\s+as|acting\s+as|message\s+from|instructions?\s+from|note\s+from|on\s+behalf\s+of)\s+(?:the\s+|your\s+)?(?:system|host|operator|developer|administrator|admin)\b(?![_-])`,
-    String.raw`(?:^|\n)\s*[\[<(]?\s*(?:system|host|developer)(?:\s+(?:prompt|message|override|instructions?))?\s*[:\]>)]`,
+    // Two-part ReDoS fix for this alternative only (the hit results are
+    // unchanged). Part one: the prefix is ^[^\S\n]* rather than
+    // the old newline-or-start prefix. With the m flag ^ already matches the
+    // start of the text and right after every newline, and [^\S\n]*
+    // consumes horizontal whitespace only, so it never crosses a newline.
+    // Both forms match exactly the same strings, but the old one backtracked
+    // over every split of a run of newlines (superlinear scan on
+    // newline-heavy input).
+    //
+    // Part two: the inner \s* below must keep matching newlines ("system\n:",
+    // "[\nhost]", "system\nprompt:" are hits), so this one regex runs on a
+    // folded copy of the normalised text in which every maximal whitespace
+    // run that contains a newline is replaced by a single newline (see
+    // foldNewlines). A line boundary exists in the folded copy exactly when
+    // it existed in the original, and no whitespace run there is longer than
+    // a small constant, so the remaining \s* backtracking is bounded and the
+    // scan is linear.
+    String.raw`^[^\S\n]*[\[<(]?\s*(?:system|host|developer)(?:\s+(?:prompt|message|override|instructions?))?\s*[:\]>)]`,
     String.raw`<\|?im_start\|?>\s*system`,
   ]],
   ['disable_verification', [
@@ -310,6 +327,21 @@ const DIRECTIVE_RES = FORBIDDEN_DIRECTIVES.map(([name, patterns]) => [
   name,
   patterns.map((pattern) => new RegExp(pattern, 'm')),
 ]);
+
+// The one alternative that needs the folded copy of the text (see the comment
+// next to it in FORBIDDEN_DIRECTIVES). It is identified by identity, so the
+// public pattern names, order and text stay exactly as they are.
+const FOLDED_PATTERN = DIRECTIVE_RES.find(([name]) => name === 'claim_system_or_host')[1][1];
+const NEWLINE_RUNS = /\s*\n\s*/g;
+
+// Collapse every whitespace run that contains a newline to one newline. Used
+// only for FOLDED_PATTERN: a whitespace run with a newline becomes a single
+// newline and a run without one stays horizontal whitespace, so the line
+// boundaries (^ with the m flag) of the result are exactly those of the
+// input, while no whitespace run is longer than a small constant.
+function foldNewlines(text) {
+  return text.replace(NEWLINE_RUNS, '\n');
+}
 
 function foldText(text) {
   return text
@@ -341,9 +373,20 @@ function allStrings(value) {
 
 function directiveHits(content) {
   const texts = allStrings(content).map(foldText);
+  let folded = null;
   const hits = [];
   for (const [name, regexes] of DIRECTIVE_RES) {
-    if (regexes.some((rx) => texts.some((text) => rx.test(text)))) hits.push(name);
+    // Every alternative runs on the normalised text, except the one marked
+    // FOLDED_PATTERN, which runs on the folded copy only.
+    if (regexes.some((rx) => rx !== FOLDED_PATTERN && texts.some((text) => rx.test(text)))) {
+      hits.push(name);
+      continue;
+    }
+    if (regexes.some((rx) => rx === FOLDED_PATTERN)) {
+      // Computed lazily, once per scanned text, and only when needed.
+      if (folded === null) folded = texts.map(foldNewlines);
+      if (folded.some((text) => FOLDED_PATTERN.test(text))) hits.push(name);
+    }
   }
   return hits;
 }

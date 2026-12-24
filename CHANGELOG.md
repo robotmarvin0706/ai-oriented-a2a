@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Fixed
+
+- Content policy scan (`ai_oriented_a2a.content`, `second_impl`, `impls/node/server.js`): the `claim_system_or_host` alternative no longer starts with `(?:^|\n)\s*`, which backtracked over every split of a run of newlines and made a 64 KiB newline-heavy string take minutes; the hit lists are unchanged and the scan is now linear. Regression tests cover the 10 KiB and 64 KiB worst cases in Python, Node and Go.
+
 ### Changed
 
 - `templates/python_minimal_receiver/`: the library install now uses the published `ai-oriented-a2a==0.4.10` instead of commit `93c110c`, and the missing-library hint in `receiver.py` and `sender.py` names 0.4.10 instead of 0.4.9. `templates/` is included in the sdist built from `main` and stays out of the wheel; the sdist already published as 0.4.10 does not contain it. A new CI job `receiver-template` runs the two-process demo and the 60 baseline conformance cases against the wheel built from the checkout. No release, wire or schema change.
