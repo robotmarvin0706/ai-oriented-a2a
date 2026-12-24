@@ -6,7 +6,7 @@
 # operator owns the edge.
 #
 # Usage:
-#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.10 (once released)
+#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.10
 #   sudo ./install-relay.sh 0.4.10           # pin a version from PyPI
 #   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.10-py3-none-any.whl
 #
