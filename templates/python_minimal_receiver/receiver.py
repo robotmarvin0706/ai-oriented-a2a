@@ -53,7 +53,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - a dependency error path
     sys.stderr.write(
         "ai_oriented_a2a is required. Install it with: "
-        "python3 -m pip install 'ai-oriented-a2a==0.4.9'\n"
+        "python3 -m pip install 'ai-oriented-a2a==0.4.10'\n"
     )
     raise
 

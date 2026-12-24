@@ -26,42 +26,39 @@ scope is explicit.
 | --- | --- |
 | D1 | The template lives in `templates/python_minimal_receiver/`, separate from the reference demos in `examples/`. |
 | D2 | A clean packet is answered `status: isolated`. The template runs no local absorption or regression check and never replies `absorbed`. |
-| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a`, pinned to the reviewed `main` commit `93c110c` (which includes `140d719`), not to the published PyPI `0.4.9` wheel (protocol v0.4; the library version string is still `0.4.9`). Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
+| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a` from the published PyPI release `ai-oriented-a2a==0.4.10` (tag `v0.4.10`, which includes `140d719`). The template was first pinned to the reviewed `main` commit `93c110c`; the library code there and in 0.4.10 differs only in the version string. Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
 | D4 | The "conflicting packet" is a propose negotiation message that targets the demo core constraint `no parameter_delta`. The demo also sends a `content_policy` packet and a four-message round-limit sequence. |
 | D5 | `README.md` (contents table) and `docs/COMPLIANCE.md` link to this README. |
-| D6 | No new CI job in this change; the commands below are run manually. |
+| D6 | No new CI job in this change; the commands below are run manually. A later change adds the `receiver-template` CI job, which runs the demo and the 60 baseline cases. |
 | D7 | "Publish" means merge into this repository. No release, tag, PyPI upload or separate template repository is part of this change. |
 | D8 | A maintainer run from a copy outside the checkout is the evidence recorded for this change. It is not third-party adoption. |
 
 ## Requirements and install
 
 - Python 3.8 or newer.
-- The protocol v0.4 library `ai_oriented_a2a` from the reviewed `main`
-  commit `93c110c2237cd4061ac76b711a413b74d9cfd4b0` (the library version
-  string there is `0.4.9`, but see the PyPI note below).
+- The protocol v0.4 library `ai-oriented-a2a==0.4.10`, published on PyPI.
 - Nothing else for the receiver and the demo. `jsonschema` is only needed by
   the repository's conformance suite.
 
-Install the library from the reviewed commit:
+Install the published library:
 
 ```bash
-python3 -m pip install "git+https://github.com/robotmarvin0706/ai-oriented-a2a.git@93c110c2237cd4061ac76b711a413b74d9cfd4b0"
+python3 -m pip install "ai-oriented-a2a==0.4.10"
 ```
 
-A local checkout of the repository at or after `140d719` (for example
-`93c110c`) can be installed instead:
+A local checkout of the repository at tag `v0.4.10` or a later `main` commit
+can be installed instead:
 
 ```bash
 python3 -m pip install -e /path/to/ai-oriented-a2a
 ```
 
-Do not use the published PyPI wheel `ai-oriented-a2a==0.4.9` for the
-baseline. That wheel predates commit `140d719` ("Fix core-constraint check
-for counters without status") and fails 1 of the 60 baseline conformance
-tests,
+Do not use `ai-oriented-a2a==0.4.9`. That wheel predates commit `140d719`
+("Fix core-constraint check for counters without status") and fails 1 of the
+60 baseline conformance tests,
 `tests/conformance/test_core_constraints.py::test_counter_without_status_targeting_core_is_immutable`,
-returning `negotiation_unsupported:` instead of `immutable_constraint:`,
-until a new PyPI release containing `140d719` is published.
+returning `negotiation_unsupported:` instead of `immutable_constraint:`. The
+published 0.4.10 release contains `140d719`.
 
 When running the conformance suite from a checkout of the repository, follow
 the repository's own instructions instead; for example
@@ -75,7 +72,11 @@ repository checkout. Keep `messages/` next to `sender.py` and the README with
 the code. The copy reads no repository files: the only things it imports are
 the installed `ai_oriented_a2a` package and the Python standard library.
 The template is not shipped inside the `ai-oriented-a2a` wheel; the wheel
-supplies the library only.
+supplies the library only. The template is included in the source
+distribution (sdist) built from `main` after this change. The sdist already
+published as 0.4.10 was built from tag `v0.4.10` and does not contain it;
+until a later release, get the template from the repository or from an sdist
+built from `main`.
 
 ```text
 python_minimal_receiver/
@@ -174,13 +175,13 @@ it also passes the suite's 16-thread concurrency case.
 
 ## Baseline conformance: the minimum 60 cases
 
-Run the suite from a checkout of the repository at the reviewed commit
-(`93c110c` for this template) against the **copied** receiver. The runner
+Run the suite from a checkout of the repository at tag `v0.4.10` or a later
+`main` commit against the **copied** receiver. The runner
 starts a fresh receiver process per configuration and appends the flags it
 needs; the command template must contain `{port}`.
 
 ```bash
-cd <checkout of robotmarvin0706/ai-oriented-a2a at 93c110c>
+cd <checkout of robotmarvin0706/ai-oriented-a2a at v0.4.10 or later>
 python3 -m pip install -e ".[schema]" pytest
 
 A2A_CONFORMANCE_IMPLS=external \
