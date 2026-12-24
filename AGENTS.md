@@ -12,6 +12,11 @@ Google A2A task/agent-card stack.
 pip install ai-oriented-a2a                 # stdlib only, Python >= 3.8
 pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
 ```
+- `pip install ai-oriented-a2a` installs the latest published release (0.4.9 until 0.4.10 is
+  uploaded). The optional helpers `ai_oriented_a2a.selection` and
+  `ai_oriented_a2a.repro_fastpath` are on `main` but not in the 0.4.9 wheel; install from
+  GitHub (`pip install "ai-oriented-a2a @ git+https://github.com/robotmarvin0706/ai-oriented-a2a"`)
+  if you need current `main`.
 
 - Messages: Agent Profile, Experience Packet, negotiation (`propose` / `accept` / `reject` /
   `counter`), Absorption Result. Schemas are in `schema/` and ship inside the wheel.
@@ -62,9 +67,14 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
   Experiment 4 may only be replayed from its committed traces
   (`python3 -m experiments.llm_host.run --phase replay --calls datasets/llm_host/model_calls.jsonl --out /tmp/llm_host_replay`);
   never rerun its `--phase pilot` or `--phase main`, which call a paid model API.
-- Before any protocol-layer claim, read `docs/PROTOCOL_LAYER_VALUE.md` (experiments 1–4;
+- Before any protocol-layer claim, read `docs/EVIDENCE_LOG.md`, which records the verdicts
+  through the stage 4 decisions, `docs/PROTOCOL_LAYER_VALUE.md` (experiments 1–5;
   experiment 4 is a one-model LLM-host replication of experiment 3 on two simulated tools)
-  and the earlier WP3 measurement in `docs/WP3_FINDINGS.md`.
+  and the earlier WP3 measurement in `docs/WP3_FINDINGS.md`. Stage 2 is `not supported`
+  for `qwen-plus-2025-12-01` and for `deepseek-v4.1-flash` separately. The stage 3
+  real-tool pilot main run is `signal with gate failure (cost_gate)`, not a positive pilot
+  signal. Stage 4 decided not to add a negotiation arm and not to run a hosted-model
+  replication. These results are scoped to their registered hosts, tools and seeds.
 
 ## What not to do
 

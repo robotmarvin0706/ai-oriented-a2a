@@ -6,9 +6,9 @@
 # operator owns the edge.
 #
 # Usage:
-#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.9
-#   sudo ./install-relay.sh 0.4.9           # pin a version from PyPI
-#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.9-py3-none-any.whl
+#   sudo ./install-relay.sh                 # installs ai-oriented-a2a==0.4.10 (once released)
+#   sudo ./install-relay.sh 0.4.10           # pin a version from PyPI
+#   sudo ./install-relay.sh /tmp/ai_oriented_a2a-0.4.10-py3-none-any.whl
 #
 # By default the script exports PIP_INDEX_URL=https://pypi.org/simple so both
 # venv pip invocations use official PyPI. The first 0.4.8 host install failed
@@ -34,14 +34,14 @@ CONF_DIR="/etc/a2a-relay"
 ENV_FILE="${CONF_DIR}/env"
 KEYS_FILE="${CONF_DIR}/writer-keys.json"
 UNIT_NAME="a2a-relay.service"
-DEFAULT_SPEC="ai-oriented-a2a==0.4.9"
+DEFAULT_SPEC="ai-oriented-a2a==0.4.10"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
     cat <<'USAGE'
 Usage: install-relay.sh [ai-oriented-a2a==<version> | <version> | <wheel path>]
 
-With no argument the script installs ai-oriented-a2a==0.4.9 (the version that
+With no argument the script installs ai-oriented-a2a==0.4.10 (the version that
 ships the relay; adjust if your release differs). A bare version installs that
 version from PyPI; a path installs that local wheel or sdist.
 
@@ -104,7 +104,7 @@ fi
 # The command that succeeded was:
 #   sudo env PIP_INDEX_URL=https://pypi.org/simple ./install-relay.sh 0.4.8
 # If the caller has not set PIP_INDEX_URL, export official PyPI so
-# `sudo ./install-relay.sh 0.4.9` cannot silently install a stale mirror copy.
+# `sudo ./install-relay.sh 0.4.10` cannot silently install a stale mirror copy.
 # Override by setting PIP_INDEX_URL yourself.
 : "${PIP_INDEX_URL:=https://pypi.org/simple}"
 export PIP_INDEX_URL

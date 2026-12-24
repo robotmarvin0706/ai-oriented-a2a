@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-24
+
+Release built from tag `v0.4.10`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch that brings the published package up to `main`: optional Ed25519 signatures (`ed25519` extra), the `tool-version/0` expiry helper, the optional `measured-semantics/0` helpers `ai_oriented_a2a.selection` and `ai_oriented_a2a.repro_fastpath`, and the fix that treats a counter without `status` as a counter for the `immutable_constraint:` core-constraint check. It also records the stage 0 receiver template, `impls/node/`, and the experiment and stage write-backs listed below. None of these library changes are in the published 0.4.9 wheel.
+
 ### Added
 
 - `templates/python_minimal_receiver/`: stage 0 copyable Python receiver template, with a one-click two-process demo (clean packet, `immutable_constraint:` propose, `content_policy:` packet, `negotiation_limit:` sequence) and a README that lists the 60 wire cases that are the baseline minimum. It imports `ai_oriented_a2a` 0.4.9, so it shares code with the reference and is not independent interoperability evidence. No wire or schema change; passing the conformance suite is not absorption, real-task use, or third-party adoption.
@@ -74,6 +78,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 - The experiment 5 runner now requires `--out` for the pilot and main phases. Omitting it exits with code 2 and tells the user to pass a persistent directory shared by the trial and the main run, so a missed flag cannot reset the CNY 100.00 cap after a reboot of `/tmp`. Replay is unchanged and may still use a temporary directory.
 
 - Docs now record that, since 2026-12-02, the public demo Agent Card is served at `https://relay.modelfar.fun/.well-known/agent-card.json` by Nginx as a static JSON file whose content matches `deploy/agent-card.json`. The relay application itself still returns 404 for that path. The card describes only the one SendMessage endpoint `https://relay.modelfar.fun/a2a/v1` (JSON-RPC, A2A protocol 1.0) and is not a registry. Public demo. Content is untrusted. Not for production.
+
+- README.md, llms.txt and AGENTS.md now describe the current non-normative status through the stage 4 decisions, and say that pip install ai-oriented-a2a installs the latest published release, which is 0.4.9 until 0.4.10 is uploaded.
+
+- Relay install examples say ai-oriented-a2a==0.4.10 (once released) until 0.4.10 is on PyPI.
 
 ## [0.4.9] - 2026-12-02
 
@@ -394,7 +402,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.9...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.10...HEAD
+[0.4.10]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.9...v0.4.10
 [0.4.9]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.6...v0.4.7
