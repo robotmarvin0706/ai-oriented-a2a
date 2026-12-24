@@ -70,6 +70,7 @@ include = [
     "/pyproject.toml",
     "/docs/RELAY.md",
     "/deploy",
+    "/templates",
 ]
 
 [tool.hatch.build.targets.wheel]

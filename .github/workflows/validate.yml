@@ -273,6 +273,94 @@ jobs:
           pip install -e ".[schema,mcp]" pytest build -q
           A2A_FRESH_INSTALL=1 pytest tests/mcp_bridge/test_fresh_install.py -v -s -rs
 
+  # Stage 0 receiver template: build the sdist and wheel, install the wheel into a
+  # fresh venv, then run the template demo and the 60 baseline conformance cases
+  # from a template copy extracted from the sdist, outside the checkout.
+  receiver-template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist and wheel, check template packaging
+        run: |
+          set -euo pipefail
+          python -m pip install build -q
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          sdist="$(ls "$RUNNER_TEMP"/dist/*.tar.gz)"
+          wheel="$(ls "$RUNNER_TEMP"/dist/*.whl)"
+          tar tzf "$sdist" > "$RUNNER_TEMP/sdist-list.txt"
+          sed 's|^[^/]*/||' "$RUNNER_TEMP/sdist-list.txt" | grep '^templates/' | sort
+          for f in README.md receiver.py sender.py run_two_process.py \
+                   messages/compliant-packet.json messages/conflicting-propose.json \
+                   messages/content-policy-packet.json; do
+            grep -qx "[^/]*/templates/python_minimal_receiver/$f" "$RUNNER_TEMP/sdist-list.txt"
+          done
+          python -m zipfile -l "$wheel" > "$RUNNER_TEMP/wheel-list.txt"
+          if grep -q 'templates/' "$RUNNER_TEMP/wheel-list.txt"; then
+            echo "templates/ must not be in the wheel" >&2
+            exit 1
+          fi
+          echo "$sdist" > "$RUNNER_TEMP/sdist-path"
+          echo "$wheel" > "$RUNNER_TEMP/wheel-path"
+
+      - name: Install the built wheel into a fresh venv
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/tpl-venv"
+          "$RUNNER_TEMP/tpl-venv/bin/python" -m pip install -q "$(cat "$RUNNER_TEMP/wheel-path")" "jsonschema>=4.18" pytest
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/tpl-venv/bin/python" -c "import ai_oriented_a2a as a; print(a.__version__, a.__file__); assert '/site-packages/' in a.__file__, a.__file__"
+
+      - name: Copy the template out of the sdist
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tpl-copy"
+          tar xzf "$(cat "$RUNNER_TEMP/sdist-path")" -C "$RUNNER_TEMP/tpl-copy" --strip-components=2 --wildcards '*/templates/python_minimal_receiver'
+          test -f "$RUNNER_TEMP/tpl-copy/python_minimal_receiver/run_two_process.py"
+
+      - name: Two-process demo
+        run: |
+          cd "$RUNNER_TEMP/tpl-copy/python_minimal_receiver"
+          "$RUNNER_TEMP/tpl-venv/bin/python" run_two_process.py
+
+      - name: Missing-library hint names 0.4.10
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tpl-copy/python_minimal_receiver"
+          python -m venv "$RUNNER_TEMP/nolib-venv"
+          nolib="$RUNNER_TEMP/nolib-venv/bin/python"
+          if "$nolib" -c "import ai_oriented_a2a" 2>/dev/null; then
+            echo "fresh venv unexpectedly has ai_oriented_a2a" >&2
+            exit 1
+          fi
+          for f in receiver.py sender.py; do
+            out="$("$nolib" "$f" --port 1 2>&1 || true)"
+            echo "$out" | grep -q "ai-oriented-a2a==0.4.10"
+            if echo "$out" | grep -q "ai-oriented-a2a==0.4.9"; then
+              echo "$f still suggests 0.4.9" >&2
+              exit 1
+            fi
+          done
+
+      - name: Baseline conformance (60 wire cases) against the copied receiver
+        run: |
+          set -euo pipefail
+          copy="$RUNNER_TEMP/tpl-copy/python_minimal_receiver"
+          A2A_CONFORMANCE_IMPLS=external \
+          A2A_PEER_CMD="$RUNNER_TEMP/tpl-venv/bin/python $copy/receiver.py --port {port}" \
+          "$RUNNER_TEMP/tpl-venv/bin/python" -m pytest \
+            tests/conformance/test_http_conformance.py \
+            tests/conformance/test_robustness.py \
+            tests/conformance/test_untrusted_content.py \
+            tests/conformance/test_core_constraints.py \
+            tests/conformance/test_packet_ref.py \
+            -q -rs
+
   # Go second implementation: vet/test/build, then §15.1 external conformance and selection parity.
   go-second-impl:
     runs-on: ubuntu-latest

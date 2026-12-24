@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Changed
+
+- `templates/python_minimal_receiver/`: the library install now uses the published `ai-oriented-a2a==0.4.10` instead of commit `93c110c`, and the missing-library hint in `receiver.py` and `sender.py` names 0.4.10 instead of 0.4.9. `templates/` is included in the sdist built from `main` and stays out of the wheel; the sdist already published as 0.4.10 does not contain it. A new CI job `receiver-template` runs the two-process demo and the 60 baseline conformance cases against the wheel built from the checkout. No release, wire or schema change.
+
 ## [0.4.10] - 2026-12-24
 
 Release built from tag `v0.4.10`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch that brings the published package up to `main`: optional Ed25519 signatures (`ed25519` extra), the `tool-version/0` expiry helper, the optional `measured-semantics/0` helpers `ai_oriented_a2a.selection` and `ai_oriented_a2a.repro_fastpath`, and the fix that treats a counter without `status` as a counter for the `immutable_constraint:` core-constraint check. It also records the stage 0 receiver template, `impls/node/`, and the experiment and stage write-backs listed below. None of these library changes are in the published 0.4.9 wheel.
