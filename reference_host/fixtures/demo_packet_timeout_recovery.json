@@ -1,0 +1,22 @@
+{
+  "id": "pkt-refhost-timeout-recovery-001",
+  "type": "failure_mode",
+  "content": {
+    "trigger": "tool_call_timeout on web_search",
+    "observed": "retry_loop exceeded 3 attempts without backoff",
+    "compressed_signal": "insert exponential backoff before the third retry; discard partial results older than 30s",
+    "recovery_policy": {
+      "backoff": "exponential",
+      "base_backoff_ms": 400,
+      "max_attempts": 4,
+      "drop_stale_partials": true
+    }
+  },
+  "absorption": {
+    "method": "retrieval",
+    "target": "local_strategy_store"
+  },
+  "provenance": {
+    "source_ref": "local-demo:timeout-recovery-001"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "pkt-refhost-no-params-001",
+  "type": "other",
+  "content": {
+    "trigger": "tool_call_timeout on web_search",
+    "observed": "the peer only describes the failure and states no recovery parameter"
+  },
+  "absorption": {
+    "method": "retrieval",
+    "target": "local_strategy_store"
+  },
+  "provenance": {
+    "source_ref": "local-demo:no-params-001"
+  }
+}
