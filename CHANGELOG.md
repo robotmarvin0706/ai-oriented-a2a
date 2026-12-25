@@ -13,6 +13,8 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 Release built from tag `v0.4.11`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch. The published sdist now includes `templates/python_minimal_receiver/` and `reference_host/`, which the sdist published as 0.4.10 does not contain; neither is in the wheel. The wheel includes the content-policy ReDoS fix in `ai_oriented_a2a/content.py`, which keeps the same hit lists. It also records the reference host, the template CI job and the test hygiene listed below.
 
+Published to TestPyPI and PyPI on 2026-12-25, built from tag `v0.4.11`, as `ai-oriented-a2a` 0.4.11 and `ai-oriented-a2a-mcp` 0.4.11.
+
 ### Added
 
 - `reference_host/` (#170): standalone local CLI plus a loopback HTTP receiver. A received packet is stored quarantined and answered isolated; absorption is an explicit local command; the default check is a deterministic fixture replay. It is not adoption evidence and not a real-task benefit. No wire or schema change.
@@ -29,9 +31,7 @@ Release built from tag `v0.4.11`. The wire protocol is unchanged (v0.4, on-wire 
 
 - The HTTP cases now live in one place: `tests/conformance/test_http_conformance.py` is the only copy, parametrized over implementations, and `tests/interop/test_optional_fields.py` keeps the schema and helper tests. `test_http_signature_failure_returns_200_rejected` no longer uses the dict union operator, so it also runs on Python 3.8. The two matching entries in `docs/KNOWN_GAPS.md` are removed. No release, wire or schema change.
 
-- Relay install examples say ai-oriented-a2a==0.4.11 (once released) until 0.4.11 is on PyPI.
-
-- README.md, llms.txt and AGENTS.md say that pip install ai-oriented-a2a installs the latest published release, which is 0.4.10 until 0.4.11 is uploaded.
+- Relay install examples pin `ai-oriented-a2a==0.4.11`.
 
 ## [0.4.10] - 2026-12-24
 
