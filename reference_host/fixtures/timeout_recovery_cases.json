@@ -1,0 +1,32 @@
+{
+  "check_name": "timeout_recovery_local_check",
+  "description": "Deterministic local timeout-recovery fixture for the reference host verification hook. Every case is a fixed seed; the simulated tool draws from a per-case random stream, so two policies on the same case see the same tool behaviour. No network, no model calls, no wall-clock sleeps.",
+  "metric": "success_rate",
+  "seed": 20261224,
+  "cases": [
+    {"case_id": "case-001", "seed": 20261224, "base_timeout_p": 0.55},
+    {"case_id": "case-002", "seed": 20261224, "base_timeout_p": 0.60},
+    {"case_id": "case-003", "seed": 20261224, "base_timeout_p": 0.65},
+    {"case_id": "case-004", "seed": 20261224, "base_timeout_p": 0.70},
+    {"case_id": "case-005", "seed": 20261224, "base_timeout_p": 0.75},
+    {"case_id": "case-006", "seed": 20261224, "base_timeout_p": 0.80},
+    {"case_id": "case-007", "seed": 20261224, "base_timeout_p": 0.85},
+    {"case_id": "case-008", "seed": 20261224, "base_timeout_p": 0.58},
+    {"case_id": "case-009", "seed": 20261224, "base_timeout_p": 0.63},
+    {"case_id": "case-010", "seed": 20261224, "base_timeout_p": 0.68},
+    {"case_id": "case-011", "seed": 20261224, "base_timeout_p": 0.73},
+    {"case_id": "case-012", "seed": 20261224, "base_timeout_p": 0.78},
+    {"case_id": "case-013", "seed": 20261224, "base_timeout_p": 0.83},
+    {"case_id": "case-014", "seed": 20261224, "base_timeout_p": 0.57},
+    {"case_id": "case-015", "seed": 20261224, "base_timeout_p": 0.62},
+    {"case_id": "case-016", "seed": 20261224, "base_timeout_p": 0.67},
+    {"case_id": "case-017", "seed": 20261224, "base_timeout_p": 0.72},
+    {"case_id": "case-018", "seed": 20261224, "base_timeout_p": 0.77},
+    {"case_id": "case-019", "seed": 20261224, "base_timeout_p": 0.82},
+    {"case_id": "case-020", "seed": 20261224, "base_timeout_p": 0.59},
+    {"case_id": "case-021", "seed": 20261224, "base_timeout_p": 0.64},
+    {"case_id": "case-022", "seed": 20261224, "base_timeout_p": 0.69},
+    {"case_id": "case-023", "seed": 20261224, "base_timeout_p": 0.74},
+    {"case_id": "case-024", "seed": 20261224, "base_timeout_p": 0.79}
+  ]
+}
