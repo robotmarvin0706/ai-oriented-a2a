@@ -1,15 +1,13 @@
 """HTTP conformance cases for any AI-oriented A2A v0.3 receiver.
 
-The 12 HTTP test functions below are COPIED from
-tests/interop/test_optional_fields.py ("HTTP handler behaviour"), together
-with the ``_post`` and ``_assert_valid_rejection`` helpers. Test bodies are
-unchanged. Only the ``start_receiver`` fixture differs: it lives
-in conftest.py and is parametrized over implementations (the reference
-``examples/network_dual_end.py``, ``second_impl``, and optionally an
-external implementation).
+The 12 HTTP test functions below, together with the ``_post`` and
+``_assert_valid_rejection`` helpers, are the only copy of the HTTP cases:
+they live in tests/conformance/test_http_conformance.py. The
+``start_receiver`` fixture lives in conftest.py and is parametrized over
+implementations (the reference ``examples/network_dual_end.py``,
+``second_impl``, and optionally an external implementation).
 
-DUPLICATION: until the two copies are merged (see tests/conformance/README.md
-and docs/KNOWN_GAPS.md), a change to one copy MUST be made to the other.
+tests/interop/test_optional_fields.py keeps the schema and helper tests.
 """
 
 from __future__ import annotations
@@ -145,9 +143,10 @@ def test_http_signature_failure_returns_200_rejected(start_receiver):
     if body["status"] == "absorbed":
         assert body["packet_ref"] != "unknown"
         assert body["effect_summary"]["note"].strip()
-        RESULT_V.validate({k: body[k] for k in body if k != "signature"} | (
-            {"signature": body["signature"]} if "signature" in body else {}
-        ))
+        checked = {k: body[k] for k in body if k != "signature"}
+        if "signature" in body:
+            checked["signature"] = body["signature"]
+        RESULT_V.validate(checked)
 
 
 def test_http_replay_only_when_window_enabled(start_receiver):
