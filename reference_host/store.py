@@ -23,7 +23,14 @@ Tables
     ``applied_at``, ``scope``, ``rollback_token``, ``policy_before_json``,
     ``policy_after_json``, ``status`` (``applied_pending_check``, ``active``,
     ``check_failed_rolled_back``, ``rolled_back``), ``rollback_reason``,
-    ``rolled_back_at``, ``restored_verified``, ``check_record_json``.
+    ``rolled_back_at``, ``restored_verified``, ``check_record_json``,
+    ``parsed_params_json``. ``parsed_params_json`` holds the recovery
+    parameters this delta's own packet stated (what ``absorb`` got from
+    ``parse_recovery_params``), so a rollback can replay the remaining active
+    deltas from the scope baseline instead of trusting a saved
+    ``policy_after``. A database created before that column existed is
+    migrated in place with ``ALTER TABLE ADD COLUMN``; legacy rows keep NULL
+    and the gate derives their parameters from the stored packet.
 
 ``audit_log``
     Append-only: ``id`` INTEGER PRIMARY KEY AUTOINCREMENT, ``event``,
@@ -71,6 +78,12 @@ AUDIT_EVENTS = (
     "rejected_local",
 )
 
+# Audit reason recorded when a packet that is already absorbed (or that has an
+# active delta) is delivered again. The stored row is left untouched.
+DUPLICATE_DELIVERY_REASON = (
+    "duplicate delivery ignored; packet already absorbed"
+)
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS packets (
     packet_id TEXT PRIMARY KEY,
@@ -103,7 +116,8 @@ CREATE TABLE IF NOT EXISTS deltas (
     rollback_reason TEXT,
     rolled_back_at TEXT,
     restored_verified INTEGER,
-    check_record_json TEXT
+    check_record_json TEXT,
+    parsed_params_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -123,6 +137,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS deltas_one_active_per_packet
 CREATE INDEX IF NOT EXISTS deltas_by_scope ON deltas (scope, applied_at);
 CREATE INDEX IF NOT EXISTS audit_by_packet ON audit_log (packet_id);
 """
+
+# Columns added after the first release. A database created by an older build
+# gets them with ``ALTER TABLE ADD COLUMN`` when it is opened.
+_ADDED_COLUMNS = (
+    ("deltas", "parsed_params_json", "TEXT"),
+)
 
 
 class StoreError(RuntimeError):
@@ -170,7 +190,25 @@ class HostStore:
             self._conn.execute("PRAGMA synchronous=FULL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.executescript(_SCHEMA)
+            self._migrate()
             self._conn.commit()
+
+    def _migrate(self) -> None:
+        """Add columns that a database created by an older build lacks.
+
+        ``CREATE TABLE IF NOT EXISTS`` leaves an existing table alone, so a
+        column added later has to be added with ``ALTER TABLE ADD COLUMN``.
+        Existing rows keep NULL in the new column.
+        """
+        for table, column, decl in _ADDED_COLUMNS:
+            if not self._has_column(table, column):
+                self._conn.execute(
+                    "ALTER TABLE %s ADD COLUMN %s %s" % (table, column, decl)
+                )
+
+    def _has_column(self, table: str, column: str) -> bool:
+        rows = self._conn.execute("PRAGMA table_info(%s)" % (table,)).fetchall()
+        return any(row["name"] == column for row in rows)
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -202,6 +240,13 @@ class HostStore:
 
         A packet that is already stored keeps its row (the first receipt wins
         for ``received_at``); the state is refreshed to ``state``.
+
+        A packet that is already ``absorbed``, or that has an ``active``
+        delta, is never refreshed: a re-delivery of the same ``packet_id``
+        leaves the stored row (packet, sha256, reply, provenance, state and
+        local reason) exactly as it is, so a duplicate delivery cannot undo an
+        absorption. The duplicate is noted in the audit log and the stored row
+        is returned unchanged.
         """
         if state not in PACKET_STATES:
             raise StoreError("unknown packet state: %r" % (state,))
@@ -213,7 +258,8 @@ class HostStore:
         with self._lock:
             with self._conn:
                 existing = self._conn.execute(
-                    "SELECT packet_id FROM packets WHERE packet_id = ?", (packet_id,)
+                    "SELECT packet_id, state FROM packets WHERE packet_id = ?",
+                    (packet_id,),
                 ).fetchone()
                 if existing is None:
                     self._conn.execute(
@@ -232,6 +278,26 @@ class HostStore:
                             stamp,
                         ),
                     )
+                    self._append_audit(
+                        "quarantined",
+                        packet_id=packet_id,
+                        delta_id=None,
+                        reason=local_reason or "stored in local quarantine; not absorbed",
+                        check_record=None,
+                        timestamp=stamp,
+                    )
+                elif existing["state"] == "absorbed" or self._has_active_delta(
+                    packet_id
+                ):
+                    # Duplicate delivery of an absorbed packet: keep the row.
+                    self._append_audit(
+                        "quarantined",
+                        packet_id=packet_id,
+                        delta_id=None,
+                        reason=DUPLICATE_DELIVERY_REASON,
+                        check_record=None,
+                        timestamp=stamp,
+                    )
                 else:
                     self._conn.execute(
                         "UPDATE packets SET packet_json = ?, sha256 = ?, reply_sent_json = ?,"
@@ -248,15 +314,22 @@ class HostStore:
                             packet_id,
                         ),
                     )
-                self._append_audit(
-                    "quarantined",
-                    packet_id=packet_id,
-                    delta_id=None,
-                    reason=local_reason or "stored in local quarantine; not absorbed",
-                    check_record=None,
-                    timestamp=stamp,
-                )
+                    self._append_audit(
+                        "quarantined",
+                        packet_id=packet_id,
+                        delta_id=None,
+                        reason=local_reason or "stored in local quarantine; not absorbed",
+                        check_record=None,
+                        timestamp=stamp,
+                    )
         return self.get_packet(packet_id) or {}
+
+    def _has_active_delta(self, packet_id: str) -> bool:
+        row = self._conn.execute(
+            "SELECT delta_id FROM deltas WHERE packet_id = ? AND status = 'active'",
+            (packet_id,),
+        ).fetchone()
+        return row is not None
 
     def get_packet(self, packet_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
@@ -334,6 +407,7 @@ class HostStore:
         policy_after: RecoveryPolicy,
         status: str = "applied_pending_check",
         check_record: Optional[Dict[str, Any]] = None,
+        parsed_params: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         if status not in DELTA_STATES:
             raise StoreError("unknown delta status: %r" % (status,))
@@ -345,8 +419,9 @@ class HostStore:
                 self._conn.execute(
                     "INSERT INTO deltas (delta_id, packet_id, packet_sha256, applied_at,"
                     " scope, rollback_token, policy_before_json, policy_after_json, status,"
-                    " rollback_reason, rolled_back_at, restored_verified, check_record_json)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?)",
+                    " rollback_reason, rolled_back_at, restored_verified, check_record_json,"
+                    " parsed_params_json)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?)",
                     (
                         delta_id,
                         packet_id,
@@ -358,6 +433,7 @@ class HostStore:
                         _dumps(policy_after.to_dict()),
                         status,
                         _dumps(check_record) if check_record is not None else None,
+                        _dumps(parsed_params) if parsed_params is not None else None,
                     ),
                 )
         return self.get_delta(delta_id) or {}
@@ -376,7 +452,8 @@ class HostStore:
     def get_delta(self, delta_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT * FROM deltas WHERE delta_id = ?", (delta_id,)
+                "SELECT rowid AS rowid, * FROM deltas WHERE delta_id = ?",
+                (delta_id,),
             ).fetchone()
         return _delta_row(row) if row is not None else None
 
@@ -384,11 +461,13 @@ class HostStore:
         with self._lock:
             if scope is None:
                 rows = self._conn.execute(
-                    "SELECT * FROM deltas ORDER BY applied_at, delta_id"
+                    "SELECT rowid AS rowid, * FROM deltas"
+                    " ORDER BY applied_at, rowid, delta_id"
                 ).fetchall()
             else:
                 rows = self._conn.execute(
-                    "SELECT * FROM deltas WHERE scope = ? ORDER BY applied_at, delta_id",
+                    "SELECT rowid AS rowid, * FROM deltas WHERE scope = ?"
+                    " ORDER BY applied_at, rowid, delta_id",
                     (scope,),
                 ).fetchall()
         return [_delta_row(row) for row in rows]
@@ -399,7 +478,8 @@ class HostStore:
     def active_delta_for_packet(self, packet_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT * FROM deltas WHERE packet_id = ? AND status = 'active'",
+                "SELECT rowid AS rowid, * FROM deltas"
+                " WHERE packet_id = ? AND status = 'active'",
                 (packet_id,),
             ).fetchone()
         return _delta_row(row) if row is not None else None
@@ -567,7 +647,11 @@ def _packet_row(row: sqlite3.Row) -> Dict[str, Any]:
 
 def _delta_row(row: sqlite3.Row) -> Dict[str, Any]:
     verified = row["restored_verified"]
+    keys = row.keys()
     return {
+        # Insertion order, used as the tie-break when two deltas share an
+        # applied_at timestamp. Absent when the row was selected without it.
+        "rowid": row["rowid"] if "rowid" in keys else None,
         "delta_id": row["delta_id"],
         "packet_id": row["packet_id"],
         "packet_sha256": row["packet_sha256"],
@@ -581,6 +665,7 @@ def _delta_row(row: sqlite3.Row) -> Dict[str, Any]:
         "rolled_back_at": row["rolled_back_at"],
         "restored_verified": None if verified is None else bool(verified),
         "check_record": _loads(row["check_record_json"]),
+        "parsed_params": _loads(row["parsed_params_json"]),
     }
 
 
@@ -588,6 +673,7 @@ __all__ = [
     "AUDIT_EVENTS",
     "DB_NAME",
     "DELTA_STATES",
+    "DUPLICATE_DELIVERY_REASON",
     "HostStore",
     "PACKET_STATES",
     "StoreError",

@@ -73,7 +73,7 @@ Packet states (`packets.state`):
 
 | State | Meaning |
 | --- | --- |
-| `quarantined` | Received and stored; answered `isolated`. The default state after receipt, and the state a packet returns to when its last active delta is rolled back. |
+| `quarantined` | Received and stored; answered `isolated`. The default state after receipt, and the state a packet returns to when its last active delta is rolled back. A re-delivery of a packet that is already `absorbed` (or that has an `active` delta) leaves the stored row untouched and is noted in the audit log. |
 | `absorbed` | A delta for this packet is `active` and its local check passed. |
 | `rejected_local` | A local decision refused the packet: no recovery parameter to absorb, or the local check failed and the snapshot was restored. |
 
@@ -83,7 +83,7 @@ Delta states (`deltas.status`):
 | --- | --- |
 | `applied_pending_check` | The candidate policy was applied and the local check is running. |
 | `active` | The check passed; the policy is in force for the scope. |
-| `check_failed_rolled_back` | The check failed; the snapshot was restored in one step and verified. Never re-activated automatically. |
+| `check_failed_rolled_back` | The check failed, or the hook raised or returned something that is not a `CheckResult`; the snapshot was restored in one step and verified. Never re-activated automatically. |
 | `rolled_back` | A local `rollback` command undid this delta. |
 
 `rolled_back` is a **local delta state only**. It is never a wire status: the
@@ -100,10 +100,17 @@ Invariants:
   an explicit check).
 - A delta that failed its check is never re-activated automatically.
 - `rollback(delta_id)` undoes only that delta: other scopes are untouched, and
-  on the same scope the policy is recomputed from the baseline plus the
-  remaining active deltas in `applied_at` order (or restored to the delta's
-  `policy_before` when it was the only one). The restored policy is compared
-  with the expected snapshot and `restored_verified` is recorded.
+  on the same scope the policy is recomputed from the scope baseline plus the
+  remaining active deltas in `applied_at` order (insertion order breaks a
+  tie). The scope baseline is the `policy_before` of the earliest delta ever
+  created for that scope, so a rollback never resurrects a parameter that an
+  earlier, already rolled back delta introduced; when no active delta remains
+  the scope goes back to that baseline. Each remaining delta is replayed with
+  its **own** parsed parameters (`deltas.parsed_params_json`, the parameters
+  its packet stated), not with its saved `policy_after`, so a delta that
+  declares a single field cannot carry a field another delta introduced. The
+  restored policy is compared with the expected snapshot and
+  `restored_verified` is recorded.
 - Rolling back an unknown or non-active delta is an error and changes nothing.
 
 ## The verification hook is local verification only
@@ -120,7 +127,12 @@ A passing check is **local verification only**. It says the candidate policy
 did not regress on this fixture. It is **not evidence of a real-task benefit**,
 it is not a measurement of anything outside this fixture, and it is not
 adoption evidence. The hook is pluggable: `absorb(..., check_fn=...)` takes any
-callable `(before_policy, after_policy, scope) -> CheckResult dict`.
+callable `(before_policy, after_policy, scope) -> CheckResult dict`. A hook that
+raises, or that returns something other than a dict, is treated as a failed
+check: the pre-change snapshot is restored in one step, the delta is marked
+`check_failed_rolled_back` with the exception class and message in its check
+record, the packet is not absorbed, and `absorb` returns a `rejected` result
+instead of propagating the exception.
 
 ## The 60-case conformance run does not test absorption
 

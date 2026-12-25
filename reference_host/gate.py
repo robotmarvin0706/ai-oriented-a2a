@@ -22,11 +22,11 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from ai_oriented_a2a.recovery import parse_recovery_params, policy_from_params
 
-from .checks import RecoveryPolicy, default_check
+from .checks import RecoveryPolicy, baseline_policy, default_check
 from .store import HostStore, StoreError, now_iso
 
 UNBOUNDED_ATTEMPTS_CAP = 10
@@ -205,6 +205,7 @@ def absorb(
         policy_before=policy_before,
         policy_after=policy_after,
         status="applied_pending_check",
+        parsed_params=params,
     )
     store.set_policy(scope, policy_after)
     store.append_audit(
@@ -215,9 +216,24 @@ def absorb(
     )
 
     hook = check_fn if check_fn is not None else default_check
-    record = hook(policy_before, policy_after, scope)
-    if not isinstance(record, dict):
-        raise GateError("check hook must return a CheckResult dict")
+    record, hook_error = _run_hook(hook, policy_before, policy_after, scope)
+    if record is None:
+        # The hook raised or returned something that is not a CheckResult.
+        # The candidate policy is already in force, so restore the snapshot
+        # in one step and record the failure exactly like a failed check.
+        return _reject_after_failed_check(
+            store,
+            packet_id=packet_id,
+            scope=scope,
+            delta_id=delta_id,
+            policy_before=policy_before,
+            policy_after=policy_after,
+            params=params,
+            evidence=evidence,
+            record=_hook_failure_record(
+                hook, hook_error, policy_before, policy_after, scope, delta_id, packet_id
+            ),
+        )
     record = dict(record)
     record.setdefault("check_name", "unknown")
     record.setdefault("fixture_sha256", "unknown")
@@ -256,15 +272,104 @@ def absorb(
         return result
 
     # The check failed: restore the snapshot in one step and verify it.
+    return _reject_after_failed_check(
+        store,
+        packet_id=packet_id,
+        scope=scope,
+        delta_id=delta_id,
+        policy_before=policy_before,
+        policy_after=policy_after,
+        params=params,
+        evidence=evidence,
+        record=record,
+    )
+
+
+def _run_hook(
+    hook: Any, policy_before: RecoveryPolicy, policy_after: RecoveryPolicy, scope: str
+) -> Tuple[Optional[Dict[str, Any]], Optional[BaseException]]:
+    """Call the verification hook and never let it escape.
+
+    Returns ``(record, None)`` when the hook returned a dict, and
+    ``(None, error)`` when it raised or returned something else. A hook is
+    pluggable local code: a broken hook must not leave the candidate policy in
+    force, so the caller rolls the snapshot back instead of propagating.
+    """
+    try:
+        record = hook(policy_before, policy_after, scope)
+    except Exception as exc:  # noqa: BLE001 - a hook must not escape absorb()
+        return None, exc
+    if not isinstance(record, dict):
+        return None, GateError(
+            "check hook must return a CheckResult dict, got %s"
+            % (type(record).__name__,)
+        )
+    return record, None
+
+
+def _hook_failure_record(
+    hook: Any,
+    error: Optional[BaseException],
+    policy_before: RecoveryPolicy,
+    policy_after: RecoveryPolicy,
+    scope: str,
+    delta_id: str,
+    packet_id: str,
+) -> Dict[str, Any]:
+    """A failed CheckResult for a hook that raised or returned a non-dict."""
+    name = getattr(hook, "__name__", None) or type(hook).__name__
+    if isinstance(error, GateError):
+        reason = "check hook error: %s" % (error,)
+    else:
+        reason = "check hook raised %s: %s" % (
+            type(error).__name__,
+            error,
+        )
+    return {
+        "check_name": str(name),
+        "fixture_sha256": "unknown",
+        "before": {"policy_label": policy_before.label()},
+        "after": {"policy_label": policy_after.label()},
+        "passed": False,
+        "reason": reason,
+        "regressed_cases": [],
+        "error_type": type(error).__name__,
+        "error_message": str(error),
+        "scope": scope,
+        "delta_id": delta_id,
+        "packet_id": packet_id,
+    }
+
+
+def _reject_after_failed_check(
+    store: HostStore,
+    *,
+    packet_id: str,
+    scope: str,
+    delta_id: str,
+    policy_before: RecoveryPolicy,
+    policy_after: RecoveryPolicy,
+    params: Dict[str, Any],
+    evidence: List[str],
+    record: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Restore the snapshot in one step, verify it and return a rejection.
+
+    Used for a check that failed and for a hook that raised: in both cases the
+    candidate policy is already in force, so the pre-change snapshot goes back
+    in one step, the restore is verified, the delta is marked
+    ``check_failed_rolled_back`` and the packet is not absorbed.
+    """
     store.set_policy(scope, policy_before)
     restored = store.get_policy(scope)
     restored_verified = restored.to_dict() == policy_before.to_dict()
     record["rollback_triggered"] = True
     record["restored_verified"] = restored_verified
+    reason = str(record.get("reason") or "local verification failed")
     store.set_delta_status(
         delta_id,
         "check_failed_rolled_back",
-        rollback_reason=str(record.get("reason") or "local verification failed"),
+        rollback_reason=reason,
         rolled_back_at=now_iso(),
         restored_verified=restored_verified,
         check_record=record,
@@ -276,7 +381,7 @@ def absorb(
         "check_failed_rolled_back",
         packet_id=packet_id,
         delta_id=delta_id,
-        reason=str(record.get("reason") or "local verification failed"),
+        reason=reason,
         check_record=record,
     )
     return {
@@ -284,7 +389,7 @@ def absorb(
         "packet_id": packet_id,
         "scope": scope,
         "delta_id": delta_id,
-        "reason": str(record.get("reason") or "local verification failed"),
+        "reason": reason,
         "params": params,
         "evidence": list(evidence),
         "policy_before": policy_before.to_dict(),
@@ -331,17 +436,15 @@ def rollback(store: HostStore, delta_id: str, reason: str) -> Dict[str, Any]:
         )
 
     scope = delta["scope"]
-    policy_before = _policy_of(delta["policy_before"])
     remaining = [
         d for d in store.active_deltas(scope) if d["delta_id"] != delta_id
     ]
 
-    if remaining:
-        # Recompute the scope policy from the baseline plus the remaining
-        # active deltas, in applied_at order.
-        expected = _replay_scope_policy(store, scope, remaining)
-    else:
-        expected = policy_before
+    # The scope baseline is the policy the scope had before any delta was ever
+    # created for it, so a rollback never resurrects a parameter that an
+    # earlier, already rolled back delta introduced.
+    baseline = _scope_baseline(store, scope)
+    expected = _replay_scope_policy(store, scope, baseline, remaining)
 
     store.set_policy(scope, expected)
     restored = store.get_policy(scope)
@@ -376,13 +479,70 @@ def rollback(store: HostStore, delta_id: str, reason: str) -> Dict[str, Any]:
     }
 
 
+def _scope_baseline(store: HostStore, scope: str) -> RecoveryPolicy:
+    """The policy ``scope`` had before any delta was created for it.
+
+    That is the ``policy_before`` of the earliest delta ever created for the
+    scope (insertion order, so a tie on ``applied_at`` cannot reorder it).
+    When the scope has no delta at all, the default baseline policy is used.
+    """
+    deltas = store.list_deltas(scope)
+    if not deltas:
+        return baseline_policy()
+    earliest = min(deltas, key=_delta_order)
+    before = earliest.get("policy_before")
+    if before is None:
+        return baseline_policy()
+    return _policy_of(before)
+
+
+def _delta_order(delta: Dict[str, Any]) -> Tuple[str, int, str]:
+    """Application order of a delta: ``applied_at``, then insertion order."""
+    rowid = delta.get("rowid")
+    return (
+        str(delta.get("applied_at") or ""),
+        int(rowid) if isinstance(rowid, int) else 0,
+        str(delta.get("delta_id") or ""),
+    )
+
+
+def _delta_params(store: HostStore, delta: Dict[str, Any]) -> Dict[str, Any]:
+    """The recovery parameters this delta's own packet stated.
+
+    Stored on the delta row by ``absorb``. A row written before that column
+    existed has NULL there, so the parameters are parsed again from the
+    delta's own stored packet.
+    """
+    params = delta.get("parsed_params")
+    if isinstance(params, dict):
+        return params
+    packet_row = store.get_packet(delta.get("packet_id") or "")
+    packet = (packet_row or {}).get("packet")
+    content = packet.get("content") if isinstance(packet, dict) else None
+    derived, _evidence = parse_recovery_params(content)
+    return derived
+
+
 def _replay_scope_policy(
-    store: HostStore, scope: str, remaining: List[Dict[str, Any]]
+    store: HostStore,
+    scope: str,
+    baseline: RecoveryPolicy,
+    remaining: List[Dict[str, Any]],
 ) -> RecoveryPolicy:
-    """Baseline policy plus the remaining active deltas, in applied_at order."""
-    policy = _policy_of(store.get_policy(scope))
-    for other in sorted(remaining, key=lambda d: (d["applied_at"], d["delta_id"])):
-        policy = _policy_of(other["policy_after"])
+    """The scope baseline plus each remaining active delta's own parameters.
+
+    The deltas are replayed in application order (``applied_at``, then
+    insertion order). Each one contributes only the parameters its own packet
+    stated, so a delta that declares a single field cannot carry a field that
+    an earlier, rolled back delta introduced.
+    """
+    policy = baseline
+    for other in sorted(remaining, key=_delta_order):
+        params = _delta_params(store, other)
+        if params:
+            policy = policy_from_params(
+                policy, params, unbounded_attempts=UNBOUNDED_ATTEMPTS_CAP
+            )
     return policy
 
 
