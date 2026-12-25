@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-25
+
+Release built from tag `v0.4.11`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch. The published sdist now includes `templates/python_minimal_receiver/` and `reference_host/`, which the sdist published as 0.4.10 does not contain; neither is in the wheel. The wheel includes the content-policy ReDoS fix in `ai_oriented_a2a/content.py`, which keeps the same hit lists. It also records the reference host, the template CI job and the test hygiene listed below.
+
 ### Added
 
 - `reference_host/` (#170): standalone local CLI plus a loopback HTTP receiver. A received packet is stored quarantined and answered isolated; absorption is an explicit local command; the default check is a deterministic fixture replay. It is not adoption evidence and not a real-task benefit. No wire or schema change.
@@ -24,6 +28,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 - `templates/python_minimal_receiver/receiver.py` and `sender.py` are now executable (`100755`), like `run_two_process.py`; their contents are unchanged.
 
 - The HTTP cases now live in one place: `tests/conformance/test_http_conformance.py` is the only copy, parametrized over implementations, and `tests/interop/test_optional_fields.py` keeps the schema and helper tests. `test_http_signature_failure_returns_200_rejected` no longer uses the dict union operator, so it also runs on Python 3.8. The two matching entries in `docs/KNOWN_GAPS.md` are removed. No release, wire or schema change.
+
+- Relay install examples say ai-oriented-a2a==0.4.11 (once released) until 0.4.11 is on PyPI.
+
+- README.md, llms.txt and AGENTS.md say that pip install ai-oriented-a2a installs the latest published release, which is 0.4.10 until 0.4.11 is uploaded.
 
 ## [0.4.10] - 2026-12-24
 
@@ -420,7 +428,8 @@ Protocol v0.3.
 - New docs: [docs/VERSIONING.md](docs/VERSIONING.md), [docs/TRANSPORT.md](docs/TRANSPORT.md).
 - Reference `examples/network_dual_end.py`: HMAC verification and replay window are each opt-in (`--sign-key`, `--replay-window`); canonical JSON signing; 30s client timeout.
 
-[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.10...HEAD
+[Unreleased]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.11...HEAD
+[0.4.11]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.10...v0.4.11
 [0.4.10]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.9...v0.4.10
 [0.4.9]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/robotmarvin0706/ai-oriented-a2a/compare/v0.4.7...v0.4.8

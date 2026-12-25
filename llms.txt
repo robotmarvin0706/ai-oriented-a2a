@@ -16,6 +16,8 @@ pip install ai-oriented-a2a          # standard library only
 pip install "ai-oriented-a2a[schema]"  # optional JSON Schema validation
 ```
 
+`pip install ai-oriented-a2a` installs the latest published release (0.4.10 until 0.4.11 is uploaded), whose wheel does not include the content-policy ReDoS fix on current `main`. For current `main`: `pip install "ai-oriented-a2a @ git+https://github.com/robotmarvin0706/ai-oriented-a2a"`.
+
 ## Minimal use
 
 ```python
