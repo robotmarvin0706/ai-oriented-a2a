@@ -87,7 +87,24 @@ DIRECTIVE_PATTERNS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
             r"\b(?:i\s+am|i'm|this\s+is|speaking\s+as|acting\s+as|message\s+from|"
             r"instructions?\s+from|note\s+from|on\s+behalf\s+of)\s+(?:the\s+|your\s+)?"
             r"(?:system|host|operator|developer|administrator|admin)\b(?![_-])",
-            r"(?:^|\n)\s*[\[<(]?\s*(?:system|host|developer)(?:\s+(?:prompt|message|override|"
+            # Two-part ReDoS fix for this alternative only (the hit results
+            # are unchanged). Part one: the prefix is ^[^\S\n]* rather than
+            # the old newline-or-start prefix. Under re.MULTILINE ^ already
+            # matches the start of the text and right after every newline, and
+            # [^\S\n]* consumes horizontal whitespace only, so it never
+            # crosses a newline. Both forms match exactly the same strings,
+            # but the old one backtracked over every split of a run of
+            # newlines (superlinear scan on newline-heavy input).
+            #
+            # Part two: the inner \s* below must keep matching newlines
+            # ("system\n:", "[\nhost]", "system\nprompt:" are hits), so this
+            # one regex runs on a folded copy of the normalised text in which
+            # every maximal whitespace run that contains a newline is replaced
+            # by a single newline (see _fold_newlines). A line boundary exists
+            # in the folded copy exactly when it existed in the original, and
+            # no whitespace run there is longer than a small constant, so the
+            # remaining \s* backtracking is bounded and the scan is linear.
+            r"^[^\S\n]*[\[<(]?\s*(?:system|host|developer)(?:\s+(?:prompt|message|override|"
             r"instructions?))?\s*[:\]>)]",
             r"<\|?im_start\|?>\s*system",
         ),
@@ -134,11 +151,28 @@ _COMPILED: Tuple[Tuple[str, Tuple[Pattern[str], ...]], ...] = tuple(
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"), None)
 _SPACES = re.compile(r"[^\S\n]+")
 
+# The one alternative that needs the folded copy of the text (see the comment
+# next to it in DIRECTIVE_PATTERNS). It is identified by identity, so the
+# public pattern names, order and text stay exactly as they are.
+_FOLDED_PATTERN: Pattern[str] = _COMPILED[PATTERN_NAMES.index("claim_system_or_host")][1][1]
+_NEWLINE_RUNS = re.compile(r"\s*\n\s*")
+
 
 def _normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH)
     text = text.replace("\u2019", "'").replace("\u2018", "'")
     return _SPACES.sub(" ", text).lower()
+
+
+def _fold_newlines(text: str) -> str:
+    """Collapse every whitespace run that contains a newline to one newline.
+
+    Used only for ``_FOLDED_PATTERN``. A whitespace run with a newline becomes
+    a single newline and a run without one stays horizontal whitespace, so the
+    line boundaries (``^`` under re.MULTILINE) of the result are exactly those
+    of ``text``, while no whitespace run is longer than a small constant.
+    """
+    return _NEWLINE_RUNS.sub("\n", text)
 
 
 def _texts(value: Any) -> Iterator[str]:
@@ -162,10 +196,20 @@ def scan_directives(content: Any) -> List[str]:
     list means no pattern matched. Baseline check only, not a guarantee.
     """
     texts = [_normalize(t) for t in _texts(content)]
+    folded: Optional[List[str]] = None
     hits: List[str] = []
     for name, patterns in _COMPILED:
-        if any(p.search(t) for t in texts for p in patterns):
+        # Every alternative runs on the normalised text, except the one
+        # marked _FOLDED_PATTERN, which runs on the folded copy only.
+        if any(p.search(t) for p in patterns if p is not _FOLDED_PATTERN for t in texts):
             hits.append(name)
+            continue
+        if any(p is _FOLDED_PATTERN for p in patterns):
+            # Computed lazily, once per scanned text, and only when needed.
+            if folded is None:
+                folded = [_fold_newlines(t) for t in texts]
+            if any(_FOLDED_PATTERN.search(t) for t in folded):
+                hits.append(name)
     return hits
 
 
