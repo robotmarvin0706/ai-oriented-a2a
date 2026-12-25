@@ -71,6 +71,7 @@ include = [
     "/docs/RELAY.md",
     "/deploy",
     "/templates",
+    "/reference_host",
 ]
 
 [tool.hatch.build.targets.wheel]

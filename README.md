@@ -53,6 +53,7 @@ v0.4 does not add message types or required fields. It tightens what a receiver 
 | [schema/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/schema) | JSON Schemas for Profile, Experience Packet, Negotiation, Absorption Result |
 | [examples/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/examples) | Concrete messages (Profile, packets, negotiation, absorption results) |
 | [templates/python_minimal_receiver/](https://github.com/robotmarvin0706/ai-oriented-a2a/tree/main/templates/python_minimal_receiver) | Copyable minimal Python receiver template, one-click two-process demo, and the 60-case conformance baseline (imports the library; not an independent implementation) |
+| [reference_host/README.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/reference_host/README.md) | Standalone local CLI plus a loopback HTTP receiver; a received packet is stored quarantined and answered isolated; absorption is an explicit local command; the default check is a deterministic fixture replay; not adoption evidence and not a real-task benefit |
 | [IMPLEMENTATION.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/IMPLEMENTATION.md) | Non-normative dual-endpoint implementation notes |
 | [docs/VERSIONING.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/VERSIONING.md) | Field rules, unknown versions, breaking-change criteria |
 | [docs/TRANSPORT.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/docs/TRANSPORT.md) | HTTP binding, error recommendations, retries |
