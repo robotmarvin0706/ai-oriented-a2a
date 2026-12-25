@@ -64,11 +64,11 @@ A "layer" is a role, not a package boundary.
 | Layer | Where it lives in the repository | Status |
 | --- | --- | --- |
 | Protocol layer | `SPEC.md`, `schema/`, `ai_oriented_a2a/`, `second_impl/`, `impls/go/`, `impls/node/`, `tests/conformance/` | Specification and in-repo implementations ready; one external receiver outside this repository passed the suite |
-| Host absorption layer | `ai_oriented_a2a/expiry.py`, `selection.py`, `repro_fastpath.py` (three separate optional helper modules); `experiments/` (including `experiments/cost_guard/`, `experiments/cost_repair/` and `experiments/utility_select/`); `docs/ABSORPTION_STATE.md` (non-normative rollback note); `examples/absorption_delta_demo.py` (demo) | Mechanism-level reference pieces plus simulated experiments; no reference host that wires them together; the cost guard and repair are simulated, not host components |
+| Host absorption layer | `ai_oriented_a2a/expiry.py`, `selection.py`, `repro_fastpath.py` (three separate optional helper modules); `experiments/` (including `experiments/cost_guard/`, `experiments/cost_repair/` and `experiments/utility_select/`); `docs/ABSORPTION_STATE.md` (non-normative rollback note); `examples/absorption_delta_demo.py` (demo) | Mechanism-level reference pieces plus simulated experiments; `reference_host/` is the local reference host that wires receipt, quarantine, explicit absorption, local verification and single-step rollback; the cost guard and repair experiments are simulated, not host components |
 | Application layer | `ai_oriented_a2a/relay.py`, `deploy/`, `mcp_a2a/` | Channels and local integration; the stage 3 pilot used two in-repo loopback receivers and one real SQLite task |
 | Evidence loop | `docs/PREREG_*.md`, `experiments/*/`, `docs/PROTOCOL_LAYER_VALUE.md`, `docs/WP3_FINDINGS.md`, `docs/EVIDENCE_LOG.md`, `docs/ARCHITECTURE.md` | Pre-registrations and reports exist; the initial claim and deviation register is in `docs/EVIDENCE_LOG.md` |
 
-An external host has to combine the gate, selection, expiry, verification, and rollback itself. If it combines them differently from the experiments, it may behave differently, and there is no conformance test for how a host combines them.
+`reference_host/` is one local wiring of those pieces. If a host combines them differently from the experiments, it may behave differently, and there is still no conformance test for how a host combines them.
 
 ## The three conditional propositions of the principle layer
 

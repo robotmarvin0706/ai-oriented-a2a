@@ -120,7 +120,7 @@ jobs:
         run: |
           pip install -e ".[schema,official-a2a,ed25519]" pytest -q
           python3 -c "import ai_oriented_a2a; print(ai_oriented_a2a.__version__)"
-          pytest tests/interop/ tests/conformance/ tests/experiments/ -q
+          pytest tests/interop/ tests/conformance/ tests/experiments/ tests/reference_host/ -q
 
       # Offline: server.json, library, and the MCP package must share one version.
       # Also require the mcp-name marker only in packaging/mcp/README.md.

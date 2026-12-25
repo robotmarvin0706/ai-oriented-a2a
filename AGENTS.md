@@ -28,6 +28,10 @@ pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
 - Optional helpers `ai_oriented_a2a.selection` and `ai_oriented_a2a.repro_fastpath`
   implement parts of that profile. They are explicit imports only (not in `__all__`)
   and are not loaded by `import ai_oriented_a2a`.
+- Reference host: [`reference_host/README.md`](reference_host/README.md) is a standalone
+  local CLI plus a loopback HTTP receiver. A received packet is stored quarantined and
+  answered isolated; absorption is an explicit local command; the default check is a
+  deterministic fixture replay. It is not adoption evidence and not a real-task benefit.
 
 ## Working on the repository
 

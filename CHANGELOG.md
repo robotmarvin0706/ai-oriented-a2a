@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Added
+
+- `reference_host/` (#170): standalone local CLI plus a loopback HTTP receiver. A received packet is stored quarantined and answered isolated; absorption is an explicit local command; the default check is a deterministic fixture replay. It is not adoption evidence and not a real-task benefit. No wire or schema change.
+
 ### Fixed
 
 - Content policy scan (`ai_oriented_a2a.content`, `second_impl`, `impls/node/server.js`): the `claim_system_or_host` alternative no longer starts with `(?:^|\n)\s*`, which backtracked over every split of a run of newlines and made a 64 KiB newline-heavy string take minutes; the hit lists are unchanged and the scan is now linear. Regression tests cover the 10 KiB and 64 KiB worst cases in Python, Node and Go.
