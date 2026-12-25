@@ -2,7 +2,7 @@
 
 Minimal **peer** protocol for AI capability growth: Experience Packets + constraint negotiation.
 Not the Google A2A task/agent-card stack — this repo is about sharing compressed improvement signals between peers.
-- Spec: [SPEC.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/SPEC.md) (v0.4) · Last tagged release: [v0.4.10](https://github.com/robotmarvin0706/ai-oriented-a2a/releases/tag/v0.4.10) · Changelog: [CHANGELOG.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/CHANGELOG.md)
+- Spec: [SPEC.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/SPEC.md) (v0.4) · Last tagged release: [v0.4.11](https://github.com/robotmarvin0706/ai-oriented-a2a/releases/tag/v0.4.11) · Changelog: [CHANGELOG.md](https://github.com/robotmarvin0706/ai-oriented-a2a/blob/main/CHANGELOG.md)
 - Library version on `main`: 0.4.11 (protocol v0.4).
 - Keywords: experience packet, absorption, proposal_id, peer negotiation, trajectory_replay
 
@@ -121,7 +121,7 @@ pip install "ai-oriented-a2a[schema]"
 pip install ai-oriented-a2a-mcp        # or run it with: uvx ai-oriented-a2a-mcp
 ```
 
-The package is on PyPI. The import name is `ai_oriented_a2a`. `pip install ai-oriented-a2a` installs the latest published release. Until 0.4.11 is uploaded, that is 0.4.10, whose wheel does not include the content-policy ReDoS fix on current `main` (`ai_oriented_a2a/content.py`). For current `main`, install from GitHub as shown below.
+The package is on PyPI. The import name is `ai_oriented_a2a`.
 
 For development, install from a checkout or straight from GitHub:
 

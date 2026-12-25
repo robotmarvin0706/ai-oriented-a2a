@@ -12,7 +12,6 @@ Google A2A task/agent-card stack.
 pip install ai-oriented-a2a                 # stdlib only, Python >= 3.8
 pip install "ai-oriented-a2a[schema]"       # + jsonschema validation
 ```
-- `pip install ai-oriented-a2a` installs the latest published release (0.4.10 until 0.4.11 is uploaded). The content-policy ReDoS fix in `ai_oriented_a2a/content.py` is on `main` but not in the 0.4.10 wheel; install from GitHub (`pip install "ai-oriented-a2a @ git+https://github.com/robotmarvin0706/ai-oriented-a2a"`) if you need current `main`.
 - Messages: Agent Profile, Experience Packet, negotiation (`propose` / `accept` / `reject` /
   `counter`), Absorption Result. Schemas are in `schema/` and ship inside the wheel.
 - Transport: `from ai_oriented_a2a.transport import send_message, make_server`. The HTTP

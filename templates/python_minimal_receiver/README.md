@@ -73,10 +73,9 @@ the code. The copy reads no repository files: the only things it imports are
 the installed `ai_oriented_a2a` package and the Python standard library.
 The template is not shipped inside the `ai-oriented-a2a` wheel; the wheel
 supplies the library only. The template is included in the source
-distribution (sdist) built from `main` after this change. The sdist already
-published as 0.4.10 was built from tag `v0.4.10` and does not contain it;
-until a later release, get the template from the repository or from an sdist
-built from `main`.
+distribution (sdist) published as 0.4.11, built from tag `v0.4.11`. The sdist
+published as 0.4.10 was built from tag `v0.4.10` and does not contain it.
+Get the template from the repository or from the published 0.4.11 sdist.
 
 ```text
 python_minimal_receiver/
