@@ -330,7 +330,7 @@ jobs:
           cd "$RUNNER_TEMP/tpl-copy/python_minimal_receiver"
           "$RUNNER_TEMP/tpl-venv/bin/python" run_two_process.py
 
-      - name: Missing-library hint names 0.4.10
+      - name: Missing-library hint names 0.4.11
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/tpl-copy/python_minimal_receiver"
@@ -342,7 +342,7 @@ jobs:
           fi
           for f in receiver.py sender.py; do
             out="$("$nolib" "$f" --port 1 2>&1 || true)"
-            echo "$out" | grep -q "ai-oriented-a2a==0.4.10"
+            echo "$out" | grep -q "ai-oriented-a2a==0.4.11"
             if echo "$out" | grep -q "ai-oriented-a2a==0.4.9"; then
               echo "$f still suggests 0.4.9" >&2
               exit 1
