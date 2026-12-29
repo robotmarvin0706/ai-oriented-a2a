@@ -26,7 +26,7 @@ scope is explicit.
 | --- | --- |
 | D1 | The template lives in `templates/python_minimal_receiver/`, separate from the reference demos in `examples/`. |
 | D2 | A clean packet is answered `status: isolated`. The template runs no local absorption or regression check and never replies `absorbed`. |
-| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a` from the published PyPI release `ai-oriented-a2a==0.4.10` (tag `v0.4.10`, which includes `140d719`). The template was first pinned to the reviewed `main` commit `93c110c`; the library code there and in 0.4.10 differs only in the version string. Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
+| D3 | `receiver.py` and `sender.py` import `ai_oriented_a2a` from the published PyPI release `ai-oriented-a2a==0.4.11` (tag `v0.4.11`, which includes `140d719` and the content-policy fix from #169). The template was first pinned to the reviewed `main` commit `93c110c`. Because this shares code with the reference library, a template-based implementation is not independent interoperability evidence. |
 | D4 | The "conflicting packet" is a propose negotiation message that targets the demo core constraint `no parameter_delta`. The demo also sends a `content_policy` packet and a four-message round-limit sequence. |
 | D5 | `README.md` (contents table) and `docs/COMPLIANCE.md` link to this README. |
 | D6 | No new CI job in this change; the commands below are run manually. A later change adds the `receiver-template` CI job, which runs the demo and the 60 baseline cases. |
@@ -36,17 +36,17 @@ scope is explicit.
 ## Requirements and install
 
 - Python 3.8 or newer.
-- The protocol v0.4 library `ai-oriented-a2a==0.4.10`, published on PyPI.
+- The protocol v0.4 library `ai-oriented-a2a==0.4.11`, published on PyPI.
 - Nothing else for the receiver and the demo. `jsonschema` is only needed by
   the repository's conformance suite.
 
 Install the published library:
 
 ```bash
-python3 -m pip install "ai-oriented-a2a==0.4.10"
+python3 -m pip install "ai-oriented-a2a==0.4.11"
 ```
 
-A local checkout of the repository at tag `v0.4.10` or a later `main` commit
+A local checkout of the repository at tag `v0.4.11` or a later `main` commit
 can be installed instead:
 
 ```bash
@@ -58,7 +58,8 @@ Do not use `ai-oriented-a2a==0.4.9`. That wheel predates commit `140d719`
 60 baseline conformance tests,
 `tests/conformance/test_core_constraints.py::test_counter_without_status_targeting_core_is_immutable`,
 returning `negotiation_unsupported:` instead of `immutable_constraint:`. The
-published 0.4.10 release contains `140d719`.
+published 0.4.11 release contains `140d719` and the content-policy fix from
+#169.
 
 When running the conformance suite from a checkout of the repository, follow
 the repository's own instructions instead; for example
@@ -174,13 +175,13 @@ it also passes the suite's 16-thread concurrency case.
 
 ## Baseline conformance: the minimum 60 cases
 
-Run the suite from a checkout of the repository at tag `v0.4.10` or a later
+Run the suite from a checkout of the repository at tag `v0.4.11` or a later
 `main` commit against the **copied** receiver. The runner
 starts a fresh receiver process per configuration and appends the flags it
 needs; the command template must contain `{port}`.
 
 ```bash
-cd <checkout of robotmarvin0706/ai-oriented-a2a at v0.4.10 or later>
+cd <checkout of robotmarvin0706/ai-oriented-a2a at v0.4.11 or later>
 python3 -m pip install -e ".[schema]" pytest
 
 A2A_CONFORMANCE_IMPLS=external \

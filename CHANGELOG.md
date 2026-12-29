@@ -9,6 +9,10 @@ The protocol version on `main` is **v0.4** (on-wire `"0.4"`; v0.4 receivers stil
 
 ## [Unreleased]
 
+### Changed
+
+- `templates/python_minimal_receiver/`: the library install and the missing-library hints now use the published `ai-oriented-a2a==0.4.11`, which includes the content-policy ReDoS fix from #169.
+
 ## [0.4.11] - 2026-12-25
 
 Release built from tag `v0.4.11`. The wire protocol is unchanged (v0.4, on-wire "0.4"). This is a library patch. The published sdist now includes `templates/python_minimal_receiver/` and `reference_host/`, which the sdist published as 0.4.10 does not contain; neither is in the wheel. The wheel includes the content-policy ReDoS fix in `ai_oriented_a2a/content.py`, which keeps the same hit lists. It also records the reference host, the template CI job and the test hygiene listed below.
